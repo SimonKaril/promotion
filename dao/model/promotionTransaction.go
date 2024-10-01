@@ -1,0 +1,50 @@
+package model
+
+import (
+	"fmt"
+	"github.com/shopspring/decimal"
+	"strconv"
+	"strings"
+)
+
+const (
+	TableNamePromotionTransaction = "promotion_transaction"
+)
+
+type PromotionTransaction struct {
+	Id int64 `gorm:"primary_key"`
+	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放
+	TransactionId string          `gorm:"<-:create"` // 与订单uniqueOrderId对应，表示该笔订单触发了优惠
+	PromotionId   int64           `gorm:"<-:create"`
+	ConditionId   int64           `gorm:"<-:create"` // 不同的优惠条件共用的ConditionId，与PromotionId合起来可以定位到具体某一个优惠条件
+	UserId        int64           `gorm:"<-:create"`
+	Amount        decimal.Decimal `gorm:"<-:create"` // 优惠金额
+
+	CreateTime int64 `gorm:"autoCreateTime:milli"`
+}
+
+func (d *PromotionTransaction) TableName() string {
+	return TableNamePromotionTransaction
+}
+
+func (d *PromotionTransaction) GetUniqueKey() string {
+	return fmt.Sprintf("%s_%d_%d", d.TransactionId, d.PromotionId, d.ConditionId)
+}
+
+func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
+	parts := strings.Split(uniqueKey, "_")
+	if len(parts) != 3 {
+		err = fmt.Errorf("invalid uniqueKey: %s", uniqueKey)
+		return
+	}
+	transactionId = parts[0]
+	promotionId, err = strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return
+	}
+	conditionId, err = strconv.ParseInt(parts[2], 10, 64)
+	if err != nil {
+		return
+	}
+	return
+}

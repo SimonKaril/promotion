@@ -1,0 +1,64 @@
+package subscriber
+
+import (
+	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err error) {
+	defer func() {
+		if err != nil {
+			go func() {
+				p.retry(TopicLuckyWheelDisbursement, TopicLuckyWheelDisbursementDied, event, err)
+			}()
+		}
+		_ = event.Ack()
+	}()
+
+	var receiveData PromotionDisbursementSync
+	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
+		logx.Errorf("json parse err(%+v)", err)
+		return nil
+	}
+
+	logx.Infof("LuckyWheelDisbursementHandler receive promotion disbursement(%+v)", receiveData)
+
+	ctx := context.Background()
+
+	txn, err := p.svcCtx.Dao.PromotionTransactionDao().Get(ctx, receiveData.TransactionId)
+	if err != nil {
+		logx.Errorf("get promotion transaction err(%+v)", err)
+		return
+	}
+
+	luckyWheelPromotion, err := p.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, txn.PromotionId)
+	if err != nil {
+		logx.Errorf("get promotion err(%+v)", err)
+		return
+	}
+
+	var reward *model.LuckyWheelPrize
+	for _, prize := range luckyWheelPromotion.LuckyWheelPrizeList {
+		if prize.Id == txn.ConditionId {
+			reward = &prize
+			break
+		}
+	}
+	if reward == nil {
+		logx.Errorf("lucky wheel prize not found (%+v)", txn)
+		return
+	}
+
+	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
+		PromTransaction:            txn,
+		UserId:                     txn.UserId,
+		PromotionAmount:            txn.Amount,
+		PromotionRequireAmountFlow: txn.Amount.Mul(reward.PromotionRequireAmountFlowMultiplier),
+		PromotionType:              int32(promotion.PromotionType_PromotionTypeLuckyWheel),
+		Promotion:                  &luckyWheelPromotion.Promotion,
+	})
+}

@@ -1,0 +1,431 @@
+// goctl rpc protoc promotion.proto --go_out=./types --go-grpc_out=./types --zrpc_out=. --style goZero
+syntax = "proto3";
+
+package promotion;
+
+option go_package = "./promotion";
+
+
+message BaseResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// 分页请求
+message Pagination {
+  int64 page = 1;  // 当前页
+  int64 pageSize = 2; // 每页大小
+  int64 total = 3; // 总数
+}
+
+message GameTypeCreate {
+  int32 type = 1;
+  int32 subType = 2;
+}
+
+message PromotionCreate {
+  int64 companyId = 12;
+  int64 eventStart = 1;
+  int64 eventEnd = 2;
+  int64 memberCreateStart = 3;
+  int64 memberCreateEnd = 4;
+  string currencyCode = 5;
+  repeated int32 typeList = 6;
+  int32 sort = 7;
+  int64 dailyPromotionLimit = 8;
+  string imageLink = 9;
+  string title = 13;
+  string description = 10;
+  repeated GameTypeCreate gameTypes = 11;
+}
+
+message DepositPromotionConditionCreate {
+  int64 amountRequire = 1;
+  int32 totalAmountRequireDateRangeLimit = 10;
+  int64 totalAmountRequire = 2;
+  int64 promotionStable = 3;
+  int32 promotionPercent = 4;
+  int64 promotionMaxLimit = 5;
+  int32 cashRequireAmountFlowMultiplier = 6;
+  int32 promotionRequireAmountFlowMultiplier = 7;
+  int32 promotionDateRangeLimit = 8;
+  int32 promotionTimesLimit = 9;
+}
+
+message CreateDepositPromotionRequest {
+  PromotionCreate promotion = 1;
+  repeated DepositPromotionConditionCreate depositPromotionConditionList = 2;
+  repeated int64 depositConfigIdList = 3;
+  int64 creatorId = 4;
+}
+
+message GameType {
+  int64 id = 1;
+  int64 promotionId = 2;
+  int32 type = 3;
+  int32 subType = 4;
+  int64 createTime = 5;
+}
+
+message Promotion {
+  int64 id = 1;
+  int64 companyId = 21;
+  int32 key = 20;
+  int64 eventStart = 2;
+  int64 eventEnd = 3;
+  int64 memberCreateStart = 4;
+  int64 memberCreateEnd = 5;
+  string currencyCode = 6;
+  repeated int32 typeList = 7;
+  int32 sort = 8;
+  int64 dailyPromotionLimit = 9;
+  string imageLink = 10;
+  string description = 11;
+  bool disabled = 12;
+  repeated GameType gameTypeList = 17;
+  int64 createTime = 18;
+  int64 updateTime = 19;
+  string title = 22;
+}
+
+message DepositPromotionCondition {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int32 totalAmountRequireDateRangeLimit = 14;
+  int64 totalAmountRequire = 3;
+  int64 amountRequire = 4;
+  int64 promotionStable = 5;
+  int32 promotionPercent = 6;
+  int64 promotionMaxLimit = 7;
+  int32 cashRequireAmountFlowMultiplier = 8;
+  int32 promotionRequireAmountFlowMultiplier = 9;
+  int32 promotionDateRangeLimit = 10;
+  int32 promotionTimesLimit = 11;
+  int64 createTime = 12;
+  int64 updateTime = 13;
+}
+
+message DepositPromotion {
+  int64 id = 1;
+  int64 promotionId = 2;
+  Promotion promotion = 3;
+  repeated DepositPromotionCondition depositPromotionConditionList = 4;
+  repeated int64 depositConfigIdList = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message CreateDepositPromotionResponse {
+  BaseResponse baseResp = 1;
+  DepositPromotion depositPromotion = 2;
+}
+
+message ListPromotionRequest {
+  int32 type = 2;
+  Pagination pagination = 1;
+}
+
+message ListPromotionResponse {
+  BaseResponse baseResp = 1;
+  repeated Promotion promotionList = 2;
+  Pagination pagination = 3;
+}
+
+message GetPromotionRequest {
+  int64 id = 1;
+  int32 key = 2;
+}
+
+message GetPromotionResponse {
+  BaseResponse baseResp = 1;
+  DepositPromotion depositPromotion = 2;
+  RegisterPromotion registerPromotion = 3;
+  FirstDepositPromotion firstDepositPromotion = 4;
+  InvitationPromotion invitationPromotion = 5;
+  LuckyWheelPromotion luckyWheelPromotion = 6;
+}
+
+message RegisterPromotion {
+  int64 id = 1;
+  int64 promotionId = 2;
+  Promotion promotion = 3;
+  repeated RegisterPromotionCondition registerPromotionConditionList = 4;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message FirstDepositPromotion {
+  int64 id = 1;
+  int64 promotionId = 2;
+  Promotion promotion = 3;
+  repeated FirstDepositPromotionCondition firstDepositPromotionConditionList = 4;
+  repeated int64 depositConfigIdList = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message FirstDepositPromotionConditionCreate {
+  int64 amountRequire = 1;
+  int64 promotionStable = 3;
+  int32 promotionPercent = 4;
+  int64 promotionMaxLimit = 5;
+  int32 cashRequireAmountFlowMultiplier = 6;
+  int32 promotionRequireAmountFlowMultiplier = 7;
+}
+
+message FirstDepositPromotionCondition {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int64 amountRequire = 4;
+  int64 promotionStable = 5;
+  int32 promotionPercent = 6;
+  int64 promotionMaxLimit = 7;
+  int32 cashRequireAmountFlowMultiplier = 8;
+  int32 promotionRequireAmountFlowMultiplier = 9;
+  int64 createTime = 12;
+  int64 updateTime = 13;
+}
+
+message CreateFirstDepositPromotionRequest {
+  PromotionCreate promotion = 1;
+  repeated FirstDepositPromotionConditionCreate firstDepositPromotionConditionList = 2;
+  repeated int64 depositConfigIdList = 3;
+  int64 creatorId = 4;
+}
+
+message CreateFirstDepositPromotionResponse {
+  BaseResponse baseResp = 1;
+  FirstDepositPromotion firstDepositPromotion = 2;
+}
+
+message RegisterPromotionCondition {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int64 memberCreateStart = 3;
+  int64 memberCreateEnd = 8;
+  int64 promotionStable = 5;
+  int32 promotionRequireAmountFlowMultiplier = 4;
+  int64 createTime = 6;
+  int64 updateTime = 7;
+}
+
+message RegisterPromotionConditionCreate {
+  int64 memberCreateStart = 4;
+  int64 memberCreateEnd = 5;
+  int64 promotionStable = 3;
+  int32 promotionRequireAmountFlowMultiplier = 2;
+}
+
+message CreateRegisterPromotionRequest {
+  PromotionCreate promotion = 1;
+  repeated RegisterPromotionConditionCreate registerPromotionConditionList = 2;
+  int64 creatorId = 4;
+}
+
+message CreateRegisterPromotionResponse {
+  BaseResponse baseResp = 1;
+  RegisterPromotion registerPromotion = 2;
+}
+
+message InvitationPromotion {
+  int64 id = 1;
+  int64 promotionId = 2;
+  Promotion promotion = 3;
+  repeated InvitePromotionCondition invitePromotionConditionList = 4;
+  InvitePromotionCustom invitePromotionCustom = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message InvitePromotionCondition {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int32 minInvitees = 3;
+  int32 maxInvitees = 4;
+  int64 depositAmountThreshold = 5;
+  int64 betAmountThreshold = 6;
+  int64 rewardAmountPerInvitee = 7;
+  int32 promotionRequireAmountFlowMultiplier = 8;
+}
+
+message InvitePromotionConditionCreate {
+  int32 minInvitees = 1;
+  int32 maxInvitees = 2;
+  int64 depositAmountThreshold = 3;
+  int64 betAmountThreshold = 4;
+  int64 rewardAmountPerInvitee = 5;
+  int32 promotionRequireAmountFlowMultiplier = 6;
+}
+
+message InvitePromotionCustom {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  repeated int32 applicableUserTypes = 3;
+  bool isInviteePromotionOn = 4;
+  int32 dateRangeLimit = 5;
+  int64 depositThreshold = 6;
+  int64 betThreshold = 7;
+  int64 rewardAmount = 8;
+  int32 promotionRequireAmountFlowMultiplier = 9;
+}
+
+message InvitePromotionCustomCreate {
+  repeated int32 applicableUserTypes = 1;
+  bool isInviteePromotionOn = 2;
+  int32 dateRangeLimit = 3;
+  int64 depositThreshold = 4;
+  int64 betThreshold = 5;
+  int64 rewardAmount = 6;
+  int32 promotionRequireAmountFlowMultiplier = 7;
+}
+
+message CreateInvitationPromotionRequest {
+  PromotionCreate promotion = 1;
+  repeated InvitePromotionConditionCreate invitePromotionConditionList = 2;
+  InvitePromotionCustomCreate invitePromotionCustom = 3;
+  int64 creatorId = 4;
+}
+
+message CreateInvitationPromotionResponse {
+  BaseResponse baseResp = 1;
+  InvitationPromotion invitationPromotion = 2;
+}
+
+message LuckyWheelPromotionPrize {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int64 amount = 3;
+  int32 promotionRequireAmountFlowMultiplier = 4;
+  int32 probability = 5;
+  int64 amountLimit = 6;
+  int64 amountAwarded = 7;
+}
+
+message LuckyWheelPromotionCondition {
+  int64 id = 1;
+  int64 promotionReferId = 2;
+  int64 totalAmountRequire = 3;
+  int64 totalFlowAmountRequire = 4;
+  int32 promotionTimesLimit = 5;
+}
+
+message LuckyWheelPromotion {
+  int64 id = 1;
+  int64 promotionId = 2;
+  Promotion promotion = 3;
+  repeated LuckyWheelPromotionCondition luckyWheelPromotionConditionList = 4;
+  repeated LuckyWheelPromotionPrize luckyWheelPromotionPrizeList = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message LuckyWheelPromotionPrizeCreate {
+  int64 amount = 1;
+  int32 promotionRequireAmountFlowMultiplier = 2;
+  int32 probability = 3;
+  int64 amountLimit = 4;
+}
+
+message LuckyWheelPromotionConditionCreate {
+  int64 totalAmountRequire = 1;
+  int64 totalFlowAmountRequire = 2;
+  int32 promotionTimesLimit = 3;
+}
+
+message CreateLuckyWheelPromotionRequest {
+  PromotionCreate promotion = 1;
+  repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;
+  repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;
+  int64 creatorId = 4;
+}
+
+message CreateLuckyWheelPromotionResponse {
+  BaseResponse baseResp = 1;
+  LuckyWheelPromotion luckyWheelPromotion = 2;
+}
+
+message DrawLuckyWheelRequest {
+  int64 promotionId = 1;
+  int64 promotionReferId = 2;
+  int64 userId = 3;
+  int32 grantedSpins = 4;
+}
+
+message DrawLuckyWheelResponse {
+  BaseResponse baseResp = 1;
+  LuckyWheelPromotionPrize prize = 2;
+}
+
+message DeletePromotionReferRequest {
+  int64 promotionId = 1;
+  int64 userId = 2;
+}
+
+message DeletePromotionReferResponse {
+  BaseResponse baseResp = 1;
+}
+
+message ListInteractivePromotionsRequest {
+  int64 companyId = 1;
+}
+
+message ListInteractivePromotionResponse {
+  BaseResponse baseResp = 1;
+  repeated LuckyWheelPromotion luckyWheelPromotion = 2;
+
+  // 添加其他交互性活动 比如签到活动等
+}
+
+message GetLuckyWheelUserSpinsRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
+}
+
+message GetLuckyWheelUserSpinsResponse {
+  BaseResponse baseResp = 1;
+  int32 totalSpins = 2;
+  int32 todaySpins = 3;
+}
+
+message ListPromotionByTransactionIdsRequest {
+  repeated string transactionIds = 1;
+}
+
+message ListPromotionByTransactionIdsResponse {
+  BaseResponse baseResp = 1;
+  map<string, Promotion> promotionMap = 2;
+}
+
+enum PromotionType {
+  PromotionTypeUnknown = 0;
+  PromotionTypeDeposit = 1;
+  PromotionTypeFirstDeposit = 2;
+  PromotionTypeRegister = 3;
+  PromotionTypeInvite = 4;
+  PromotionTypeLuckyWheel = 5;
+}
+
+service promotion {
+  rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
+  rpc CreateFirstDepositPromotion(CreateFirstDepositPromotionRequest) returns (CreateFirstDepositPromotionResponse);
+  rpc CreateRegisterPromotion(CreateRegisterPromotionRequest) returns (CreateRegisterPromotionResponse);
+  rpc CreateInvitationPromotion(CreateInvitationPromotionRequest) returns (CreateInvitationPromotionResponse);
+  rpc CreateLuckyWheelPromotion(CreateLuckyWheelPromotionRequest) returns (CreateLuckyWheelPromotionResponse);
+  rpc GetPromotion(GetPromotionRequest) returns (GetPromotionResponse);
+  rpc DeletePromotionRefer(DeletePromotionReferRequest) returns (DeletePromotionReferResponse);
+  rpc ListPromotion(ListPromotionRequest) returns (ListPromotionResponse);
+  rpc DrawLuckyWheel(DrawLuckyWheelRequest) returns (DrawLuckyWheelResponse);
+  rpc ListInteractivePromotions(ListInteractivePromotionsRequest) returns (ListInteractivePromotionResponse);
+  rpc GetLuckyWheelUserSpins(GetLuckyWheelUserSpinsRequest) returns (GetLuckyWheelUserSpinsResponse);
+  rpc ListPromotionByTransactionIds(ListPromotionByTransactionIdsRequest) returns (ListPromotionByTransactionIdsResponse);
+}

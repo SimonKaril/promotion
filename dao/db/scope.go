@@ -1,0 +1,142 @@
+package db
+
+import (
+	"gorm.io/datatypes"
+	"gorm.io/gorm"
+)
+
+func CurrencyCodeScope(currencyCode string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("currency_code = ?", currencyCode)
+	}
+}
+
+func PromotionFilterScope(scopef ...Scopef) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.InnerJoins("Promotion", db.Scopes(scopef...))
+	}
+}
+
+func EventTimeScope(timeStamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("event_start <= ? and event_end >= ?", timeStamp, timeStamp)
+	}
+}
+
+func DisabledScope(disabled bool) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("disabled = ?", disabled)
+	}
+}
+
+func MemberCreateTimeScope(timeStamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("member_create_start <= ? and member_create_end >= ?", timeStamp, timeStamp)
+	}
+}
+
+func CreateTimeBetweenScope(start, end int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("create_time BETWEEN ? AND ?", start, end)
+	}
+}
+
+func UserIdScope(userId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		if userId <= 0 {
+			return db
+		}
+		return db.Where("user_id = ?", userId)
+	}
+}
+
+func PromotionIdScope(promotionId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		if promotionId <= 0 {
+			return db
+		}
+		return db.Where("promotion_id = ?", promotionId)
+	}
+}
+
+func PromotionTypeScope(pType int32) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		if pType == 0 {
+			return db
+		}
+		return db.Where(datatypes.JSONArrayQuery("type_list").Contains(pType))
+	}
+}
+
+func PaginationScope(offset, limit int) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Offset(offset).Limit(limit)
+	}
+}
+
+func PromotionEventOverlapScope(start, end int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("event_start <= ? and event_end >= ?", end, start)
+	}
+}
+
+func PromotionKeyScope(key int) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`key` = ?", key)
+	}
+}
+
+func PromotionKeyInScope(key []int) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`key` IN (?)", key)
+	}
+}
+
+func PromotionCompanyScope(companyId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`company_id` = ?", companyId)
+	}
+}
+
+// invite promotion stat scopes
+func InviteStatRegisterTimeRangeScope(start, end int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_register_time BETWEEN ? AND ?", start, end)
+	}
+}
+
+func InviteStatCompanyScope(companyId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`company_id` = ?", companyId)
+	}
+}
+
+func InviteStatDisbursedScope(disbursed bool) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("disbursed = ?", disbursed)
+	}
+}
+
+func InviteStatInviteeDisbursedScope(disbursed bool) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_disbursed = ?", disbursed)
+	}
+}
+
+func PromotionTitleScope(title string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("title = ?", title)
+	}
+}
+
+func IdsScope(ids []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("id IN (?)", ids)
+	}
+}
+
+func UnScoped() Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Unscoped()
+	}
+}

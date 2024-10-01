@@ -1,0 +1,88 @@
+package svc
+
+import (
+	"git.168tzi.com/cash/common/database/gorm"
+	"git.168tzi.com/cash/common/mq/kafka"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/promotion/dao"
+	"git.168tzi.com/cash/promotion/dao/cache"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/internal/config"
+	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/redis"
+	"github.com/zeromicro/go-zero/zrpc"
+)
+
+type ServiceContext struct {
+	Config      config.Config
+	Dao         db.DaoManager
+	Cache       cache.DaoManager
+	FinanceCli  zrpc.Client
+	UsersCli    zrpc.Client
+	CashFlowCli zrpc.Client
+	Kafka       broker.Broker
+	RDLSource   *dao.RDLSource
+}
+
+func NewServiceContext(c config.Config) *ServiceContext {
+	_conn, err := gorm.Connect(&c.MysqlConfig)
+	if err != nil {
+		logx.Errorf("mysql connection err(%+v)", err)
+		panic(0)
+	}
+	sqlDB, err := _conn.DB()
+	if err != nil {
+		logx.Errorf("mysql connection err(%+v)", err)
+		panic(0)
+	}
+	if sqlDB.Ping() != nil {
+		logx.Errorf("mysql ping err(%+v)", err)
+	}
+	conn := *_conn
+
+	daoManager := db.NewDaoManager(conn)
+
+	financeCli, err := zrpc.NewClient(c.FinanceRpc)
+	if err != nil {
+		logx.Errorf("finance rpc err(%+v)", err)
+		//panic(0)
+	}
+
+	usersCli, err := zrpc.NewClient(c.UsersRpc)
+	if err != nil {
+		logx.Errorf("users rpc err(%+v)", err)
+		//panic(0)
+	}
+
+	cashFlowCli, err := zrpc.NewClient(c.CashFlowRpc)
+	if err != nil {
+		logx.Errorf("cashFlow rpc err(%+v)", err)
+		//panic(0)
+	}
+
+	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
+	if err != nil || !redisCli.Ping() {
+		logx.Errorf("redis connect err(%+v)", err)
+		panic(0)
+	}
+
+	rdsCli := cache.NewDaoManager(*redisCli)
+	rdlSource := dao.NewRDLSource(redisCli)
+
+	kafkaBroker, err := kafka.NewKafkaBroker(c.Kafka.Address, kafka.PttRandom, kafka.CnmNewest)
+	if err != nil {
+		logx.Errorf("init kafka broker err (%v)", err)
+		panic(0)
+	}
+
+	return &ServiceContext{
+		Config:      c,
+		Dao:         daoManager,
+		Cache:       rdsCli,
+		FinanceCli:  financeCli,
+		UsersCli:    usersCli,
+		CashFlowCli: cashFlowCli,
+		RDLSource:   rdlSource,
+		Kafka:       kafkaBroker,
+	}
+}

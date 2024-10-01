@@ -1,0 +1,146 @@
+package subscriber
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"github.com/pkg/errors"
+	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/mr"
+	"time"
+)
+
+func (p *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64) (decimal.Decimal, error) {
+	y, m, d := time.UnixMilli(orderCreateTime).Date()
+	// 订单创建时间的当天零点
+	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	// 当天零点至次日零点这一天内的优惠发放总额
+	sum, err := p.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
+	if err != nil {
+		logx.Errorf("SumPromotionTransactionDao err(%+v)", err)
+		return sum, err
+	}
+	return sum, err
+}
+
+type grantPromotionBonusArgs struct {
+	// 以下字段是必须的
+	PromTransaction            *model.PromotionTransaction // 优惠发放的记录，执行发放操作的时候，需要根据这个记录的信息进行发放
+	UserId                     int64                       // 发放金额的目标用户
+	PromotionAmount            decimal.Decimal             // 发放的金额
+	PromotionRequireAmountFlow decimal.Decimal             // 发放的金额对应的流水要求
+	PromotionType              int32                       // 活动类型如首存活动、注册活动等
+	Promotion                  *model.Promotion            // 由哪一个活动触发了发放
+
+	// 以下字段是可选的
+	sourceOrderId         int64           // 用于记录发放金额的来源订单id，比如首存活动的充值订单id
+	CashRequireAmountFlow decimal.Decimal // 活动触发后，可以对现金钱包增加流水要求
+}
+
+// 发起赠送活动金额的操作，所有活动条件一旦被触发，必须通过此方法进行金额发放
+// 需要注意的是，此方法是幂等的，即同一个transactionId只会发放一次
+// 如果某个事件触发了多次发放，需要调用方保证transactionId是不同的
+func (p *MQSubHandler) grantPromotionBonus(ctx context.Context, params grantPromotionBonusArgs) error {
+	return mr.Finish(
+		func() error {
+			return p.createPromotionWallet(ctx, params)
+		},
+		func() error {
+			return p.createPromotionOrder(ctx, params)
+		},
+		func() error {
+			return p.addCashWalletRequireAmountFlow(ctx, params)
+		},
+	)
+}
+
+func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPromotionBonusArgs) error {
+	defer utils.LogPanicWithContext(ctx)
+	req := &finance.CreatePromotionWalletRequest{
+		TransactionId: params.PromTransaction.GetUniqueKey(),
+		PromotionType: params.PromotionType,
+		UserId:        params.UserId,
+		CreateWallet: &finance.CreateWallet{
+			Currency:               params.Promotion.CurrencyCode,
+			Type:                   finance.WalletType_Promotion,
+			Amount:                 params.PromotionAmount.String(),
+			TotalRequireAmountFlow: params.PromotionRequireAmountFlow.String(),
+			GameTypeList:           make([]*finance.GameTypeCreate, 0, len(params.Promotion.GameTypeList)),
+		},
+	}
+	for _, gameType := range params.Promotion.GameTypeList {
+		req.CreateWallet.GameTypeList = append(req.CreateWallet.GameTypeList, &finance.GameTypeCreate{
+			Type:    gameType.Type,
+			SubType: gameType.SubType,
+		})
+	}
+	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).CreatePromotionWallet(ctx, req)
+	if err != nil {
+		logx.Errorf("CreatePromotionWallet err(%+v)", err)
+		return err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		logx.Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
+		return errors.Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
+	}
+	logx.Infof("CreatePromotionWallet succeed, transactionId: %v", req.TransactionId)
+	return nil
+}
+
+func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPromotionBonusArgs) error {
+	defer utils.LogPanicWithContext(ctx)
+	req := &cashFlow.CreatePromotionOrderRequest{
+		UserId:                params.UserId,
+		OrderId:               params.sourceOrderId,
+		Amount:                params.PromotionAmount.String(),
+		MerchantUniqueOrderId: params.PromTransaction.GetUniqueKey(),
+		RequireAmountFlow:     params.PromotionRequireAmountFlow.String(),
+		PromotionType:         params.PromotionType,
+		Currency:              params.Promotion.CurrencyCode,
+	}
+	resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).CreatePromotionOrder(ctx, req)
+	if err != nil {
+		logx.Errorf("CreatePromotionOrder err(%+v)", err)
+		return err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		logx.Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
+		return errors.Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
+	}
+	logx.Infof("CreatePromotionOrder succeed, transactionId: %v", req.MerchantUniqueOrderId)
+	return nil
+}
+
+func (p *MQSubHandler) addCashWalletRequireAmountFlow(ctx context.Context, params grantPromotionBonusArgs) error {
+	defer utils.LogPanicWithContext(ctx)
+	if params.CashRequireAmountFlow.IsZero() {
+		return nil
+	}
+	req := &finance.AddCashWalletRequireAmountFlowRequest{
+		IdempotentId:      params.PromTransaction.GetUniqueKey(),
+		UserId:            params.UserId,
+		Currency:          params.Promotion.CurrencyCode,
+		RequireAmountFlow: params.CashRequireAmountFlow.String(),
+		TransactionId:     params.PromTransaction.GetUniqueKey(),
+	}
+	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).AddCashWalletRequireAmountFlow(ctx, req)
+	if err != nil {
+		logx.Errorf("AddCashWalletRequireAmountFlow err(%+v)", err)
+		return err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		logx.Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
+		return errors.Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
+	}
+	logx.Infof("AddCashWalletRequireAmountFlow succeed, transactionId: %v", req.TransactionId)
+	return nil
+}
+
+type PromotionDisbursementSync struct {
+	TransactionId string `json:"transactionId"`
+	UserId        int64  `json:"userId"`
+}

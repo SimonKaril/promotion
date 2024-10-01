@@ -1,0 +1,57 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"time"
+
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type ListInteractivePromotionsLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewListInteractivePromotionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListInteractivePromotionsLogic {
+	return &ListInteractivePromotionsLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion.ListInteractivePromotionsRequest) (*promotion.ListInteractivePromotionResponse, error) {
+	now := time.Now().UnixMilli()
+	keys := promEnum.ListInteractivePromotionKeys()
+
+	scopes := []db.Scopef{
+		db.PromotionKeyInScope(keys),
+		db.EventTimeScope(now), db.PromotionCompanyScope(in.CompanyId),
+	}
+	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
+	if err != nil {
+		return &promotion.ListInteractivePromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	resp := &promotion.ListInteractivePromotionResponse{}
+	for _, p := range promotions {
+		switch p.Key {
+		case promEnum.LuckyWheelPromotionKey:
+			m, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
+			if err == nil {
+				resp.LuckyWheelPromotion = append(resp.LuckyWheelPromotion, dto.LuckyWheelPromotionDto(m))
+			}
+		}
+	}
+	resp.BaseResp = successResp()
+
+	return resp, nil
+}

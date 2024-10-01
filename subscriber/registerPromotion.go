@@ -1,0 +1,128 @@
+package subscriber
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
+	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+// RegisterPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
+func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) {
+	defer func() {
+		if err != nil {
+			go func() {
+				p.retry(TopicRegisterPromotion, TopicRegisterPromotionDied, event, err)
+			}()
+		}
+		_ = event.Ack()
+	}()
+
+	var receiveData mqMsg.UserRegisterSync
+	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
+		logx.Errorf("json parse err(%+v)", err)
+		return nil
+	}
+
+	logx.Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
+
+	ctx := context.Background()
+
+	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: receiveData.UserId})
+	if err != nil {
+		logx.Errorf("get user info err(%+v)", err)
+		return err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		logx.Errorf("get user info err(%+v)", resp.BaseResp)
+		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
+	}
+
+	user := resp.User
+
+	// 活动只送会员
+	if user.UserType != int32(users.UserType_UserTypeMember) {
+		return nil
+	}
+
+	proms, _, err := p.svcCtx.Dao.RegisterPromotionDao().List(ctx, db.PromotionFilterScope(
+		db.EventTimeScope(user.CreateTime),
+		db.PromotionKeyScope(promEnum.RegisterPromotionKey),
+		db.DisabledScope(false),
+	))
+	if err != nil {
+		logx.Errorf("list registerPromotion err(%+v)", err)
+		return err
+	} else if len(proms) == 0 {
+		logx.Infof("not matching register promotion for user:(%+v)", user.Id)
+		return nil
+	}
+
+	// 注册送优惠原则上允许公司同时配置多个货币注册送活动，但是不允许同币种注册活动重叠
+	for _, prom := range proms {
+		err = p.registerPromotion(ctx, user, &prom)
+		if err != nil {
+			logx.Errorf("register promotion err(%+v)", err)
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, prom *model.RegisterPromotion) error {
+	for _, condition := range prom.RegisterPromotionConditionList {
+		if !(user.CreateTime >= condition.MemberCreateStart && user.CreateTime < condition.MemberCreateEnd) {
+			continue
+		}
+		promAmount := condition.PromotionStable
+		// 不能超过当日优惠最大限
+		if prom.Promotion.DailyPromotionLimit > 0 {
+			sum, err := p.sumPromotionDailyAmount(ctx, user.CreateTime, prom.PromotionId)
+			if err != nil {
+				return err
+			}
+			if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(prom.Promotion.DailyPromotionLimit)) {
+				logx.Infof("Exceed the daily promotion limit, userId: %v, registerPromotionId: %v", user.Id, prom.Id)
+				continue
+			}
+		}
+
+		promTrans := &model.PromotionTransaction{
+			TransactionId: fmt.Sprintf("%d[%d]", user.CreateTime, user.Id),
+			PromotionId:   prom.Promotion.Id,
+			ConditionId:   condition.Id,
+			UserId:        user.Id,
+			Amount:        promAmount,
+			CreateTime:    user.CreateTime,
+		}
+
+		err := p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
+		if err != nil && !utils.IsDuplicateKeyError(err) {
+			logx.Errorf("registerPromotion SavePromotionTransaction err(%+v)", err)
+			return err
+		}
+		logx.Infof("registerPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
+
+		return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
+			PromTransaction:            promTrans,
+			UserId:                     user.Id,
+			PromotionAmount:            promAmount,
+			PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
+			PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
+			Promotion:                  &prom.Promotion,
+		})
+	}
+	return nil
+}

@@ -1,0 +1,144 @@
+package db
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/database/mixin"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
+)
+
+type DaoManager struct {
+	conn gorm.DB
+}
+
+func (d *DaoManager) DepositPromotionDao() DepositPromotionDao {
+	return newDepositPromotionOpr(d.conn)
+}
+
+func (d *DaoManager) FirstDepositPromotionDao() FirstDepositPromotionDao {
+	return newFirstDepositPromotionOpr(d.conn)
+}
+
+func (d *DaoManager) RegisterPromotionDao() RegisterPromotionDao {
+	return newRegisterPromotionOpr(d.conn)
+}
+
+func (d *DaoManager) PromotionDao() PromotionDao {
+	return newPromotionOpr(d.conn)
+}
+
+func (d *DaoManager) PromotionTransactionDao() PromotionTransactionDao {
+	return newPromotionTransactionOpr(d.conn)
+}
+
+func (d *DaoManager) PromotionReferDao() PromotionReferDao {
+	return newPromotionReferDao(d.conn)
+}
+
+func (d *DaoManager) UserInvitePromotionDao() UserInvitationPromotionDao {
+	return newInvitePromotionOpr(d.conn)
+}
+
+func (d *DaoManager) UserInvitationStatsDao() UserInvitationStatsDao {
+	return newUserInvitationStatsOpr(d.conn)
+}
+
+func (d *DaoManager) LuckyWheelPromotionDao() LuckyWheelPromotionDao {
+	return newLuckyWheelPromotionOpr(d.conn)
+}
+
+func (d *DaoManager) LuckWheelPrizeDao() LuckyWheelPrizeDao {
+	return newLuckyWheelPrizeOpr(d.conn)
+}
+
+func (d *DaoManager) UserSpinsDao() UserSpinsDao {
+	return newUserSpinsOpr(d.conn)
+}
+
+func NewDaoManager(conn gorm.DB) DaoManager {
+	return DaoManager{
+		conn: conn,
+	}
+}
+
+type Scopef = func(db *gorm.DB) *gorm.DB
+
+type DepositPromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.DepositPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.DepositPromotion, error)
+	Create(ctx context.Context, promotion *model.DepositPromotion) error
+	List(ctx context.Context, scope ...Scopef) ([]model.DepositPromotion, int64, error)
+}
+
+type FirstDepositPromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.FirstDepositPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.FirstDepositPromotion, error)
+	Create(ctx context.Context, promotion *model.FirstDepositPromotion) error
+	List(ctx context.Context, scope ...Scopef) ([]model.FirstDepositPromotion, int64, error)
+}
+
+type RegisterPromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.RegisterPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.RegisterPromotion, error)
+	Create(ctx context.Context, promotion *model.RegisterPromotion) error
+	List(ctx context.Context, scope ...Scopef) ([]model.RegisterPromotion, int64, error)
+}
+
+type UserInvitationPromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.InvitePromotion, error)
+	Create(ctx context.Context, promotion *model.InvitePromotion) (*model.InvitePromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.InvitePromotion, error)
+	List(ctx context.Context, scope ...Scopef) ([]model.InvitePromotion, int64, error)
+}
+
+type PromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.Promotion, error)
+	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
+	Count(ctx context.Context, scope ...Scopef) (int64, error)
+}
+
+type PromotionTransactionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
+	Create(ctx context.Context, transaction *model.PromotionTransaction) error
+	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction, stat *model.UserInvitationStat) error
+	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
+	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
+}
+
+type PromotionReferDao interface {
+	mixin.SessionMixinInterface
+	DeleteByPromotionId(ctx context.Context, promotionId int64) error
+}
+
+type UserInvitationStatsDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, stat *model.UserInvitationStat) (*model.UserInvitationStat, error)
+	Create(ctx context.Context, stats *model.UserInvitationStat) (*model.UserInvitationStat, error)
+	List(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error)
+	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
+}
+
+type LuckyWheelPromotionDao interface {
+	mixin.SessionMixinInterface
+	Create(ctx context.Context, promotion *model.LuckyWheelPromotion) (*model.LuckyWheelPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error)
+}
+
+type LuckyWheelPrizeDao interface {
+	mixin.SessionMixinInterface
+	GetByPromotionReferId(ctx context.Context, referId int64) ([]model.LuckyWheelPrize, error)
+	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId string) (bool, error)
+}
+
+type UserSpinsDao interface {
+	mixin.SessionMixinInterface
+	Count(ctx context.Context, scopes ...Scopef) (int64, error)
+	List(ctx context.Context, scopes ...Scopef) ([]model.UserSpins, error)
+}

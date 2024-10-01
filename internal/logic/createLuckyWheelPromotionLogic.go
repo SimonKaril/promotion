@@ -1,0 +1,179 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"github.com/shopspring/decimal"
+	"time"
+
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+const (
+	MinLuckyWheelConditionTimesLimit = 1
+	MinNumberOfLuckyWheelPrize       = 3
+	MaxNumberOfLuckyWheelPrize       = 8
+)
+
+type CreateLuckyWheelPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewCreateLuckyWheelPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreateLuckyWheelPromotionLogic {
+	return &CreateLuckyWheelPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion.CreateLuckyWheelPromotionRequest) (*promotion.CreateLuckyWheelPromotionResponse, error) {
+	if resp := l.validatePromotionRequest(in); resp != nil {
+		return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: resp}, nil
+	}
+
+	prom := model.Promotion{
+		CompanyId:           in.Promotion.CompanyId,
+		Key:                 promEnum.LuckyWheelPromotionKey,
+		EventStart:          in.Promotion.EventStart,
+		EventEnd:            in.Promotion.EventEnd,
+		MemberCreateStart:   in.Promotion.MemberCreateStart,
+		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
+		CurrencyCode:        in.Promotion.CurrencyCode,
+		TypeList:            in.Promotion.TypeList,
+		Sort:                in.Promotion.Sort,
+		ImageLink:           in.Promotion.ImageLink,
+		Description:         in.Promotion.Description,
+		Title:               in.Promotion.Title,
+		DailyPromotionLimit: in.Promotion.DailyPromotionLimit,
+		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+	}
+
+	for _, v := range in.Promotion.GameTypes {
+		prom.GameTypeList = append(prom.GameTypeList, model.GameType{
+			Type:    v.Type,
+			SubType: v.SubType,
+		})
+	}
+	luckyWheelConditionList := make([]model.LuckyWheelCondition, 0, len(in.LuckyWheelPromotionConditionList))
+	for _, c := range in.LuckyWheelPromotionConditionList {
+		luckyWheelConditionList = append(luckyWheelConditionList, model.LuckyWheelCondition{
+			TotalAmountRequire:     decimal.NewFromInt(c.TotalAmountRequire),
+			TotalFlowAmountRequire: decimal.NewFromInt(c.TotalFlowAmountRequire),
+			PromotionTimesLimit:    c.PromotionTimesLimit,
+		})
+	}
+
+	luckyWheelPrizeList := make([]model.LuckyWheelPrize, 0, len(in.LuckyWheelPromotionPrizeList))
+	for _, p := range in.LuckyWheelPromotionPrizeList {
+		luckyWheelPrizeList = append(luckyWheelPrizeList, model.LuckyWheelPrize{
+			Bonus:                                p.Amount,
+			AmountLimit:                          p.AmountLimit,
+			Probability:                          p.Probability,
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
+		})
+	}
+
+	m := model.LuckyWheelPromotion{
+		Promotion:               prom,
+		LuckyWheelConditionList: luckyWheelConditionList,
+		LuckyWheelPrizeList:     luckyWheelPrizeList,
+		CreatorId:               in.CreatorId,
+	}
+
+	created, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Create(l.ctx, &m)
+	if err != nil {
+		logx.Errorf("create lucky wheel promotion err: %+v", err)
+		return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(created)}, nil
+}
+
+func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.CreateLuckyWheelPromotionRequest) *promotion.BaseResponse {
+	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
+		in.Promotion.EventStart = time.Now().UnixMilli()
+	}
+	if in.Promotion.EventEnd <= in.Promotion.EventStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if resp := l.validateLuckyWheelConditions(in.LuckyWheelPromotionConditionList); resp != nil {
+		return resp
+	}
+
+	if resp := l.validateLuckyWheelPrizes(in.LuckyWheelPromotionPrizeList); resp != nil {
+		return resp
+	}
+
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionKeyScope(promEnum.LuckyWheelPromotionKey),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionTitleScope(in.Promotion.Title),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	return nil
+}
+
+func (l *CreateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*promotion.LuckyWheelPromotionConditionCreate) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	for _, c := range in {
+		// 抽奖次数至少为1
+		if c.PromotionTimesLimit < MinLuckyWheelConditionTimesLimit {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	return nil
+}
+
+func (l *CreateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotion.LuckyWheelPromotionPrizeCreate) *promotion.BaseResponse {
+	if len(in) < MinNumberOfLuckyWheelPrize || len(in) > MaxNumberOfLuckyWheelPrize {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	var totalProbability int32
+	for _, p := range in {
+		if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		if p.AmountLimit <= 0 || p.Amount <= 0 {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		totalProbability += p.Probability
+	}
+
+	if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	return nil
+}

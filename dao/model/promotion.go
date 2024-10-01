@@ -1,0 +1,72 @@
+package model
+
+import (
+	"gorm.io/datatypes"
+	"gorm.io/plugin/soft_delete"
+)
+
+const (
+	TableNamePromotionRefer           = "promotion_refer"
+	TableNamePromotionCondition       = "promotion_condition"
+	TableNamePromotion                = "promotion"
+	TableNameGameType                 = "promotion_game_type"
+	TableNameInvitePromotionCondition = "invite_promotion_condition"
+	TableNameInvitePromotionCustom    = "invite_promotion_custom"
+)
+
+type AutoTimeStamp struct {
+	CreateTime int64                 `gorm:"autoCreateTime:milli"`
+	UpdateTime int64                 `gorm:"autoUpdateTime:milli"`
+	DeleteTime soft_delete.DeletedAt `gorm:"softDelete:milli"`
+}
+
+type Promotion struct {
+	Id        int64 `gorm:"primary_key"`
+	CompanyId int64 `gorm:"<-:create"` // 活动由哪家公司创建
+	// Key 与具体活动表一一对应，如：1-充值送，对应DepositPromotion
+	Key                 int32                      // 活动类型 1-充值送
+	EventStart          int64                      // 活动开启时间，毫秒时间戳
+	EventEnd            int64                      // 活动结束时间，毫秒时间戳
+	MemberCreateStart   int64                      // 会员创建开始时间，毫秒时间戳
+	MemberCreateEnd     int64                      // 会员创建结束时间，毫秒时间戳
+	CurrencyCode        string                     `gorm:"<-:create"` // 币种
+	TypeList            datatypes.JSONSlice[int32] `gorm:"<-:create"` // 活动类别 1-限时活动 2-新人福利 3-日常 99-其他
+	Sort                int32                      // 排序，数字越大会排在活动页面越靠前的位置
+	DailyPromotionLimit int64                      // 单日发放优惠金额上限
+	ImageLink           string                     // 活动图片链接
+	Title               string                     // 活动标题
+	Description         string                     // 活动内容
+	Disabled            bool
+
+	AutoTimeStamp
+
+	GameTypeList []GameType // 优惠金额只能用于玩指定的游戏种类
+}
+
+func (promotion *Promotion) TableName() string {
+	return TableNamePromotion
+}
+
+type GameType struct {
+	Id          int64 `gorm:"primary_key"`
+	PromotionId int64 `gorm:"<-:create"`
+	Type        int32 `gorm:"<-:create"`
+	SubType     int32 `gorm:"<-:create"`
+
+	AutoTimeStamp
+}
+
+func (d *GameType) TableName() string {
+	return TableNameGameType
+}
+
+type PromotionRefer struct {
+	Id          int64 `gorm:"primary_key"`
+	PromotionId int64 `gorm:"<-:create"`
+
+	AutoTimeStamp
+}
+
+func (d *PromotionRefer) TableName() string {
+	return TableNamePromotionRefer
+}
