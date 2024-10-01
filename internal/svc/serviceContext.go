@@ -45,19 +45,19 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	financeCli, err := zrpc.NewClient(c.FinanceRpc)
 	if err != nil {
 		logx.Errorf("finance rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	usersCli, err := zrpc.NewClient(c.UsersRpc)
 	if err != nil {
 		logx.Errorf("users rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	cashFlowCli, err := zrpc.NewClient(c.CashFlowRpc)
 	if err != nil {
 		logx.Errorf("cashFlow rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
