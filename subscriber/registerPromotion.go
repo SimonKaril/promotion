@@ -11,7 +11,6 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
@@ -58,7 +57,7 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 
 	proms, _, err := p.svcCtx.Dao.RegisterPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(user.CreateTime),
-		db.PromotionKeyScope(promEnum.RegisterPromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
 		db.DisabledScope(false),
 	))
 	if err != nil {

@@ -80,13 +80,13 @@ func PromotionEventOverlapScope(start, end int64) Scopef {
 	}
 }
 
-func PromotionKeyScope(key int) Scopef {
+func PromotionKeyScope(key int32) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("`key` = ?", key)
 	}
 }
 
-func PromotionKeyInScope(key []int) Scopef {
+func PromotionKeyInScope(key []int32) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("`key` IN (?)", key)
 	}

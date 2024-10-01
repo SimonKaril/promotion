@@ -167,7 +167,7 @@ func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker
 	// 获取覆盖被邀请人注册时间的所有邀请送活动
 	scopes := []db.Scopef{
 		db.PromotionCompanyScope(inviteResp.UserInfo.CompanyId),
-		db.PromotionKeyScope(promEnum.InvitePromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.EventTimeScope(inviteResp.UserInfo.CreateTime),
 		db.DisabledScope(false),
 	}

@@ -22,7 +22,7 @@ func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion 
 func PromotionDto(m *model.Promotion) *promotion.Promotion {
 	return &promotion.Promotion{
 		Id:                  m.Id,
-		Key:                 m.Key,
+		Key:                 promotion.PromotionType(m.Key),
 		CompanyId:           m.CompanyId,
 		EventStart:          m.EventStart,
 		EventEnd:            m.EventEnd,

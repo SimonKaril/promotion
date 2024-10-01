@@ -11,8 +11,8 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
-	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
@@ -37,7 +37,7 @@ func (t *invitePromotion) fetchInvitePromotions(ctx context.Context) []model.Inv
 	start, end := time.Now().Add(-time.Hour*24), time.Now()
 	proms, _, err := t.svcCtx.Dao.UserInvitePromotionDao().List(ctx, db.PromotionFilterScope(
 		db.PromotionEventOverlapScope(start.UnixMilli(), end.UnixMilli()),
-		db.PromotionKeyScope(promEnum.InvitePromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.DisabledScope(false),
 	))
 	if err != nil {

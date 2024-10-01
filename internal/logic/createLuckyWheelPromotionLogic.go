@@ -43,7 +43,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 
 	prom := model.Promotion{
 		CompanyId:           in.Promotion.CompanyId,
-		Key:                 promEnum.LuckyWheelPromotionKey,
+		Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 		EventStart:          in.Promotion.EventStart,
 		EventEnd:            in.Promotion.EventEnd,
 		MemberCreateStart:   in.Promotion.MemberCreateStart,
@@ -117,7 +117,7 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionKeyScope(promEnum.LuckyWheelPromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

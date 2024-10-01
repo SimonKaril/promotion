@@ -3,7 +3,7 @@ package db
 import (
 	"context"
 	"fmt"
-	"git.168tzi.com/cash/promotion/promEnum"
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/stretchr/testify/assert"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -23,13 +23,13 @@ func setupDepositPromotionTestDatabase(t *testing.T) *gorm.DB {
 func TestDepositPromotionOperator_List(t *testing.T) {
 	db := setupDepositPromotionTestDatabase(t)
 	operator := newDepositPromotionOpr(*db)
-	ps, count, err := operator.List(context.Background(), PromotionFilterScope(EventTimeScope(1719828843000), PromotionKeyScope(promEnum.DepositPromotionKey)))
+	ps, count, err := operator.List(context.Background(), PromotionFilterScope(EventTimeScope(1719828843000), PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit))))
 	if err != nil {
 		t.Fatalf("failed to count promotion events: %v", err)
 	}
 	fmt.Printf("promotion events count: %d\n", count)
 	fmt.Printf("promotion events ps: %v\n", ps)
 	for _, p := range ps {
-		assert.Equal(t, promEnum.DepositPromotionKey, int(p.Promotion.Key))
+		assert.Equal(t, int(promotion.PromotionType_PromotionTypeDeposit), int(p.Promotion.Key))
 	}
 }

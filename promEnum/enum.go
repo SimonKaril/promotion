@@ -1,19 +1,10 @@
 package promEnum
 
-const (
-	// 非交互活动
-	DepositPromotionKey      = 1
-	FirstDepositPromotionKey = 2
-	RegisterPromotionKey     = 3
-	InvitePromotionKey       = 4
+import "git.168tzi.com/cash/promotion/types/promotion"
 
-	// 可交互活动
-	LuckyWheelPromotionKey = 5
-)
-
-func ListInteractivePromotionKeys() []int {
-	return []int{
-		LuckyWheelPromotionKey,
+func ListInteractivePromotionKeys() []int32 {
+	return []int32{
+		int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 	}
 }
 

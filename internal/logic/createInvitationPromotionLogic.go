@@ -6,7 +6,6 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
-	"git.168tzi.com/cash/promotion/promEnum"
 	"github.com/shopspring/decimal"
 	"sort"
 	"time"
@@ -40,7 +39,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 	prom := model.Promotion{
 		CompanyId:    in.Promotion.CompanyId,
-		Key:          promEnum.InvitePromotionKey,
+		Key:          int32(promotion.PromotionType_PromotionTypeInvite),
 		EventStart:   in.Promotion.EventStart,
 		EventEnd:     in.Promotion.EventEnd,
 		CurrencyCode: in.Promotion.CurrencyCode,
@@ -116,7 +115,7 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.CurrencyCodeScope(in.Promotion.CurrencyCode),
-		db.PromotionKeyScope(promEnum.InvitePromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

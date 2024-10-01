@@ -44,7 +44,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 	resp := &promotion.ListInteractivePromotionResponse{}
 	for _, p := range promotions {
 		switch p.Key {
-		case promEnum.LuckyWheelPromotionKey:
+		case int32(promotion.PromotionType_PromotionTypeLuckyWheel):
 			m, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
 			if err == nil {
 				resp.LuckyWheelPromotion = append(resp.LuckyWheelPromotion, dto.LuckyWheelPromotionDto(m))

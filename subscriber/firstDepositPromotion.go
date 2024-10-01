@@ -11,7 +11,6 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
@@ -74,7 +73,7 @@ func (p *MQSubHandler) FirstDepositPromotionHandler(event broker.Event) (err err
 func (p *MQSubHandler) getFirstDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder) (*model.FirstDepositPromotion, error) {
 	proms, _, err := p.svcCtx.Dao.FirstDepositPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(order.CreateTime),
-		db.PromotionKeyScope(promEnum.FirstDepositPromotionKey),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
 		db.CurrencyCodeScope(order.DepositConfig.Currency),
 		db.DisabledScope(false),
 	))

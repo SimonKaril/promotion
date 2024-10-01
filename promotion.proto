@@ -6,6 +6,16 @@ package promotion;
 option go_package = "./promotion";
 
 
+enum PromotionType {
+  PromotionTypeUnknown = 0;
+  PromotionTypeDeposit = 1;
+  PromotionTypeFirstDeposit = 2;
+  PromotionTypeRegister = 3;
+  PromotionTypeInvite = 4;
+  PromotionTypeLuckyWheel = 5;
+}
+
+
 message BaseResponse {
   int32 code = 1;
   string message = 2;
@@ -70,7 +80,7 @@ message GameType {
 message Promotion {
   int64 id = 1;
   int64 companyId = 21;
-  int32 key = 20;
+  PromotionType key = 20;
   int64 eventStart = 2;
   int64 eventEnd = 3;
   int64 memberCreateStart = 4;
@@ -135,7 +145,7 @@ message ListPromotionResponse {
 
 message GetPromotionRequest {
   int64 id = 1;
-  int32 key = 2;
+  PromotionType key = 2;
 }
 
 message GetPromotionResponse {
@@ -404,15 +414,6 @@ message ListPromotionByTransactionIdsRequest {
 message ListPromotionByTransactionIdsResponse {
   BaseResponse baseResp = 1;
   map<string, Promotion> promotionMap = 2;
-}
-
-enum PromotionType {
-  PromotionTypeUnknown = 0;
-  PromotionTypeDeposit = 1;
-  PromotionTypeFirstDeposit = 2;
-  PromotionTypeRegister = 3;
-  PromotionTypeInvite = 4;
-  PromotionTypeLuckyWheel = 5;
 }
 
 service promotion {
