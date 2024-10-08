@@ -2,12 +2,14 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"github.com/shopspring/decimal"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -152,6 +154,25 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		logx.Errorf("create deposit promotion err: %+v", err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+
+	// 获取创建后的活动信息
+	updatedJson, _ := json.Marshal(m)
+
+	// 记录操作日志
+	logInfo := &logInfo{
+		ctx:               l.ctx,
+		bk:                l.svcCtx.Kafka,
+		firstModule:       "运营管理",
+		secondModule:      "活动设置",
+		actionType:        "新增",
+		actionContent:     "新增活动/充值送",
+		originJson:        nil,
+		updatedJson:       updatedJson,
+		crrRpcApi:         "promotion.CreateDepositPromotion",
+		downStreamRpcApis: nil,
+	}
+
+	logInfo.recordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil
 }
