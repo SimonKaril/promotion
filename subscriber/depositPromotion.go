@@ -45,7 +45,7 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 	ctx := context.Background()
 
 	// 只关注用户自行发起的充值订单
-	if order.DepositType != int32(cashFlow.DepositOrderType_DepositOrderTypeNormal) || order.AdminId != 0 {
+	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
 		return nil
 	}
 
