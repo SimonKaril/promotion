@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 
 	"git.168tzi.com/cash/common/svcErr"
 
@@ -43,20 +44,20 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 	}
 
 	// 记录操作日志
-	logInfo := &logInfo{
-		ctx:               l.ctx,
-		bk:                l.svcCtx.Kafka,
-		firstModule:       "运营管理",
-		secondModule:      "活动设置",
-		actionType:        "删除",
-		actionContent:     "删除活动",
-		originJson:        originJson,
-		updatedJson:       nil,
-		crrRpcApi:         "promotion.DeletePromotionRefer",
-		downStreamRpcApis: nil,
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "删除",
+		ActionContent:     "删除活动",
+		OriginJson:        originJson,
+		UpdatedJson:       nil,
+		CrrRpcApi:         "promotion.DeletePromotionRefer",
+		DownStreamRpcApis: nil,
 	}
 
-	logInfo.recordOperationLog(original.CompanyId)
+	mqLogic.NewLogInfo(params).RecordOperationLog(original.CompanyId)
 
 	return &promotion.DeletePromotionReferResponse{BaseResp: successResp()}, nil
 }

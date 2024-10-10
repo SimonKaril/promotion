@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 	"sort"
 	"time"
 
@@ -99,20 +100,20 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 	updatedJson, _ := json.Marshal(created)
 
 	// 记录操作日志
-	logInfo := &logInfo{
-		ctx:               l.ctx,
-		bk:                l.svcCtx.Kafka,
-		firstModule:       "运营管理",
-		secondModule:      "活动设置",
-		actionType:        "新增",
-		actionContent:     "新增活动/推荐好友",
-		originJson:        nil,
-		updatedJson:       updatedJson,
-		crrRpcApi:         "promotion.CreateInvitationPromotion",
-		downStreamRpcApis: nil,
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "新增",
+		ActionContent:     "新增活动/推荐好友",
+		OriginJson:        nil,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.CreateInvitationPromotion",
+		DownStreamRpcApis: nil,
 	}
 
-	logInfo.recordOperationLog(in.Promotion.CompanyId)
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(created)}, nil
 }

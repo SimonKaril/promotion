@@ -2,13 +2,8 @@ package logic
 
 import (
 	"context"
-	"encoding/json"
-	"strconv"
 	"time"
 
-	"git.168tzi.com/cash/common/constant"
-	"git.168tzi.com/cash/common/mq/mqMsg"
-	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
@@ -20,7 +15,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/zrpc"
-	"google.golang.org/grpc/metadata"
 )
 
 func packageBaseResponse(code int32, msg string) *promotion.BaseResponse {
@@ -140,67 +134,4 @@ func GetStartAndEndOfTodayUTC() (int64, int64) {
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
 	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, time.UTC).UnixMilli()
 	return start, end
-}
-
-type logInfo struct {
-	ctx               context.Context
-	bk                broker.Broker
-	firstModule       string
-	secondModule      string
-	actionType        string
-	actionContent     string
-	originJson        []byte
-	updatedJson       []byte
-	crrRpcApi         string
-	downStreamRpcApis []string
-}
-
-func (l *logInfo) recordOperationLog(targetID int64) {
-	md, ok := metadata.FromIncomingContext(l.ctx)
-	if !ok {
-		logx.WithContext(l.ctx).Errorf("recordOperationLog get metadata error! in(%+v)", l.ctx)
-		return
-	}
-	var (
-		opIdStr  = md[constant.OperatorID]
-		opIP     = md[constant.OperatorIP]
-		httpPath = md[constant.HttpPath]
-		traceId  = md[constant.TraceID]
-	)
-
-	if len(opIdStr) == 0 || len(opIP) == 0 || len(httpPath) == 0 || len(traceId) == 0 {
-		logx.WithContext(l.ctx).Errorf("recordOperationLog get metadata error! in(%+v)", md)
-		return
-	}
-
-	opID, err := strconv.ParseInt(opIdStr[0], 10, 64)
-	if err != nil {
-		logx.WithContext(l.ctx).Errorf("recordOperationLog parse operator id error! in(%+v)", opIdStr)
-		return
-	}
-
-	return // todo: remove this line
-
-	go func() {
-		logMsg := &mqMsg.OpsLogInfoMessage{
-			OperatorId:        opID,
-			OperatorIP:        opIP[0],
-			TargetId:          targetID,
-			FirstModule:       l.firstModule,
-			SecondModule:      l.secondModule,
-			ActionType:        l.actionType,
-			ActionContent:     l.actionContent,
-			Original:          l.originJson,
-			Updated:           l.updatedJson,
-			OperationTime:     time.Now().UnixMilli(),
-			HttpPath:          httpPath[0],
-			TraceId:           traceId[0],
-			CurrentRpcApi:     l.crrRpcApi,
-			DownStreamRpcApis: l.downStreamRpcApis,
-		}
-		bytes, _ := json.Marshal(logMsg)
-		if err := l.bk.Publish(mqMsg.TopicOperationLog, &broker.Message{Body: bytes}); err != nil {
-			logx.WithContext(l.ctx).Errorf("AlterSystemInfo publish kafka error! in(%+v) err(%+v)", logMsg, err)
-		}
-	}()
 }
