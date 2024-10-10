@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -131,20 +132,20 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 	updatedJson, _ := json.Marshal(m)
 
 	// 记录操作日志
-	logInfo := &logInfo{
-		ctx:               l.ctx,
-		bk:                l.svcCtx.Kafka,
-		firstModule:       "运营管理",
-		secondModule:      "活动设置",
-		actionType:        "新增",
-		actionContent:     "新增活动/注册送",
-		originJson:        nil,
-		updatedJson:       updatedJson,
-		crrRpcApi:         "promotion.CreateRegisterPromotion",
-		downStreamRpcApis: nil,
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "新增",
+		ActionContent:     "新增活动/注册送",
+		OriginJson:        nil,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.CreateRegisterPromotion",
+		DownStreamRpcApis: nil,
 	}
 
-	logInfo.recordOperationLog(in.Promotion.CompanyId)
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(m)}, nil
 }
