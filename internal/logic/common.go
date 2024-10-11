@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
@@ -13,7 +15,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/zrpc"
-	"time"
 )
 
 func packageBaseResponse(code int32, msg string) *promotion.BaseResponse {

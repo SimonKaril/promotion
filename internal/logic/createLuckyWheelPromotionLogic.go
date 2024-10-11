@@ -2,13 +2,16 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"github.com/shopspring/decimal"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -95,6 +98,25 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		logx.Errorf("create lucky wheel promotion err: %+v", err)
 		return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+
+	// 获取创建后的活动信息
+	updatedJson, _ := json.Marshal(created)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "新增",
+		ActionContent:     "新增活动/转盘抽奖",
+		OriginJson:        nil,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.CreateLuckyWheelPromotion",
+		DownStreamRpcApis: nil,
+	}
+
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(created)}, nil
 }
