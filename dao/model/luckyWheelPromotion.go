@@ -23,16 +23,31 @@ func (LuckyWheelPromotion) TableName() string {
 }
 
 type LuckyWheelCondition struct {
-	Id                     int64           `gorm:"primary_key"`
-	PromotionReferId       int64           `gorm:"<-:create"`
-	TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
-	TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
-	PromotionTimesLimit    int32           `gorm:"<-:create"`
+	Id               int64 `gorm:"primary_key"`
+	PromotionReferId int64 `gorm:"<-:create"`
+	//TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
+	//TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
+	PromotionTimesLimit int32 `gorm:"<-:create"`
+
+	CurrencyAmountInfo LuckyWheelConditionCurrency `gorm:"foreignkey:ConditionId"` // 转盘活动不支持多货币
 	AutoTimeStamp
 }
 
 func (LuckyWheelCondition) TableName() string {
 	return TableNamePromotionCondition
+}
+
+type LuckyWheelConditionCurrency struct {
+	Id                     int64 `gorm:"primary_key"`
+	ConditionId            int64 `gorm:"<-:create"`
+	Currency               string
+	TotalAmountRequire     decimal.Decimal
+	TotalFlowAmountRequire decimal.Decimal
+	AutoTimeStamp
+}
+
+func (LuckyWheelConditionCurrency) TableName() string {
+	return TableNamePromotionConditionCurrency
 }
 
 // LuckyWheelPrize 幸运转盘奖品表
@@ -42,7 +57,7 @@ type LuckyWheelPrize struct {
 	Bonus                                int64           `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"`                             // 奖金
 	AmountLimit                          int64           `gorm:"column:amount_limit;not null;default:0;comment:奖励上限" json:"amount_limit"`
 	AmountAwarded                        int64           `gorm:"column:amount_awarded;not null;default:0;comment:已发放奖励" json:"amount_awarded"`
-	Probability                          int32           `gorm:"column:probability;not null;comment:概率" json:"probability"`                                                                    // 概率
+	Probability                          int32           `gorm:"column:probability;not null;comment:概率" json:"probability"`                                                                             // 概率
 	PromotionRequireAmountFlowMultiplier decimal.Decimal `gorm:"column:promotion_require_amount_flow_multiplier;not null;comment:活动要求的流水金额乘数" json:"promotion_require_amount_flow_multiplier"` // 活动要求的流水金额乘数
 	CreateTime                           int64           `gorm:"column:create_time;not null;autoCreateTime:milli" json:"create_time"`
 	UpdateTime                           int64           `gorm:"column:update_time;not null;autoUpdateTime:milli" json:"update_time"`

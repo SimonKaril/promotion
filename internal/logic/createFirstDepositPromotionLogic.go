@@ -44,9 +44,18 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	if resp := l.validateConditions(in.FirstDepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.CurrencyCodeScope(in.Promotion.CurrencyCode),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
@@ -69,25 +78,47 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 	return nil
 }
 
+func (l *CreateFirstDepositPromotionLogic) validateConditions(in []*promotion.FirstDepositPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	for _, condition := range in {
+		currencyInfoMap := make(map[string]*promotion.FirstDepositPromotionConditionCurrencyCreate)
+		for _, info := range condition.FirstDepositPromotionConditionCurrencyList {
+			// 禁止同一种货币重复配置
+			if _, ok := currencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currencyInfoMap[info.Currency] = info
+		}
+		// 判断货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	return nil
+}
+
 func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promotion.CreateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
 	if resp := l.validatePromotionRequest(in); resp != nil {
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: resp}, nil
 	}
 	prom := model.Promotion{
-		Key:                 int32(promotion.PromotionType_PromotionTypeFirstDeposit),
-		CompanyId:           in.Promotion.CompanyId,
-		EventStart:          in.Promotion.EventStart,
-		EventEnd:            in.Promotion.EventEnd,
-		MemberCreateStart:   in.Promotion.MemberCreateStart,
-		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
-		CurrencyCode:        in.Promotion.CurrencyCode,
-		TypeList:            in.Promotion.TypeList,
-		Sort:                in.Promotion.Sort,
-		DailyPromotionLimit: in.Promotion.DailyPromotionLimit,
-		ImageLink:           in.Promotion.ImageLink,
-		Description:         in.Promotion.Description,
-		Title:               in.Promotion.Title,
-		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
+		CompanyId:         in.Promotion.CompanyId,
+		EventStart:        in.Promotion.EventStart,
+		EventEnd:          in.Promotion.EventEnd,
+		MemberCreateStart: in.Promotion.MemberCreateStart,
+		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
+		CurrencyCode:      in.Promotion.CurrencyCode,
+		TypeList:          in.Promotion.TypeList,
+		Sort:              in.Promotion.Sort,
+		ImageLink:         in.Promotion.ImageLink,
+		Description:       in.Promotion.Description,
+		Title:             in.Promotion.Title,
+		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -100,13 +131,20 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 	// todo: 金额和优惠时间范围都应当递增趋势
 	conditionList := make([]model.FirstDepositPromotionCondition, 0, len(in.FirstDepositPromotionConditionList))
 	for _, condition := range in.FirstDepositPromotionConditionList {
+		conditionCurrencies := make([]model.FirstDepositConditionCurrency, 0, len(condition.FirstDepositPromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.FirstDepositPromotionConditionCurrencyList {
+			conditionCurrencies = append(conditionCurrencies, model.FirstDepositConditionCurrency{
+				Currency:          currencyInfo.Currency,
+				AmountRequire:     decimal.NewFromInt(currencyInfo.AmountRequire),
+				PromotionStable:   decimal.NewFromInt(currencyInfo.PromotionStable),
+				PromotionMaxLimit: decimal.NewFromInt(currencyInfo.PromotionMaxLimit),
+			})
+		}
 		conditionList = append(conditionList, model.FirstDepositPromotionCondition{
-			AmountRequire:                        decimal.NewFromInt(condition.AmountRequire),
-			PromotionStable:                      decimal.NewFromInt(condition.PromotionStable),
 			PromotionPercent:                     decimal.NewFromInt32(condition.PromotionPercent),
-			PromotionMaxLimit:                    decimal.NewFromInt(condition.PromotionMaxLimit),
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               conditionCurrencies,
 		})
 	}
 

@@ -14,11 +14,13 @@ const (
 type PromotionTransaction struct {
 	Id int64 `gorm:"primary_key"`
 	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放
-	TransactionId string          `gorm:"<-:create"` // 与订单uniqueOrderId对应，表示该笔订单触发了优惠
-	PromotionId   int64           `gorm:"<-:create"`
-	ConditionId   int64           `gorm:"<-:create"` // 不同的优惠条件共用的ConditionId，与PromotionId合起来可以定位到具体某一个优惠条件
-	UserId        int64           `gorm:"<-:create"`
-	Amount        decimal.Decimal `gorm:"<-:create"` // 优惠金额
+	TransactionId       string          `gorm:"<-:create"` // 与订单uniqueOrderId对应，表示该笔订单触发了优惠
+	PromotionId         int64           `gorm:"<-:create"`
+	ConditionId         int64           `gorm:"<-:create"` // 不同的优惠条件共用的ConditionId，与PromotionId合起来可以定位到具体某一个优惠条件
+	ConditionCurrencyId int64           `gorm:"<-:create"` // 与ConditionCurrency.Id对应，表示该优惠条件的币种限制
+	UserId              int64           `gorm:"<-:create"`
+	Amount              decimal.Decimal `gorm:"<-:create"` // 优惠金额
+	Currency            string          `gorm:"<-:create"`
 
 	CreateTime int64 `gorm:"autoCreateTime:milli"`
 }

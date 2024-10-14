@@ -70,6 +70,7 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 
 	var (
 		userId                      int64
+		currency                    string
 		amount                      decimal.Decimal
 		requireAmountFlowMultiplier *decimal.Decimal
 	)
@@ -81,18 +82,26 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 	// 如果promotion transaction的userId是邀请人id，则是邀请人奖励, 否则是被邀请人奖励\
 	// 邀请人奖励流水倍数在InvitationPromotionCondition， 被邀请人奖励流水倍数在InviteePromotionCondition
 	if userId == receiveData.UserId {
-		requireAmountFlowMultiplier = p.findInviterRequireAmountFlowMultiplier(invitePromotion, txn.ConditionId)
+		requireAmountFlowMultiplier, currency = p.findInviterRequireAmountFlowMultiplierAndCurrency(invitePromotion, txn.ConditionId, txn.ConditionCurrencyId)
 	} else {
-		requireAmountFlowMultiplier = &invitePromotion.InvitePromotionCustom.PromotionRequireAmountFlowMultiplier
+		promCustom := invitePromotion.InvitePromotionCustom
+		requireAmountFlowMultiplier = &promCustom.PromotionRequireAmountFlowMultiplier
+		for _, currencyInfo := range promCustom.CurrencyAmountInfoList {
+			if currencyInfo.Id == txn.ConditionCurrencyId {
+				currency = currencyInfo.Currency
+				break
+			}
+		}
 	}
 
-	if requireAmountFlowMultiplier == nil {
-		logx.Errorf("requireAmountFlowMultiplier is undefined promotion(%+v) transaction (%+v)", invitePromotion, txn)
+	if requireAmountFlowMultiplier == nil || currency == "" {
+		logx.Errorf("requireAmountFlowMultiplier currency is undefined promotion(%+v) transaction (%+v)", invitePromotion, txn)
 		return
 	}
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            txn,
+		Currency:                   currency,
 		UserId:                     userId,
 		PromotionAmount:            amount,
 		PromotionRequireAmountFlow: amount.Mul(*requireAmountFlowMultiplier),
@@ -101,13 +110,26 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 	})
 }
 
-func (p *MQSubHandler) findInviterRequireAmountFlowMultiplier(invitePromotion *model.InvitePromotion, conditionId int64) *decimal.Decimal {
+func (p *MQSubHandler) findInviterRequireAmountFlowMultiplierAndCurrency(invitePromotion *model.InvitePromotion, conditionId, conditonCurrencyId int64) (*decimal.Decimal, string) {
+	var cond *model.InvitePromotionCondition
+	var currency string
 	for _, condition := range invitePromotion.InvitationPromotionConditionList {
 		if condition.Id == conditionId {
-			return &condition.PromotionRequireAmountFlowMultiplier
+			cond = &condition
+			break
 		}
 	}
-	return nil
+	if cond == nil {
+		return nil, currency
+	}
+	for _, currencyInfo := range cond.CurrencyAmountInfoList {
+		if currencyInfo.Id == conditonCurrencyId {
+			currency = currencyInfo.Currency
+			break
+		}
+	}
+
+	return &cond.PromotionRequireAmountFlowMultiplier, currency
 }
 
 func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker.Event) (err error) {

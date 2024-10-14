@@ -44,13 +44,42 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList); resp != nil {
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 货币去重
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	// 校验货币和每日活动限制是否一致
+	currencySeen := make(map[string]bool)
+	for _, c := range in.Promotion.CurrencyCode {
+		if _, ok := in.Promotion.DailyPromotionLimit[c]; !ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencySeen[c] = false
+	}
+	for c := range in.Promotion.DailyPromotionLimit {
+		// 禁止多余货币
+		if _, ok := currencySeen[c]; !ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		} else {
+			currencySeen[c] = true
+		}
+	}
+	// 禁止缺少货币
+	for _, seen := range currencySeen {
+		if !seen {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.CurrencyCodeScope(in.Promotion.CurrencyCode),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
@@ -74,22 +103,59 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 	return nil
 }
 
-func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate) *promotion.BaseResponse {
+func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-	isTotalAmountRequire, isAmountRequire := in[0].TotalAmountRequire > 0, in[0].AmountRequire > 0
 
+	// 先对第一个条件的所有货币信息进行判断
+	currencyInfoMap := make(map[string]*promotion.DepositPromotionConditionCurrencyCreate)
+	for _, info := range in[0].DepositPromotionConditionCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := currencyInfoMap[info.CurrencyCode]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencyInfoMap[info.CurrencyCode] = info
+	}
+	// 判断货币信息是否完整
+	if len(currencyInfoMap) != len(currencies) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 对第一个条件中第一个货币信息进行判断
+	currencyInfo := currencyInfoMap[currencies[0]]
+	isTotalAmountRequire, isAmountRequire := currencyInfo.TotalAmountRequire > 0, currencyInfo.AmountRequire > 0
+	// 累计金额和单笔金额有且仅有一个存在
 	if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-
-	for i := 1; i < len(in); i++ {
-		if isTotalAmountRequire && (in[i].TotalAmountRequire == 0 || in[i].AmountRequire > 0) {
+	// 对其他货币信息进行一致性判断
+	for i := 1; i < len(currencies); i++ {
+		currencyInfo = currencyInfoMap[currencies[i]]
+		if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		if isAmountRequire && (in[i].TotalAmountRequire > 0 || in[i].AmountRequire == 0) {
+	}
+
+	// 对其他条件进行判断
+	for i := 1; i < len(in); i++ {
+		// 重置currencyInfoMap
+		currencyInfoMap = make(map[string]*promotion.DepositPromotionConditionCurrencyCreate)
+		for _, info := range in[0].DepositPromotionConditionCurrencyList {
+			if _, ok := currencyInfoMap[info.CurrencyCode]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currencyInfoMap[info.CurrencyCode] = info
+		}
+		// 判断该条件货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		// 判断该条件货币信息累计金额/单笔金额要求是否一致
+		for _, currency := range currencies {
+			currencyInfo = currencyInfoMap[currency]
+			if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
 		}
 	}
 	return nil
@@ -102,6 +168,8 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		}, nil
 	}
 
+	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
+
 	prom := model.Promotion{
 		Key:                 int32(promotion.PromotionType_PromotionTypeDeposit),
 		CompanyId:           in.Promotion.CompanyId,
@@ -112,7 +180,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
 		Sort:                in.Promotion.Sort,
-		DailyPromotionLimit: in.Promotion.DailyPromotionLimit,
+		DailyPromotionLimit: jsonData,
 		ImageLink:           in.Promotion.ImageLink,
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
@@ -126,20 +194,27 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		})
 	}
 
-	// todo: 金额和优惠时间范围都应当递增趋势
 	depositPromotionConditionList := make([]model.DepositPromotionCondition, 0, len(in.DepositPromotionConditionList))
 	for _, condition := range in.DepositPromotionConditionList {
+		// todo 金额相关的字段重构成PromotionConditionCurrency
+		conditionCurrencies := make([]model.DepositConditionCurrency, 0, len(condition.DepositPromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.DepositPromotionConditionCurrencyList {
+			conditionCurrencies = append(conditionCurrencies, model.DepositConditionCurrency{
+				Currency:           currencyInfo.CurrencyCode,
+				TotalAmountRequire: decimal.NewFromInt(currencyInfo.TotalAmountRequire),
+				AmountRequire:      decimal.NewFromInt(currencyInfo.AmountRequire),
+				PromotionStable:    decimal.NewFromInt(currencyInfo.PromotionStable),
+				PromotionMaxLimit:  decimal.NewFromInt(currencyInfo.PromotionMaxLimit),
+			})
+		}
 		depositPromotionConditionList = append(depositPromotionConditionList, model.DepositPromotionCondition{
 			TotalAmountRequireDateRangeLimit:     condition.TotalAmountRequireDateRangeLimit,
-			TotalAmountRequire:                   decimal.NewFromInt(condition.TotalAmountRequire),
-			AmountRequire:                        decimal.NewFromInt(condition.AmountRequire),
-			PromotionStable:                      decimal.NewFromInt(condition.PromotionStable),
 			PromotionPercent:                     decimal.NewFromInt32(condition.PromotionPercent),
-			PromotionMaxLimit:                    decimal.NewFromInt(condition.PromotionMaxLimit),
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			PromotionDateRangeLimit:              condition.PromotionDateRangeLimit,
 			PromotionTimesLimit:                  condition.PromotionTimesLimit,
+			CurrencyAmountInfoList:               conditionCurrencies,
 		})
 	}
 

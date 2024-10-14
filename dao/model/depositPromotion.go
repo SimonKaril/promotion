@@ -28,13 +28,13 @@ type DepositPromotionCondition struct {
 	Id               int64 `gorm:"primary_key"`
 	PromotionReferId int64 `gorm:"<-:create"`
 	// 充值满和单笔充值二选一
-	TotalAmountRequireDateRangeLimit int32           `gorm:"<-:create"` // 充值满的天数限制，五天内充满xxx即送
-	TotalAmountRequire               decimal.Decimal `gorm:"<-:create"` // 充值满xxx即送
-	AmountRequire                    decimal.Decimal `gorm:"<-:create"` // 单笔充值满xxx即送
+	TotalAmountRequireDateRangeLimit int32 `gorm:"<-:create"` // 充值满的天数限制，五天内充满xxx即送
+	//TotalAmountRequire               decimal.Decimal `gorm:"<-:create"` // 充值满xxx即送
+	//AmountRequire                    decimal.Decimal `gorm:"<-:create"` // 单笔充值满xxx即送
 	// 比例优惠和固定优惠二选一
-	PromotionStable   decimal.Decimal `gorm:"<-:create"` // 固定优惠，充xxx即送额外100
-	PromotionPercent  decimal.Decimal `gorm:"<-:create"` // 比例优惠，充xxx即送额外12.5%
-	PromotionMaxLimit decimal.Decimal `gorm:"<-:create"` // 单次触发优惠上限
+	//PromotionStable   decimal.Decimal `gorm:"<-:create"` // 固定优惠，充xxx即送额外100
+	PromotionPercent decimal.Decimal `gorm:"<-:create"` // 比例优惠，充xxx即送额外12.5%
+	//PromotionMaxLimit decimal.Decimal `gorm:"<-:create"` // 单次触发优惠上限
 	// 流水倍数
 	CashRequireAmountFlowMultiplier      decimal.Decimal `gorm:"<-:create"` // 本金流水倍数
 	PromotionRequireAmountFlowMultiplier decimal.Decimal `gorm:"<-:create"` // 优惠金额流水倍数
@@ -44,9 +44,27 @@ type DepositPromotionCondition struct {
 	PromotionDateRangeLimit int32 // 享受优惠次数的时间范围，单位为天
 	PromotionTimesLimit     int32 // 享受优惠次数
 
+	CurrencyAmountInfoList []DepositConditionCurrency `gorm:"foreignkey:ConditionId"`
+
 	AutoTimeStamp
 }
 
 func (d *DepositPromotionCondition) TableName() string {
 	return TableNamePromotionCondition
+}
+
+type DepositConditionCurrency struct {
+	Id                 int64 `gorm:"primary_key"`
+	ConditionId        int64 `gorm:"<-:create"`
+	Currency           string
+	TotalAmountRequire decimal.Decimal // 充值满xxx即送
+	AmountRequire      decimal.Decimal // 单笔充值满xxx即送
+	PromotionStable    decimal.Decimal // 固定优惠，充xxx即送额外100
+	PromotionMaxLimit  decimal.Decimal // 单次触发优惠上限
+
+	AutoTimeStamp
+}
+
+func (DepositConditionCurrency) TableName() string {
+	return TableNamePromotionConditionCurrency
 }

@@ -107,7 +107,7 @@ type PromotionTransactionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction *model.PromotionTransaction) error
-	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction, stat *model.UserInvitationStat) error
+	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
 }
@@ -123,6 +123,7 @@ type UserInvitationStatsDao interface {
 	Create(ctx context.Context, stats *model.UserInvitationStat) (*model.UserInvitationStat, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
+	Update(ctx context.Context, update *model.UserInvitationStat) error
 }
 
 type LuckyWheelPromotionDao interface {
@@ -134,7 +135,7 @@ type LuckyWheelPromotionDao interface {
 type LuckyWheelPrizeDao interface {
 	mixin.SessionMixinInterface
 	GetByPromotionReferId(ctx context.Context, referId int64) ([]model.LuckyWheelPrize, error)
-	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId string) (bool, error)
+	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId, currency string) (bool, error)
 }
 
 type UserSpinsDao interface {

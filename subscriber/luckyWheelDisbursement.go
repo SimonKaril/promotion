@@ -55,6 +55,7 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            txn,
+		Currency:                   luckyWheelPromotion.Promotion.CurrencyCode[0], // 转盘活动有且仅有一个货币
 		UserId:                     txn.UserId,
 		PromotionAmount:            txn.Amount,
 		PromotionRequireAmountFlow: txn.Amount.Mul(reward.PromotionRequireAmountFlowMultiplier),
