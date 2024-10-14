@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PromotionTransactionOperator struct {
@@ -22,11 +23,22 @@ func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction *
 }
 
 func (d *PromotionTransactionOperator) CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction, stat *model.UserInvitationStat) error {
+	lockStat := &model.UserInvitationStat{Id: stat.Id}
 	return d.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(lockStat).Error; err != nil {
+			return nil
+		}
 		if err := tx.Create(&transaction).Error; err != nil {
 			return err
 		}
-		if err := tx.Table(model.TableNameUserInvitationStat).Updates(stat).Error; err != nil {
+
+		if stat.Disbursed {
+			lockStat.Disbursed = stat.Disbursed
+		}
+		if stat.InviteeDisbursed {
+			lockStat.InviteeDisbursed = stat.InviteeDisbursed
+		}
+		if err := tx.Table(model.TableNameUserInvitationStat).Updates(lockStat).Error; err != nil {
 			return err
 		}
 		return nil
