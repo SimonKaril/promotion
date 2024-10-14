@@ -39,10 +39,10 @@ message PromotionCreate {
   int64 eventEnd = 2;
   int64 memberCreateStart = 3;
   int64 memberCreateEnd = 4;
-  string currencyCode = 5;
+  repeated string currencyCode = 5;
   repeated int32 typeList = 6;
   int32 sort = 7;
-  int64 dailyPromotionLimit = 8;
+  map<string, int64> dailyPromotionLimit = 8;
   string imageLink = 9;
   string title = 13;
   string description = 10;
@@ -50,16 +50,21 @@ message PromotionCreate {
 }
 
 message DepositPromotionConditionCreate {
-  int64 amountRequire = 1;
-  int32 totalAmountRequireDateRangeLimit = 10;
-  int64 totalAmountRequire = 2;
-  int64 promotionStable = 3;
-  int32 promotionPercent = 4;
+  repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;
+  int32 totalAmountRequireDateRangeLimit = 2;
+  int32 promotionPercent = 3;
+  int32 cashRequireAmountFlowMultiplier = 4;
+  int32 promotionRequireAmountFlowMultiplier = 5;
+  int32 promotionDateRangeLimit = 6;
+  int32 promotionTimesLimit = 7;
+}
+
+message DepositPromotionConditionCurrencyCreate {
+  string currency = 1;
+  int64 amountRequire = 2;
+  int64 totalAmountRequire = 3;
+  int64 promotionStable = 4;
   int64 promotionMaxLimit = 5;
-  int32 cashRequireAmountFlowMultiplier = 6;
-  int32 promotionRequireAmountFlowMultiplier = 7;
-  int32 promotionDateRangeLimit = 8;
-  int32 promotionTimesLimit = 9;
 }
 
 message CreateDepositPromotionRequest {
@@ -85,10 +90,10 @@ message Promotion {
   int64 eventEnd = 3;
   int64 memberCreateStart = 4;
   int64 memberCreateEnd = 5;
-  string currencyCode = 6;
+  repeated string currencyCode = 6;
   repeated int32 typeList = 7;
   int32 sort = 8;
-  int64 dailyPromotionLimit = 9;
+  map<string, int64> dailyPromotionLimit = 9;
   string imageLink = 10;
   string description = 11;
   bool disabled = 12;
@@ -98,21 +103,28 @@ message Promotion {
   string title = 22;
 }
 
+message DepositPromotionConditionCurrency {
+  int64 id = 1;
+  int64 conditionId = 2;
+  string currency = 3;
+  int64 amountRequire = 4;
+  int64 totalAmountRequire = 5;
+  int64 promotionStable = 6;
+  int64 promotionMaxLimit = 7;
+}
+
 message DepositPromotionCondition {
   int64 id = 1;
   int64 promotionReferId = 2;
-  int32 totalAmountRequireDateRangeLimit = 14;
-  int64 totalAmountRequire = 3;
-  int64 amountRequire = 4;
-  int64 promotionStable = 5;
-  int32 promotionPercent = 6;
-  int64 promotionMaxLimit = 7;
-  int32 cashRequireAmountFlowMultiplier = 8;
-  int32 promotionRequireAmountFlowMultiplier = 9;
-  int32 promotionDateRangeLimit = 10;
-  int32 promotionTimesLimit = 11;
-  int64 createTime = 12;
-  int64 updateTime = 13;
+  int32 totalAmountRequireDateRangeLimit = 3;
+  int32 promotionPercent = 4;
+  int32 cashRequireAmountFlowMultiplier = 5;
+  int32 promotionRequireAmountFlowMultiplier = 6;
+  int32 promotionDateRangeLimit = 7;
+  int32 promotionTimesLimit = 8;
+  repeated DepositPromotionConditionCurrency depositPromotionConditionCurrencyList = 9;
+  int64 createTime = 10;
+  int64 updateTime = 11;
 }
 
 message DepositPromotion {
@@ -181,25 +193,37 @@ message FirstDepositPromotion {
 }
 
 message FirstDepositPromotionConditionCreate {
-  int64 amountRequire = 1;
+  int32 promotionPercent = 1;
+  int32 cashRequireAmountFlowMultiplier = 2;
+  int32 promotionRequireAmountFlowMultiplier = 3;
+  repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
+}
+
+message FirstDepositPromotionConditionCurrencyCreate {
+  string currency = 1;
+  int64 amountRequire = 2;
   int64 promotionStable = 3;
-  int32 promotionPercent = 4;
-  int64 promotionMaxLimit = 5;
-  int32 cashRequireAmountFlowMultiplier = 6;
-  int32 promotionRequireAmountFlowMultiplier = 7;
+  int64 promotionMaxLimit = 4;
 }
 
 message FirstDepositPromotionCondition {
   int64 id = 1;
   int64 promotionReferId = 2;
+  int32 promotionPercent = 3;
+  repeated FirstDepositPromotionConditionCurrency firstDepositPromotionConditionCurrencyList = 4;
+  int32 cashRequireAmountFlowMultiplier = 5;
+  int32 promotionRequireAmountFlowMultiplier = 6;
+  int64 createTime = 7;
+  int64 updateTime = 8;
+}
+
+message FirstDepositPromotionConditionCurrency {
+  int64 id = 1;
+  int64 conditionId = 2;
+  string currency = 3;
   int64 amountRequire = 4;
   int64 promotionStable = 5;
-  int32 promotionPercent = 6;
-  int64 promotionMaxLimit = 7;
-  int32 cashRequireAmountFlowMultiplier = 8;
-  int32 promotionRequireAmountFlowMultiplier = 9;
-  int64 createTime = 12;
-  int64 updateTime = 13;
+  int64 promotionMaxLimit = 6;
 }
 
 message CreateFirstDepositPromotionRequest {
@@ -219,17 +243,29 @@ message RegisterPromotionCondition {
   int64 promotionReferId = 2;
   int64 memberCreateStart = 3;
   int64 memberCreateEnd = 8;
-  int64 promotionStable = 5;
+  repeated RegisterPromotionConditionCurrency registerPromotionConditionCurrencyList = 5;
   int32 promotionRequireAmountFlowMultiplier = 4;
   int64 createTime = 6;
   int64 updateTime = 7;
 }
 
+message RegisterPromotionConditionCurrency {
+  int64 id = 1;
+  int64 conditionId = 2;
+  string currency = 3;
+  int64 promotionStable = 4;
+}
+
 message RegisterPromotionConditionCreate {
   int64 memberCreateStart = 4;
   int64 memberCreateEnd = 5;
-  int64 promotionStable = 3;
+  repeated RegisterPromotionConditionCurrencyCreate registerPromotionConditionCurrencyList = 3;
   int32 promotionRequireAmountFlowMultiplier = 2;
+}
+
+message RegisterPromotionConditionCurrencyCreate {
+  string currency = 1;
+  int64 promotionStable = 2;
 }
 
 message CreateRegisterPromotionRequest {
@@ -260,19 +296,31 @@ message InvitePromotionCondition {
   int64 promotionReferId = 2;
   int32 minInvitees = 3;
   int32 maxInvitees = 4;
-  int64 depositAmountThreshold = 5;
-  int64 betAmountThreshold = 6;
-  int64 rewardAmountPerInvitee = 7;
-  int32 promotionRequireAmountFlowMultiplier = 8;
+  repeated InvitePromotionConditionCurrency invitePromotionConditionCurrencyList = 5;
+  int32 promotionRequireAmountFlowMultiplier = 6;
+}
+
+message InvitePromotionConditionCurrency {
+  int64 id = 1;
+  int64 conditionId = 2;
+  string currency = 3;
+  int64 depositAmountThreshold = 4;
+  int64 betAmountThreshold = 5;
+  int64 rewardAmountPerInvitee = 6;
 }
 
 message InvitePromotionConditionCreate {
   int32 minInvitees = 1;
   int32 maxInvitees = 2;
-  int64 depositAmountThreshold = 3;
-  int64 betAmountThreshold = 4;
-  int64 rewardAmountPerInvitee = 5;
-  int32 promotionRequireAmountFlowMultiplier = 6;
+  repeated InvitePromotionConditionCurrencyCreate invitePromotionConditionCurrencyList = 3;
+  int32 promotionRequireAmountFlowMultiplier = 4;
+}
+
+message InvitePromotionConditionCurrencyCreate {
+  string currency = 1;
+  int64 depositAmountThreshold = 2;
+  int64 betAmountThreshold = 3;
+  int64 rewardAmountPerInvitee = 4;
 }
 
 message InvitePromotionCustom {
@@ -281,20 +329,32 @@ message InvitePromotionCustom {
   repeated int32 applicableUserTypes = 3;
   bool isInviteePromotionOn = 4;
   int32 dateRangeLimit = 5;
-  int64 depositThreshold = 6;
-  int64 betThreshold = 7;
-  int64 rewardAmount = 8;
-  int32 promotionRequireAmountFlowMultiplier = 9;
+  repeated InvitePromotionCustomCurrency invitePromotionCustomCurrencyList = 6;
+  int32 promotionRequireAmountFlowMultiplier = 7;
+}
+
+message InvitePromotionCustomCurrency {
+  int64 id = 1;
+  int64 invitePromotionCustomId = 2;
+  string currency = 3;
+  int64 depositThreshold = 4;
+  int64 betThreshold = 5;
+  int64 rewardAmount = 6;
 }
 
 message InvitePromotionCustomCreate {
   repeated int32 applicableUserTypes = 1;
   bool isInviteePromotionOn = 2;
   int32 dateRangeLimit = 3;
-  int64 depositThreshold = 4;
-  int64 betThreshold = 5;
-  int64 rewardAmount = 6;
-  int32 promotionRequireAmountFlowMultiplier = 7;
+  repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList= 4;
+  int32 promotionRequireAmountFlowMultiplier = 5;
+}
+
+message InvitePromotionCustomCurrencyCreate {
+  string currency = 1;
+  int64 depositThreshold = 2;
+  int64 betThreshold = 3;
+  int64 rewardAmount = 4;
 }
 
 message CreateInvitationPromotionRequest {
@@ -322,9 +382,16 @@ message LuckyWheelPromotionPrize {
 message LuckyWheelPromotionCondition {
   int64 id = 1;
   int64 promotionReferId = 2;
-  int64 totalAmountRequire = 3;
-  int64 totalFlowAmountRequire = 4;
-  int32 promotionTimesLimit = 5;
+  int32 promotionTimesLimit = 3;
+  LuckyWheelPromotionConditionCurrency luckyWheelPromotionConditionCurrency = 4;
+}
+
+message LuckyWheelPromotionConditionCurrency {
+  int64 id = 1;
+  int64 conditionId = 2;
+  string currency = 3;
+  int64 totalAmountRequire = 4;
+  int64 totalFlowAmountRequire = 5;
 }
 
 message LuckyWheelPromotion {
@@ -347,9 +414,14 @@ message LuckyWheelPromotionPrizeCreate {
 }
 
 message LuckyWheelPromotionConditionCreate {
-  int64 totalAmountRequire = 1;
-  int64 totalFlowAmountRequire = 2;
-  int32 promotionTimesLimit = 3;
+  LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;
+  int32 promotionTimesLimit = 2;
+}
+
+message LuckyWheelPromotionConditionCurrencyCreate {
+  string currency = 1;
+  int64 totalAmountRequire = 2;
+  int64 totalFlowAmountRequire = 3;
 }
 
 message CreateLuckyWheelPromotionRequest {

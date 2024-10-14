@@ -14,12 +14,12 @@ import (
 	"time"
 )
 
-func (p *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64) (decimal.Decimal, error) {
+func (p *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64, currency string) (decimal.Decimal, error) {
 	y, m, d := time.UnixMilli(orderCreateTime).Date()
 	// 订单创建时间的当天零点
 	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	// 当天零点至次日零点这一天内的优惠发放总额
-	sum, err := p.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
+	sum, err := p.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId, Currency: currency}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
 	if err != nil {
 		logx.Errorf("SumPromotionTransactionDao err(%+v)", err)
 		return sum, err
@@ -35,6 +35,7 @@ type grantPromotionBonusArgs struct {
 	PromotionRequireAmountFlow decimal.Decimal             // 发放的金额对应的流水要求
 	PromotionType              int32                       // 活动类型如首存活动、注册活动等
 	Promotion                  *model.Promotion            // 由哪一个活动触发了发放
+	Currency                   string                      // 发放活动钱包的货币
 
 	// 以下字段是可选的
 	sourceOrderId         int64           // 用于记录发放金额的来源订单id，比如首存活动的充值订单id
@@ -65,7 +66,7 @@ func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPr
 		PromotionType: params.PromotionType,
 		UserId:        params.UserId,
 		CreateWallet: &finance.CreateWallet{
-			Currency:               params.Promotion.CurrencyCode,
+			Currency:               params.Currency,
 			Type:                   finance.WalletType_Promotion,
 			Amount:                 params.PromotionAmount.String(),
 			TotalRequireAmountFlow: params.PromotionRequireAmountFlow.String(),
@@ -100,7 +101,7 @@ func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPro
 		MerchantUniqueOrderId: params.PromTransaction.GetUniqueKey(),
 		RequireAmountFlow:     params.PromotionRequireAmountFlow.String(),
 		PromotionType:         params.PromotionType,
-		Currency:              params.Promotion.CurrencyCode,
+		Currency:              params.Currency,
 	}
 	resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).CreatePromotionOrder(ctx, req)
 	if err != nil {
@@ -123,7 +124,7 @@ func (p *MQSubHandler) addCashWalletRequireAmountFlow(ctx context.Context, param
 	req := &finance.AddCashWalletRequireAmountFlowRequest{
 		IdempotentId:      params.PromTransaction.GetUniqueKey(),
 		UserId:            params.UserId,
-		Currency:          params.Promotion.CurrencyCode,
+		Currency:          params.Currency,
 		RequireAmountFlow: params.CashRequireAmountFlow.String(),
 		TransactionId:     params.PromTransaction.GetUniqueKey(),
 	}

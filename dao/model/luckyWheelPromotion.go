@@ -23,16 +23,31 @@ func (LuckyWheelPromotion) TableName() string {
 }
 
 type LuckyWheelCondition struct {
-	Id                     int64           `gorm:"primary_key"`
-	PromotionReferId       int64           `gorm:"<-:create"`
-	TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
-	TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
-	PromotionTimesLimit    int32           `gorm:"<-:create"`
+	Id               int64 `gorm:"primary_key"`
+	PromotionReferId int64 `gorm:"<-:create"`
+	//TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
+	//TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
+	PromotionTimesLimit int32 `gorm:"<-:create"`
+
+	CurrencyAmountInfo LuckyWheelConditionCurrency `gorm:"foreignkey:ConditionId"` // 转盘活动不支持多货币
 	AutoTimeStamp
 }
 
 func (LuckyWheelCondition) TableName() string {
 	return TableNamePromotionCondition
+}
+
+type LuckyWheelConditionCurrency struct {
+	Id                     int64 `gorm:"primary_key"`
+	ConditionId            int64 `gorm:"<-:create"`
+	Currency               string
+	TotalAmountRequire     decimal.Decimal
+	TotalFlowAmountRequire decimal.Decimal
+	AutoTimeStamp
+}
+
+func (LuckyWheelConditionCurrency) TableName() string {
+	return TableNamePromotionConditionCurrency
 }
 
 // LuckyWheelPrize 幸运转盘奖品表

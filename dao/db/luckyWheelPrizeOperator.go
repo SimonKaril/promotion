@@ -25,7 +25,7 @@ func (l *LuckyWheelPrizeOperator) GetByPromotionReferId(ctx context.Context, ref
 	return prizes, l.GetSessionContext(ctx).Where("promotion_refer_id = ?", referId).Find(&prizes).Error
 }
 
-func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId string) (bool, error) {
+func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId, currency string) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
 	awarded := true
 	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -55,11 +55,13 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			}
 			// 记录奖励流水
 			txn := model.PromotionTransaction{
-				TransactionId: transactionId,
-				UserId:        userId,
-				PromotionId:   promotionId,
-				ConditionId:   prizeId,
-				Amount:        decimal.NewFromInt(prize.Bonus),
+				TransactionId:       transactionId,
+				UserId:              userId,
+				PromotionId:         promotionId,
+				ConditionId:         prizeId,
+				ConditionCurrencyId: 0, // conditionCurrencyId为0因为转盘活动奖励金不依赖条件，conditionCurrency只决定抽奖次数
+				Amount:              decimal.NewFromInt(prize.Bonus),
+				Currency:            currency,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
