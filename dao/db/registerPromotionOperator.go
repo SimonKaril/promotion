@@ -15,6 +15,7 @@ func firstRegisterPromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("RegisterPromotionConditionList").
+			Preload("RegisterPromotionConditionList.CurrencyAmountInfoList").
 			Preload("Promotion.GameTypeList")
 	}
 }

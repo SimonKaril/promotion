@@ -15,6 +15,7 @@ func luckyWheelPromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("LuckyWheelConditionList").
+			Preload("LuckyWheelConditionList.CurrencyAmountInfo").
 			Preload("LuckyWheelPrizeList").
 			Preload("Promotion.GameTypeList")
 	}

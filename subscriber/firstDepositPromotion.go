@@ -74,7 +74,6 @@ func (p *MQSubHandler) getFirstDepositPromotionForOrder(ctx context.Context, ord
 	proms, _, err := p.svcCtx.Dao.FirstDepositPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(order.CreateTime),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
-		db.CurrencyCodeScope(order.DepositConfig.Currency),
 		db.DisabledScope(false),
 	))
 	if err != nil {
@@ -82,7 +81,8 @@ func (p *MQSubHandler) getFirstDepositPromotionForOrder(ctx context.Context, ord
 	}
 	for _, prom := range proms {
 		// 活动有效并且在满足充值配置的限定条件
-		if !prom.Promotion.Disabled && utils.SliceHas(prom.DepositConfigIdList, order.DepositConfigId) {
+		if !prom.Promotion.Disabled && utils.SliceHas(prom.DepositConfigIdList, order.DepositConfigId) &&
+			utils.SliceHas(prom.Promotion.CurrencyCode, order.DepositConfig.Currency) {
 			return &prom, nil
 		}
 	}
