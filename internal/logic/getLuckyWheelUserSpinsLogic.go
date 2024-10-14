@@ -35,7 +35,7 @@ func (l *GetLuckyWheelUserSpinsLogic) GetLuckyWheelUserSpins(in *promotion.GetLu
 		return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	start, end := GetStartAndEndOfTodayUTC()
+	start, end := GetStartAndEndOfTodayByTimezone(in.Timezone)
 	todaySpins, err := l.svcCtx.Dao.UserSpinsDao().Count(l.ctx, db.UserIdScope(in.UserId), db.PromotionIdScope(in.PromotionId), db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
