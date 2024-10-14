@@ -2,13 +2,16 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"sort"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"github.com/shopspring/decimal"
-	"sort"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -92,6 +95,25 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		logx.Errorf("create invite promotion err: %+v", err)
 		return &promotion.CreateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+
+	// 获取创建后的活动信息
+	updatedJson, _ := json.Marshal(created)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "新增",
+		ActionContent:     "新增活动/推荐好友",
+		OriginJson:        nil,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.CreateInvitationPromotion",
+		DownStreamRpcApis: nil,
+	}
+
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(created)}, nil
 }
