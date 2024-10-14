@@ -63,13 +63,30 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 	invitePromotionConditionList := make([]model.InvitePromotionCondition, 0, len(in.InvitePromotionConditionList))
 	for _, condition := range in.InvitePromotionConditionList {
+		conditionCurrencies := make([]model.InviteConditionCurrency, 0, len(condition.InvitePromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.InvitePromotionConditionCurrencyList {
+			conditionCurrencies = append(conditionCurrencies, model.InviteConditionCurrency{
+				Currency:               currencyInfo.Currency,
+				DepositAmountThreshold: decimal.NewFromInt(currencyInfo.DepositAmountThreshold),
+				BetAmountThreshold:     decimal.NewFromInt(currencyInfo.BetAmountThreshold),
+				RewardAmountPerInvitee: decimal.NewFromInt(currencyInfo.RewardAmountPerInvitee),
+			})
+		}
 		invitePromotionConditionList = append(invitePromotionConditionList, model.InvitePromotionCondition{
 			MinInvitees:                          condition.MinInvitees,
 			MaxInvitees:                          condition.MaxInvitees,
-			DepositAmountThreshold:               decimal.NewFromInt(condition.DepositAmountThreshold),
-			BetAmountThreshold:                   decimal.NewFromInt(condition.BetAmountThreshold),
-			RewardAmountPerInvitee:               decimal.NewFromInt(condition.RewardAmountPerInvitee),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               conditionCurrencies,
+		})
+	}
+
+	inviteePromotionConditionCurrencies := make([]model.InvitePromotionCustomCurrency, 0, len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList))
+	for _, currencyInfo := range in.InvitePromotionCustom.InvitePromotionCustomCurrencyList {
+		inviteePromotionConditionCurrencies = append(inviteePromotionConditionCurrencies, model.InvitePromotionCustomCurrency{
+			Currency:               currencyInfo.Currency,
+			DepositAmountThreshold: decimal.NewFromInt(currencyInfo.DepositThreshold),
+			BetAmountThreshold:     decimal.NewFromInt(currencyInfo.BetThreshold),
+			RewardAmount:           decimal.NewFromInt(currencyInfo.RewardAmount),
 		})
 	}
 
@@ -81,10 +98,8 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 			IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
 			InviteePromotionCondition: model.InviteePromotionCondition{
 				DateRangeLimit:                       in.InvitePromotionCustom.DateRangeLimit,
-				DepositAmountThreshold:               decimal.NewFromInt(in.InvitePromotionCustom.DepositThreshold),
-				BetAmountThreshold:                   decimal.NewFromInt(in.InvitePromotionCustom.BetThreshold),
-				RewardAmount:                         decimal.NewFromInt(in.InvitePromotionCustom.RewardAmount),
 				PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(in.InvitePromotionCustom.PromotionRequireAmountFlowMultiplier),
+				CurrencyAmountInfoList:               inviteePromotionConditionCurrencies,
 			},
 		},
 		CreatorId: in.CreatorId,
@@ -126,17 +141,26 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	if len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList) != len(in.Promotion.CurrencyCode) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {
 		return in.InvitePromotionConditionList[i].MinInvitees < in.InvitePromotionConditionList[j].MinInvitees
 	})
 
-	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList); resp != nil {
+	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.CurrencyCodeScope(in.Promotion.CurrencyCode),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
@@ -160,31 +184,76 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 	return nil
 }
 
-func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promotion.InvitePromotionConditionCreate) *promotion.BaseResponse {
+func (l *CreateInvitationPromotionLogic) validatePromotionCustom(in *promotion.InvitePromotionCustomCreate, currencies []string) *promotion.BaseResponse {
+	if len(in.InvitePromotionCustomCurrencyList) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	currencyInfoMap := make(map[string]*promotion.InvitePromotionCustomCurrencyCreate)
+	for _, info := range in.InvitePromotionCustomCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := currencyInfoMap[info.Currency]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencyInfoMap[info.Currency] = info
+
+		// 判断货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+	return nil
+}
+
+func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promotion.InvitePromotionConditionCreate, currencies []string) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-	minInvitees, maxInvitees, depositThreshold, betThreshold := in[0].MinInvitees, in[0].MaxInvitees, in[0].DepositAmountThreshold, in[0].BetAmountThreshold
 
-	if minInvitees > maxInvitees {
+	prevCurrencyInfoMap := make(map[string]*promotion.InvitePromotionConditionCurrencyCreate)
+	for _, info := range in[0].InvitePromotionConditionCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := prevCurrencyInfoMap[info.Currency]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		prevCurrencyInfoMap[info.Currency] = info
+	}
+	// 判断货币信息是否完整
+	if len(prevCurrencyInfoMap) != len(currencies) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	// 先对第一个条件的所有货币信息进行判断
+	minInvitees, maxInvitees := in[0].MinInvitees, in[0].MaxInvitees
+	if minInvitees > maxInvitees {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 对第一个条件中第一个货币信息进行判断
 	for i := 1; i < len(in); i++ {
 		if in[i].MinInvitees != maxInvitees+1 {
 			// 被邀请人数必须连续且不重叠
 			return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
 		}
-		if in[i].DepositAmountThreshold < depositThreshold {
-			// 累计充值金额不可小于前一个
-			return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
+		currentCurrencyInfoMap := make(map[string]*promotion.InvitePromotionConditionCurrencyCreate)
+		for _, info := range in[0].InvitePromotionConditionCurrencyList {
+			// 禁止同一种货币重复配置
+			if _, ok := currentCurrencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currentCurrencyInfoMap[info.Currency] = info
 		}
-		if in[i].BetAmountThreshold < betThreshold {
-			// 下注累计金额不可小于前一个
-			return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
+		// 判断货币信息是否完整
+		if len(currentCurrencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		for currency, info := range currentCurrencyInfoMap {
+			if info.DepositAmountThreshold < prevCurrencyInfoMap[currency].DepositAmountThreshold ||
+				info.BetAmountThreshold < prevCurrencyInfoMap[currency].BetAmountThreshold {
+				return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
+			}
 		}
 
-		minInvitees, maxInvitees, depositThreshold, betThreshold = in[i].MinInvitees, in[i].MaxInvitees, in[i].DepositAmountThreshold, in[i].BetAmountThreshold
+		minInvitees, maxInvitees, prevCurrencyInfoMap = in[i].MinInvitees, in[i].MaxInvitees, currentCurrencyInfoMap
 		if minInvitees > maxInvitees {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}

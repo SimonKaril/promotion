@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"encoding/json"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
@@ -20,6 +21,9 @@ func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion 
 }
 
 func PromotionDto(m *model.Promotion) *promotion.Promotion {
+	var promotionLimit map[string]int64
+	_ = json.Unmarshal(m.DailyPromotionLimit, &promotionLimit)
+
 	return &promotion.Promotion{
 		Id:                  m.Id,
 		Key:                 promotion.PromotionType(m.Key),
@@ -31,7 +35,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		CurrencyCode:        m.CurrencyCode,
 		TypeList:            m.TypeList,
 		Sort:                m.Sort,
-		DailyPromotionLimit: m.DailyPromotionLimit,
+		DailyPromotionLimit: promotionLimit,
 		ImageLink:           m.ImageLink,
 		Description:         m.Description,
 		Title:               m.Title,
@@ -67,15 +71,28 @@ func gameTypeListDto(ms []model.GameType) []*promotion.GameType {
 func depositPromotionConditionListDto(ms []model.DepositPromotionCondition) []*promotion.DepositPromotionCondition {
 	res := make([]*promotion.DepositPromotionCondition, 0, len(ms))
 	for _, m := range ms {
+		ccs := make([]*promotion.DepositPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.DepositPromotionConditionCurrency{
+				Id:                 c.Id,
+				ConditionId:        c.ConditionId,
+				Currency:           c.Currency,
+				AmountRequire:      c.AmountRequire.IntPart(),
+				TotalAmountRequire: c.TotalAmountRequire.IntPart(),
+				PromotionStable:    c.PromotionStable.IntPart(),
+				PromotionMaxLimit:  c.PromotionMaxLimit.IntPart(),
+			})
+		}
 		res = append(res, &promotion.DepositPromotionCondition{
-			Id:                                   m.Id,
-			PromotionReferId:                     m.PromotionReferId,
-			TotalAmountRequireDateRangeLimit:     m.TotalAmountRequireDateRangeLimit,
-			TotalAmountRequire:                   m.TotalAmountRequire.IntPart(),
-			AmountRequire:                        m.AmountRequire.IntPart(),
-			PromotionStable:                      m.PromotionStable.IntPart(),
-			PromotionPercent:                     int32(m.PromotionPercent.IntPart()),
-			PromotionMaxLimit:                    m.PromotionMaxLimit.IntPart(),
+			Id:                                    m.Id,
+			PromotionReferId:                      m.PromotionReferId,
+			TotalAmountRequireDateRangeLimit:      m.TotalAmountRequireDateRangeLimit,
+			DepositPromotionConditionCurrencyList: ccs,
+			//TotalAmountRequire:                   m.TotalAmountRequire.IntPart(),
+			//AmountRequire:                        m.AmountRequire.IntPart(),
+			//PromotionStable:                      m.PromotionStable.IntPart(),
+			PromotionPercent: int32(m.PromotionPercent.IntPart()),
+			//PromotionMaxLimit:                    m.PromotionMaxLimit.IntPart(),
 			CashRequireAmountFlowMultiplier:      int32(m.CashRequireAmountFlowMultiplier.IntPart()),
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 			PromotionDateRangeLimit:              m.PromotionDateRangeLimit,
@@ -104,13 +121,25 @@ func FirstDepositPromotionDto(m *model.FirstDepositPromotion) *promotion.FirstDe
 func firstDepositPromotionConditionListDto(ms []model.FirstDepositPromotionCondition) []*promotion.FirstDepositPromotionCondition {
 	res := make([]*promotion.FirstDepositPromotionCondition, 0, len(ms))
 	for _, m := range ms {
+		ccs := make([]*promotion.FirstDepositPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.FirstDepositPromotionConditionCurrency{
+				Id:                c.Id,
+				ConditionId:       c.ConditionId,
+				Currency:          c.Currency,
+				AmountRequire:     c.AmountRequire.IntPart(),
+				PromotionStable:   c.PromotionStable.IntPart(),
+				PromotionMaxLimit: c.PromotionMaxLimit.IntPart(),
+			})
+		}
 		res = append(res, &promotion.FirstDepositPromotionCondition{
-			Id:                                   m.Id,
-			PromotionReferId:                     m.PromotionReferId,
-			AmountRequire:                        m.AmountRequire.IntPart(),
-			PromotionStable:                      m.PromotionStable.IntPart(),
-			PromotionPercent:                     int32(m.PromotionPercent.IntPart()),
-			PromotionMaxLimit:                    m.PromotionMaxLimit.IntPart(),
+			Id:               m.Id,
+			PromotionReferId: m.PromotionReferId,
+			FirstDepositPromotionConditionCurrencyList: ccs,
+			//AmountRequire:                        m.AmountRequire.IntPart(),
+			//PromotionStable:                      m.PromotionStable.IntPart(),
+			PromotionPercent: int32(m.PromotionPercent.IntPart()),
+			//PromotionMaxLimit:                    m.PromotionMaxLimit.IntPart(),
 			CashRequireAmountFlowMultiplier:      int32(m.CashRequireAmountFlowMultiplier.IntPart()),
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 			CreateTime:                           m.CreateTime,
@@ -136,35 +165,57 @@ func RegisterPromotionDto(m *model.RegisterPromotion) *promotion.RegisterPromoti
 func registerPromotionConditionListDto(ms []model.RegisterPromotionCondition) []*promotion.RegisterPromotionCondition {
 	res := make([]*promotion.RegisterPromotionCondition, 0, len(ms))
 	for _, m := range ms {
+		ccs := make([]*promotion.RegisterPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.RegisterPromotionConditionCurrency{
+				Id:              c.Id,
+				ConditionId:     c.ConditionId,
+				Currency:        c.Currency,
+				PromotionStable: c.PromotionStable.IntPart(),
+			})
+		}
 		res = append(res, &promotion.RegisterPromotionCondition{
-			Id:                                   m.Id,
-			PromotionReferId:                     m.PromotionReferId,
-			MemberCreateStart:                    m.MemberCreateStart,
-			MemberCreateEnd:                      m.MemberCreateEnd,
-			PromotionStable:                      m.PromotionStable.IntPart(),
-			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
-			CreateTime:                           m.CreateTime,
-			UpdateTime:                           m.UpdateTime,
+			Id:                m.Id,
+			PromotionReferId:  m.PromotionReferId,
+			MemberCreateStart: m.MemberCreateStart,
+			MemberCreateEnd:   m.MemberCreateEnd,
+			//PromotionStable:                      m.PromotionStable.IntPart(),
+			RegisterPromotionConditionCurrencyList: ccs,
+			PromotionRequireAmountFlowMultiplier:   int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
+			CreateTime:                             m.CreateTime,
+			UpdateTime:                             m.UpdateTime,
 		})
 	}
 	return res
 }
 
 func InvitePromotionDto(m *model.InvitePromotion) *promotion.InvitationPromotion {
+	ccs := make([]*promotion.InvitePromotionCustomCurrency, 0, len(m.InvitePromotionCustom.CurrencyAmountInfoList))
+	for _, c := range m.InvitePromotionCustom.CurrencyAmountInfoList {
+		ccs = append(ccs, &promotion.InvitePromotionCustomCurrency{
+			Id:                      c.Id,
+			InvitePromotionCustomId: c.InvitePromotionCustomId,
+			Currency:                c.Currency,
+			DepositThreshold:        c.DepositAmountThreshold.IntPart(),
+			BetThreshold:            c.BetAmountThreshold.IntPart(),
+			RewardAmount:            c.RewardAmount.IntPart(),
+		})
+	}
 	return &promotion.InvitationPromotion{
 		Id:                           m.Id,
 		PromotionId:                  m.PromotionId,
 		Promotion:                    PromotionDto(&m.Promotion),
 		InvitePromotionConditionList: invitePromotionConditionList(m.InvitationPromotionConditionList),
 		InvitePromotionCustom: &promotion.InvitePromotionCustom{
-			Id:                                   m.InvitePromotionCustom.Id,
-			PromotionReferId:                     m.InvitePromotionCustom.PromotionReferId,
-			ApplicableUserTypes:                  m.InvitePromotionCustom.ApplicableUserTypes,
-			IsInviteePromotionOn:                 m.InvitePromotionCustom.IsInviteePromotionOn,
-			DateRangeLimit:                       m.InvitePromotionCustom.DateRangeLimit,
-			DepositThreshold:                     m.InvitePromotionCustom.DepositAmountThreshold.IntPart(),
-			BetThreshold:                         m.InvitePromotionCustom.BetAmountThreshold.IntPart(),
-			RewardAmount:                         m.InvitePromotionCustom.RewardAmount.IntPart(),
+			Id:                   m.InvitePromotionCustom.Id,
+			PromotionReferId:     m.InvitePromotionCustom.PromotionReferId,
+			ApplicableUserTypes:  m.InvitePromotionCustom.ApplicableUserTypes,
+			IsInviteePromotionOn: m.InvitePromotionCustom.IsInviteePromotionOn,
+			DateRangeLimit:       m.InvitePromotionCustom.DateRangeLimit,
+			//DepositThreshold:                     m.InvitePromotionCustom.DepositAmountThreshold.IntPart(),
+			//BetThreshold:                         m.InvitePromotionCustom.BetAmountThreshold.IntPart(),
+			//RewardAmount:                         m.InvitePromotionCustom.RewardAmount.IntPart(),
+			InvitePromotionCustomCurrencyList:    ccs,
 			PromotionRequireAmountFlowMultiplier: int32(m.InvitePromotionCustom.PromotionRequireAmountFlowMultiplier.IntPart()),
 		},
 		CreatorId:  m.CreatorId,
@@ -177,14 +228,26 @@ func InvitePromotionDto(m *model.InvitePromotion) *promotion.InvitationPromotion
 func invitePromotionConditionList(ms []model.InvitePromotionCondition) []*promotion.InvitePromotionCondition {
 	res := make([]*promotion.InvitePromotionCondition, 0, len(ms))
 	for _, m := range ms {
+		ccs := make([]*promotion.InvitePromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.InvitePromotionConditionCurrency{
+				Id:                     c.Id,
+				ConditionId:            c.InvitePromotionConditionId,
+				Currency:               c.Currency,
+				DepositAmountThreshold: c.DepositAmountThreshold.IntPart(),
+				BetAmountThreshold:     c.BetAmountThreshold.IntPart(),
+				RewardAmountPerInvitee: c.RewardAmountPerInvitee.IntPart(),
+			})
+		}
 		res = append(res, &promotion.InvitePromotionCondition{
-			Id:                                   m.Id,
-			PromotionReferId:                     m.PromotionReferId,
-			MinInvitees:                          m.MinInvitees,
-			MaxInvitees:                          m.MaxInvitees,
-			DepositAmountThreshold:               m.DepositAmountThreshold.IntPart(),
-			BetAmountThreshold:                   m.BetAmountThreshold.IntPart(),
-			RewardAmountPerInvitee:               m.RewardAmountPerInvitee.IntPart(),
+			Id:               m.Id,
+			PromotionReferId: m.PromotionReferId,
+			MinInvitees:      m.MinInvitees,
+			MaxInvitees:      m.MaxInvitees,
+			//DepositAmountThreshold:               m.DepositAmountThreshold.IntPart(),
+			//BetAmountThreshold:                   m.BetAmountThreshold.IntPart(),
+			//RewardAmountPerInvitee:               m.RewardAmountPerInvitee.IntPart(),
+			InvitePromotionConditionCurrencyList: ccs,
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 		})
 	}
@@ -209,11 +272,16 @@ func luckyWheelConditionListDto(ms []model.LuckyWheelCondition) []*promotion.Luc
 	res := make([]*promotion.LuckyWheelPromotionCondition, 0, len(ms))
 	for _, m := range ms {
 		res = append(res, &promotion.LuckyWheelPromotionCondition{
-			Id:                     m.Id,
-			PromotionReferId:       m.PromotionReferId,
-			TotalAmountRequire:     m.TotalAmountRequire.IntPart(),
-			TotalFlowAmountRequire: m.TotalFlowAmountRequire.IntPart(),
-			PromotionTimesLimit:    m.PromotionTimesLimit,
+			Id:                  m.Id,
+			PromotionReferId:    m.PromotionReferId,
+			PromotionTimesLimit: m.PromotionTimesLimit,
+			LuckyWheelPromotionConditionCurrency: &promotion.LuckyWheelPromotionConditionCurrency{
+				Id:                     m.CurrencyAmountInfo.Id,
+				ConditionId:            m.CurrencyAmountInfo.ConditionId,
+				Currency:               m.CurrencyAmountInfo.Currency,
+				TotalAmountRequire:     m.CurrencyAmountInfo.TotalAmountRequire.IntPart(),
+				TotalFlowAmountRequire: m.CurrencyAmountInfo.TotalFlowAmountRequire.IntPart(),
+			},
 		})
 	}
 	return res

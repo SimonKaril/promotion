@@ -27,12 +27,13 @@ type InvitePromotionCondition struct {
 	Id               int64 `gorm:"primary_key"`
 	PromotionReferId int64 `gorm:"<-:create"`
 
-	MinInvitees                          int32           `gorm:"<-:create"` // 最少推荐注册人数
-	MaxInvitees                          int32           `gorm:"<-:create"` // 最大推荐注册人数
-	DepositAmountThreshold               decimal.Decimal `gorm:"<-:create"` // 累计充值满xxx （每位）
-	BetAmountThreshold                   decimal.Decimal `gorm:"<-:create"` // 累计下注满xxx （每位）
-	RewardAmountPerInvitee               decimal.Decimal `gorm:"<-:create"` // 活动优惠金（每位）
-	PromotionRequireAmountFlowMultiplier decimal.Decimal `gorm:"<-:create"` // 活动优惠金流水倍数
+	MinInvitees int32 `gorm:"<-:create"` // 最少推荐注册人数
+	MaxInvitees int32 `gorm:"<-:create"` // 最大推荐注册人数
+	//DepositAmountThreshold               decimal.Decimal `gorm:"<-:create"` // 累计充值满xxx （每位）
+	//BetAmountThreshold                   decimal.Decimal `gorm:"<-:create"` // 累计下注满xxx （每位）
+	//RewardAmountPerInvitee               decimal.Decimal `gorm:"<-:create"` // 活动优惠金（每位）
+	PromotionRequireAmountFlowMultiplier decimal.Decimal           `gorm:"<-:create"` // 活动优惠金流水倍数
+	CurrencyAmountInfoList               []InviteConditionCurrency `gorm:"foreignkey:InvitePromotionConditionId"`
 
 	AutoTimeStamp
 }
@@ -54,14 +55,45 @@ type InvitePromotionCustom struct {
 }
 
 type InviteePromotionCondition struct {
-	DateRangeLimit         int32           // 注册后xxx天内
-	DepositAmountThreshold decimal.Decimal `gorm:"<-:create"` //累计充值满xxx
-	BetAmountThreshold     decimal.Decimal `gorm:"<-:create"` //累计下注金额满xxx
-
-	RewardAmount                         decimal.Decimal `gorm:"<-:create"` // 固定活动优惠金（每位）
-	PromotionRequireAmountFlowMultiplier decimal.Decimal `gorm:"<-:create"` // 活动优惠金流水倍数
+	DateRangeLimit int32 // 注册后xxx天内
+	//DepositAmountThreshold decimal.Decimal `gorm:"<-:create"` //累计充值满xxx
+	//BetAmountThreshold     decimal.Decimal `gorm:"<-:create"` //累计下注金额满xxx
+	//
+	//RewardAmount                         decimal.Decimal `gorm:"<-:create"` // 固定活动优惠金（每位）
+	PromotionRequireAmountFlowMultiplier decimal.Decimal                 `gorm:"<-:create"` // 活动优惠金流水倍数
+	CurrencyAmountInfoList               []InvitePromotionCustomCurrency `gorm:"foreignkey:InvitePromotionCustomId"`
 }
 
 func (InvitePromotionCustom) TableName() string {
 	return TableNameInvitePromotionCustom
+}
+
+type InviteConditionCurrency struct {
+	Id                         int64 `gorm:"primary_key"`
+	InvitePromotionConditionId int64 `gorm:"<-:create"`
+	Currency                   string
+	DepositAmountThreshold     decimal.Decimal // 累计充值满xxx （每位）
+	BetAmountThreshold         decimal.Decimal // 累计下注满xxx （每位）
+	RewardAmountPerInvitee     decimal.Decimal // 活动优惠金（每位）
+
+	AutoTimeStamp
+}
+
+func (InviteConditionCurrency) TableName() string {
+	return TableNameInvitePromotionConditionCurrency
+}
+
+type InvitePromotionCustomCurrency struct {
+	Id                      int64 `gorm:"primary_key"`
+	InvitePromotionCustomId int64 `gorm:"<-:create"`
+	Currency                string
+	DepositAmountThreshold  decimal.Decimal // 累计充值满xxx （每位）
+	BetAmountThreshold      decimal.Decimal // 累计下注满xxx （每位）
+	RewardAmount            decimal.Decimal // 活动优惠金（每位）
+
+	AutoTimeStamp
+}
+
+func (InvitePromotionCustomCurrency) TableName() string {
+	return TableNameInvitePromotionCustomCurrency
 }

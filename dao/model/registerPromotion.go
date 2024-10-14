@@ -23,16 +23,31 @@ func (RegisterPromotion) TableName() string {
 }
 
 type RegisterPromotionCondition struct {
-	Id                                   int64           `gorm:"primary_key"`
-	PromotionReferId                     int64           `gorm:"<-:create"`
-	MemberCreateStart                    int64           // 会员创建开始时间，毫秒时间戳
-	MemberCreateEnd                      int64           // 会员创建结束时间，毫秒时间戳
-	PromotionStable                      decimal.Decimal `gorm:"<-:create"` // 固定优惠，注册即送100
+	Id                int64 `gorm:"primary_key"`
+	PromotionReferId  int64 `gorm:"<-:create"`
+	MemberCreateStart int64 // 会员创建开始时间，毫秒时间戳
+	MemberCreateEnd   int64 // 会员创建结束时间，毫秒时间戳
+	//PromotionStable                      decimal.Decimal `gorm:"<-:create"` // 固定优惠，注册即送100
 	PromotionRequireAmountFlowMultiplier decimal.Decimal `gorm:"<-:create"` // 优惠金额流水倍数
+
+	CurrencyAmountInfoList []RegisterConditionCurrency `gorm:"foreignkey:ConditionId"`
 
 	AutoTimeStamp
 }
 
 func (RegisterPromotionCondition) TableName() string {
 	return TableNamePromotionCondition
+}
+
+type RegisterConditionCurrency struct {
+	Id              int64 `gorm:"primary_key"`
+	ConditionId     int64 `gorm:"<-:create"`
+	Currency        string
+	PromotionStable decimal.Decimal // 固定优惠，注册即送100
+
+	AutoTimeStamp
+}
+
+func (RegisterConditionCurrency) TableName() string {
+	return TableNamePromotionConditionCurrency
 }

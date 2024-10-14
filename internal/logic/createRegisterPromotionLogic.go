@@ -40,13 +40,18 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList); resp != nil {
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.CurrencyCodeScope(in.Promotion.CurrencyCode),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
@@ -69,12 +74,26 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 	return nil
 }
 
-func (l *CreateRegisterPromotionLogic) validatePromotionConditions(in []*promotion.RegisterPromotionConditionCreate) *promotion.BaseResponse {
+func (l *CreateRegisterPromotionLogic) validatePromotionConditions(in []*promotion.RegisterPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
 	for _, condition := range in {
 		if condition.MemberCreateEnd <= condition.MemberCreateStart {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
+
+		currencyInfoMap := make(map[string]*promotion.RegisterPromotionConditionCurrencyCreate)
+		for _, info := range condition.RegisterPromotionConditionCurrencyList {
+			// 禁止同一种货币重复配置
+			if _, ok := currencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currencyInfoMap[info.Currency] = info
+		}
+		// 判断货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
 	}
+
 	return nil
 }
 
@@ -83,20 +102,19 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		return &promotion.CreateRegisterPromotionResponse{BaseResp: resp}, nil
 	}
 	prom := model.Promotion{
-		Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
-		CompanyId:           in.Promotion.CompanyId,
-		EventStart:          in.Promotion.EventStart,
-		EventEnd:            in.Promotion.EventEnd,
-		MemberCreateStart:   in.Promotion.MemberCreateStart,
-		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
-		CurrencyCode:        in.Promotion.CurrencyCode,
-		TypeList:            in.Promotion.TypeList,
-		Sort:                in.Promotion.Sort,
-		DailyPromotionLimit: in.Promotion.DailyPromotionLimit,
-		ImageLink:           in.Promotion.ImageLink,
-		Description:         in.Promotion.Description,
-		Title:               in.Promotion.Title,
-		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Key:               int32(promotion.PromotionType_PromotionTypeRegister),
+		CompanyId:         in.Promotion.CompanyId,
+		EventStart:        in.Promotion.EventStart,
+		EventEnd:          in.Promotion.EventEnd,
+		MemberCreateStart: in.Promotion.MemberCreateStart,
+		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
+		CurrencyCode:      in.Promotion.CurrencyCode,
+		TypeList:          in.Promotion.TypeList,
+		Sort:              in.Promotion.Sort,
+		ImageLink:         in.Promotion.ImageLink,
+		Description:       in.Promotion.Description,
+		Title:             in.Promotion.Title,
+		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -108,11 +126,19 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 
 	conditionList := make([]model.RegisterPromotionCondition, 0, len(in.RegisterPromotionConditionList))
 	for _, condition := range in.RegisterPromotionConditionList {
+		conditionCurrencyList := make([]model.RegisterConditionCurrency, 0, len(condition.RegisterPromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.RegisterPromotionConditionCurrencyList {
+			conditionCurrencyList = append(conditionCurrencyList, model.RegisterConditionCurrency{
+				Currency:        currencyInfo.Currency,
+				PromotionStable: decimal.NewFromInt(currencyInfo.PromotionStable),
+			})
+		}
 		conditionList = append(conditionList, model.RegisterPromotionCondition{
 			MemberCreateStart:                    condition.MemberCreateStart,
 			MemberCreateEnd:                      condition.MemberCreateEnd,
-			PromotionStable:                      decimal.NewFromInt(condition.PromotionStable),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               conditionCurrencyList,
+			AutoTimeStamp:                        model.AutoTimeStamp{},
 		})
 	}
 
