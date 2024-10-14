@@ -15,6 +15,7 @@ func depositPromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("DepositPromotionConditionList").
+			Preload("DepositPromotionConditionList.CurrencyAmountInfoList").
 			Preload("Promotion.GameTypeList")
 	}
 }

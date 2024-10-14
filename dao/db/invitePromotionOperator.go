@@ -15,7 +15,9 @@ func userInvitePromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("InvitationPromotionConditionList").
+			Preload("InvitationPromotionConditionList.CurrencyAmountInfoList").
 			Preload("InvitePromotionCustom").
+			Preload("InvitePromotionCustom.CurrencyAmountInfoList").
 			Preload("Promotion.GameTypeList")
 	}
 }

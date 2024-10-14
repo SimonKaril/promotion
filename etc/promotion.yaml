@@ -2,27 +2,26 @@ Name: cash.promotion.rpc
 ListenOn: :8891
 Etcd:
   Hosts:
-    - localhost:2379
+    - etcd:2379
   Key: cash.promotion.rpc
 Timeout: 5000 # 超时时间5s
 
 MysqlConfig:
   DataSource:
-    - "root:123456@tcp(localhost:3306)/cash_sys?charset=utf8mb4&parseTime=true"
-#    - "root:tRyf6U58C1EI@tcp(localhost:3306)/cash_sys?charset=utf8mb4&parseTime=true"
+    - "root:tRyf6U58C1EI@tcp(localhost:3306)/cash_sys?charset=utf8mb4&parseTime=true"
   MaxIdleConns: 100
   MaxOpenConns: 100
   MaxLifeTime: 100
 
 Redis:
-  Host: localhost:6379
+  Host: redis:6379
   Type: node
   Pass: ohEoQzPLaj
   Key:
 
 Kafka:
   Address:
-    - "localhost:9092"
+    - "kafka:9092"
 
 Prometheus:
   Host: 0.0.0.0
@@ -32,20 +31,20 @@ Prometheus:
 FinanceRpc:
   Etcd:
     Hosts:
-      - localhost:2379
+      - etcd:2379
     Key: cash.finance.rpc
   Timeout: 5000 # 5秒
 
 UsersRpc:
   Etcd:
     Hosts:
-      - localhost:2379
+      - etcd:2379
     Key: cash.users.rpc
 
 CashFlowRpc:
   Etcd:
     Hosts:
-      - localhost:2379
+      - etcd:2379
     Key: cash.cashFlow.rpc
 
 Telemetry:
