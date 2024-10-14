@@ -112,10 +112,10 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	currencyInfoMap := make(map[string]*promotion.DepositPromotionConditionCurrencyCreate)
 	for _, info := range in[0].DepositPromotionConditionCurrencyList {
 		// 禁止同一种货币重复配置
-		if _, ok := currencyInfoMap[info.CurrencyCode]; ok {
+		if _, ok := currencyInfoMap[info.Currency]; ok {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		currencyInfoMap[info.CurrencyCode] = info
+		currencyInfoMap[info.Currency] = info
 	}
 	// 判断货币信息是否完整
 	if len(currencyInfoMap) != len(currencies) {
@@ -141,10 +141,10 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		// 重置currencyInfoMap
 		currencyInfoMap = make(map[string]*promotion.DepositPromotionConditionCurrencyCreate)
 		for _, info := range in[0].DepositPromotionConditionCurrencyList {
-			if _, ok := currencyInfoMap[info.CurrencyCode]; ok {
+			if _, ok := currencyInfoMap[info.Currency]; ok {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
-			currencyInfoMap[info.CurrencyCode] = info
+			currencyInfoMap[info.Currency] = info
 		}
 		// 判断该条件货币信息是否完整
 		if len(currencyInfoMap) != len(currencies) {
@@ -200,7 +200,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		conditionCurrencies := make([]model.DepositConditionCurrency, 0, len(condition.DepositPromotionConditionCurrencyList))
 		for _, currencyInfo := range condition.DepositPromotionConditionCurrencyList {
 			conditionCurrencies = append(conditionCurrencies, model.DepositConditionCurrency{
-				Currency:           currencyInfo.CurrencyCode,
+				Currency:           currencyInfo.Currency,
 				TotalAmountRequire: decimal.NewFromInt(currencyInfo.TotalAmountRequire),
 				AmountRequire:      decimal.NewFromInt(currencyInfo.AmountRequire),
 				PromotionStable:    decimal.NewFromInt(currencyInfo.PromotionStable),

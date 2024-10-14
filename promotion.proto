@@ -60,7 +60,7 @@ message DepositPromotionConditionCreate {
 }
 
 message DepositPromotionConditionCurrencyCreate {
-  string currencyCode = 1;
+  string currency = 1;
   int64 amountRequire = 2;
   int64 totalAmountRequire = 3;
   int64 promotionStable = 4;
