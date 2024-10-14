@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -58,6 +59,7 @@ func (t *invitePromotion) executePromotion(ctx context.Context, prom *model.Invi
 }
 
 func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *model.InvitePromotion) {
+
 	if !prom.InvitePromotionCustom.IsInviteePromotionOn {
 		return
 	}
@@ -77,9 +79,23 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		conditionCurrencyMap[info.Currency] = info
 	}
 
+	companyResp, err := users.NewUsersClient(t.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: prom.Promotion.CompanyId})
+	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
+		return
+	}
+
+	timezone := companyResp.Element.Company.CompanyExtra.Timezone
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+
 	for _, invite := range inviteList {
+		registerDay := time.UnixMilli(invite.InviteeRegisterTime).In(loc)
+		registerDayMidnight := registerDay.Truncate(24 * time.Hour)
 		duration := time.Hour * 24 * time.Duration(prom.InvitePromotionCustom.DateRangeLimit)
-		end := time.UnixMilli(invite.InviteeRegisterTime).Add(duration)
+
+		end := registerDayMidnight.Add(duration)
 		for _, currency := range prom.Promotion.CurrencyCode {
 			param := &inviteConditionParam{
 				InviterId:              invite.InviterId,
