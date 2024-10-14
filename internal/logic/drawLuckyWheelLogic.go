@@ -56,7 +56,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 1. 判断是否还有抽奖机会
-	isDraw, currency, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.GrantedSpins)
+	isDraw, currency, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.GrantedSpins, in.Timezone)
 	if err != nil {
 		l.Logger.Errorf("check draw chance failed, err: %v", err)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -129,7 +129,7 @@ func (l *DrawLuckyWheelLogic) spin(prizes []model.LuckyWheelPrize) *model.LuckyW
 	return nil
 }
 
-func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, grantedSpins int32) (bool, string, error) {
+func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, grantedSpins int32, timezone string) (bool, string, error) {
 	// 获取用户抽奖次数
 	var currency string
 	totalSpins, err := l.svcCtx.Dao.UserSpinsDao().Count(ctx, db.UserIdScope(userId), db.PromotionIdScope(promotionId))
@@ -144,7 +144,7 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 	}
 	currency = promo.CurrencyCode[0]
 
-	start, end := GetStartAndEndOfTodayUTC()
+	start, end := GetStartAndEndOfTodayByTimezone(timezone)
 	spinsToday, err := l.svcCtx.Dao.UserSpinsDao().Count(ctx, db.UserIdScope(userId), db.PromotionIdScope(promotionId), db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		l.Logger.Errorf("get user spins today failed, err: %v", err)

@@ -441,6 +441,7 @@ message DrawLuckyWheelRequest {
   int64 promotionReferId = 2;
   int64 userId = 3;
   int32 grantedSpins = 4;
+  string timezone = 5;
 }
 
 message DrawLuckyWheelResponse {
@@ -471,6 +472,7 @@ message ListInteractivePromotionResponse {
 message GetLuckyWheelUserSpinsRequest {
   int64 userId = 1;
   int64 promotionId = 2;
+  string timezone = 3;
 }
 
 message GetLuckyWheelUserSpinsResponse {
