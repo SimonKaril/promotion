@@ -214,6 +214,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
+	originJson, _ := json.Marshal(firstDepositPromotion)
 	// 获取创建后的活动信息
 	updatedJson, _ := json.Marshal(m)
 
@@ -225,7 +226,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		SecondModule:      "活动设置",
 		ActionType:        "更新",
 		ActionContent:     "更新活动/首存送",
-		OriginJson:        nil,
+		OriginJson:        originJson,
 		UpdatedJson:       updatedJson,
 		CrrRpcApi:         "promotion.UpdateFirstDepositPromotion",
 		DownStreamRpcApis: nil,

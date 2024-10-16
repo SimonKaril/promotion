@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -43,14 +45,16 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: resp}, nil
 	}
 
+	update := *promo
+
 	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.RegisterPromotionConditionList, promo)
 	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	promo.RegisterPromotionConditionList = upsertConditions
-	promo.Promotion.GameTypeList = upsertGameTypes
-	promo.UpdaterId = in.UpdaterId
+	update.RegisterPromotionConditionList = upsertConditions
+	update.Promotion.GameTypeList = upsertGameTypes
+	update.UpdaterId = in.UpdaterId
 
 	args := &db.BulkUpdateRegisterArgs{
-		Promotion:            promo,
+		Promotion:            &update,
 		DeleteConditions:     deleteConditions,
 		DeleteCondCurrencies: deleteCondCurrencies,
 		DeleteGameTypes:      deleteGameTypes,
@@ -59,6 +63,23 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+
+	originJson, _ := json.Marshal(promo)
+	updatedJson, _ := json.Marshal(update)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/注册送",
+		OriginJson:        originJson,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateRegisterPromotion",
+		DownStreamRpcApis: nil,
+	}
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
 	return &promotion.UpdateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(promo)}, nil
 }
