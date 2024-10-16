@@ -1,0 +1,237 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
+	"time"
+)
+
+type UpdateFirstDepositPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewUpdateFirstDepositPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UpdateFirstDepositPromotionLogic {
+	return &UpdateFirstDepositPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateFirstDepositPromotionRequest) *promotion.BaseResponse {
+	//活动设置新加的校验逻辑
+	if in.PromotionId == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
+		in.Promotion.EventStart = time.Now().UnixMilli()
+	}
+	if in.Promotion.EventEnd <= in.Promotion.EventStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	if resp := l.validateConditions(in.FirstDepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionTitleScope(in.Promotion.Title),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+	return nil
+}
+
+func (l *UpdateFirstDepositPromotionLogic) validateConditions(in []*promotion.FirstDepositPromotionConditionUpdate, currencies []string) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	for _, condition := range in {
+		currencyInfoMap := make(map[string]*promotion.FirstDepositPromotionConditionCurrencyUpdate)
+		for _, info := range condition.FirstDepositPromotionConditionCurrencyList {
+			// 禁止同一种货币重复配置
+			if _, ok := currencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currencyInfoMap[info.Currency] = info
+		}
+		// 判断货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	return nil
+}
+
+func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promotion.UpdateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
+	if resp := l.validatePromotionRequest(in); resp != nil {
+		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: resp}, nil
+	}
+
+	// 找到当前的活动，找不到则失败
+	firstDepositPromotion, err := l.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	if err != nil {
+		l.Logger.Errorf("UpdateFirstDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
+		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	prom := model.Promotion{
+		Id:                firstDepositPromotion.PromotionId,
+		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
+		CompanyId:         in.Promotion.CompanyId,
+		EventStart:        firstDepositPromotion.Promotion.EventStart,
+		EventEnd:          in.Promotion.EventEnd,
+		MemberCreateStart: in.Promotion.MemberCreateStart,
+		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
+		CurrencyCode:      in.Promotion.CurrencyCode,
+		TypeList:          in.Promotion.TypeList,
+		Sort:              in.Promotion.Sort,
+		ImageLink:         in.Promotion.ImageLink,
+		Description:       in.Promotion.Description,
+		Title:             in.Promotion.Title,
+		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+	}
+
+	//统计已经失效的的GameType
+	existGameTypeIds := make(map[int64]struct{})
+	disableGameTypeIds := make([]int64, 0, 1)
+	for _, v := range in.Promotion.GameTypes {
+		existGameTypeIds[v.Id] = struct{}{}
+		prom.GameTypeList = append(prom.GameTypeList, model.GameType{
+			Id:          v.Id,
+			PromotionId: prom.Id,
+			Type:        v.Type,
+			SubType:     v.SubType,
+		})
+	}
+	for _, v := range firstDepositPromotion.Promotion.GameTypeList {
+		if _, ok := existGameTypeIds[v.Id]; !ok {
+			disableGameTypeIds = append(disableGameTypeIds, v.Id)
+		}
+	}
+
+	existConditionIds := make(map[int64]struct{})
+	disableConditionIds := make([]int64, 0, 1)
+	existCurrencyIds := make(map[int64]struct{})
+	disableCurrencyIds := make([]int64, 0, 1)
+	// todo: 金额和优惠时间范围都应当递增趋势
+	conditionList := make([]model.FirstDepositPromotionCondition, 0, len(in.FirstDepositPromotionConditionList))
+	for _, condition := range in.FirstDepositPromotionConditionList {
+		conditionCurrencies := make([]model.FirstDepositConditionCurrency, 0, len(condition.FirstDepositPromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.FirstDepositPromotionConditionCurrencyList {
+			conditionCurrencies = append(conditionCurrencies, model.FirstDepositConditionCurrency{
+				Id:                currencyInfo.Id,
+				ConditionId:       currencyInfo.ConditionId,
+				Currency:          currencyInfo.Currency,
+				AmountRequire:     decimal.NewFromInt(currencyInfo.AmountRequire),
+				PromotionStable:   decimal.NewFromInt(currencyInfo.PromotionStable),
+				PromotionMaxLimit: decimal.NewFromInt(currencyInfo.PromotionMaxLimit),
+			})
+
+			if currencyInfo.Id != 0 {
+				existCurrencyIds[currencyInfo.Id] = struct{}{}
+			}
+		}
+		conditionList = append(conditionList, model.FirstDepositPromotionCondition{
+			Id:                                   condition.Id,
+			PromotionReferId:                     firstDepositPromotion.Id,
+			PromotionPercent:                     decimal.NewFromInt32(condition.PromotionPercent),
+			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               conditionCurrencies,
+		})
+		if condition.Id != 0 {
+			existConditionIds[condition.Id] = struct{}{}
+		}
+	}
+
+	for _, v := range firstDepositPromotion.FirstDepositPromotionConditionList {
+		if _, ok := existConditionIds[v.Id]; !ok {
+			disableConditionIds = append(disableConditionIds, v.Id)
+		}
+	}
+
+	for _, v := range firstDepositPromotion.FirstDepositPromotionConditionList {
+		for _, c := range v.CurrencyAmountInfoList {
+			if _, ok := existCurrencyIds[c.Id]; !ok {
+				disableCurrencyIds = append(disableCurrencyIds, c.Id)
+			}
+		}
+	}
+
+	m := &model.FirstDepositPromotion{
+		Id:                                 firstDepositPromotion.Id,
+		PromotionId:                        prom.Id,
+		Promotion:                          prom,
+		FirstDepositPromotionConditionList: conditionList,
+		DepositConfigIdList:                in.DepositConfigIdList,
+		CreatorId:                          in.CreatorId,
+	}
+
+	err = l.svcCtx.Dao.PromotionReferDao().UpdateFirstDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
+	if err != nil {
+		logx.Errorf("update first deposit promotion err: %+v", err)
+		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	// 获取创建后的活动信息
+	updatedJson, _ := json.Marshal(m)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/首存送",
+		OriginJson:        nil,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateFirstDepositPromotion",
+		DownStreamRpcApis: nil,
+	}
+
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
+
+	return &promotion.CreateFirstDepositPromotionResponse{BaseResp: successResp(), FirstDepositPromotion: dto.FirstDepositPromotionDto(m)}, nil
+}

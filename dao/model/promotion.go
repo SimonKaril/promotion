@@ -24,6 +24,8 @@ type AutoTimeStamp struct {
 	DeleteTime soft_delete.DeletedAt `gorm:"softDelete:milli"`
 }
 
+type PromotionExtra struct{}
+
 type Promotion struct {
 	Id        int64 `gorm:"primary_key"`
 	CompanyId int64 `gorm:"<-:create"` // 活动由哪家公司创建
@@ -33,14 +35,16 @@ type Promotion struct {
 	EventEnd            int64                       // 活动结束时间，毫秒时间戳
 	MemberCreateStart   int64                       // 会员创建开始时间，毫秒时间戳
 	MemberCreateEnd     int64                       // 会员创建结束时间，毫秒时间戳
-	CurrencyCode        datatypes.JSONSlice[string] `gorm:"<-:create"` // 币种
-	TypeList            datatypes.JSONSlice[int32]  `gorm:"<-:create"` // 活动类别 1-限时活动 2-新人福利 3-日常 99-其他
+	CurrencyCode        datatypes.JSONSlice[string] // 币种
+	TypeList            datatypes.JSONSlice[int32]  // 活动类别 1-限时活动 2-新人福利 3-日常 99-其他
 	Sort                int32                       // 排序，数字越大会排在活动页面越靠前的位置
 	DailyPromotionLimit datatypes.JSON              // 单日发放优惠金额上限
 	ImageLink           string                      // 活动图片链接
 	Title               string                      // 活动标题
 	Description         string                      // 活动内容
 	Disabled            bool
+
+	Extra datatypes.JSONType[PromotionExtra]
 
 	AutoTimeStamp
 
@@ -63,11 +67,14 @@ func (promotion *Promotion) TableName() string {
 	return TableNamePromotion
 }
 
+type GameTypeExtra struct{}
+
 type GameType struct {
 	Id          int64 `gorm:"primary_key"`
 	PromotionId int64 `gorm:"<-:create"`
-	Type        int32 `gorm:"<-:create"`
-	SubType     int32 `gorm:"<-:create"`
+	Type        int32
+	SubType     int32
+	Extra       datatypes.JSONType[GameTypeExtra]
 
 	AutoTimeStamp
 }

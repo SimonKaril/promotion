@@ -30,6 +30,53 @@ func (l *LuckyWheelPromotionOperator) GetByPromotionId(ctx context.Context, prom
 	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).Where(promotion).Find(promotion).Error
 }
 
+func (l *LuckyWheelPromotionOperator) Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error) {
+	promotion := &model.LuckyWheelPromotion{Id: id}
+	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).First(promotion).Error
+}
+
+type BulkUpdateLuckyWheelArgs struct {
+	Promotion                 *model.LuckyWheelPromotion
+	DeleteConditions          []model.LuckyWheelCondition
+	DeletePrizes              []model.LuckyWheelPrize
+	DeleteConditionCurrencies []model.LuckyWheelConditionCurrency
+	DeleteGameTypes           []model.GameType
+}
+
+func (l *LuckyWheelPromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error {
+	return l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+			return err
+		}
+
+		if len(args.DeleteConditions) > 0 {
+			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(args.DeletePrizes) > 0 {
+			if err := tx.Delete(args.DeletePrizes).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(args.DeleteConditionCurrencies) > 0 {
+			if err := tx.Delete(args.DeleteConditionCurrencies).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(args.DeleteGameTypes) > 0 {
+			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
 func newLuckyWheelPromotionOpr(conn gorm.DB) *LuckyWheelPromotionOperator {
 	opr := &LuckyWheelPromotionOperator{}
 	opr.SetTable(model.TableNamePromotionRefer)

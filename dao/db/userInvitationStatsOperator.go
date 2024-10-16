@@ -55,6 +55,10 @@ func (o *UserInvitationStatsOperator) Update(ctx context.Context, update *model.
 	return o.GetSessionContext(ctx).Updates(update).Error
 }
 
+func (o *UserInvitationStatsOperator) OldUpdate(ctx context.Context, update *model.UserInvitationStat) error {
+	return o.GetSessionContext(ctx).Updates(update).Error
+}
+
 func newUserInvitationStatsOpr(conn gorm.DB) *UserInvitationStatsOperator {
 	opr := &UserInvitationStatsOperator{}
 	opr.SetTable(model.TableNameUserInvitationStat)
