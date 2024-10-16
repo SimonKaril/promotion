@@ -22,7 +22,9 @@ const _ = grpc.SupportPackageIsVersion7
 
 const (
 	Promotion_CreateDepositPromotion_FullMethodName        = "/promotion.promotion/CreateDepositPromotion"
+	Promotion_UpdateDepositPromotion_FullMethodName        = "/promotion.promotion/UpdateDepositPromotion"
 	Promotion_CreateFirstDepositPromotion_FullMethodName   = "/promotion.promotion/CreateFirstDepositPromotion"
+	Promotion_UpdateFirstDepositPromotion_FullMethodName   = "/promotion.promotion/UpdateFirstDepositPromotion"
 	Promotion_CreateRegisterPromotion_FullMethodName       = "/promotion.promotion/CreateRegisterPromotion"
 	Promotion_CreateInvitationPromotion_FullMethodName     = "/promotion.promotion/CreateInvitationPromotion"
 	Promotion_CreateLuckyWheelPromotion_FullMethodName     = "/promotion.promotion/CreateLuckyWheelPromotion"
@@ -33,6 +35,9 @@ const (
 	Promotion_ListInteractivePromotions_FullMethodName     = "/promotion.promotion/ListInteractivePromotions"
 	Promotion_GetLuckyWheelUserSpins_FullMethodName        = "/promotion.promotion/GetLuckyWheelUserSpins"
 	Promotion_ListPromotionByTransactionIds_FullMethodName = "/promotion.promotion/ListPromotionByTransactionIds"
+	Promotion_UpdateRegisterPromotion_FullMethodName       = "/promotion.promotion/UpdateRegisterPromotion"
+	Promotion_UpdateInvitationPromotion_FullMethodName     = "/promotion.promotion/UpdateInvitationPromotion"
+	Promotion_UpdateLuckyWheelPromotion_FullMethodName     = "/promotion.promotion/UpdateLuckyWheelPromotion"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -40,7 +45,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PromotionClient interface {
 	CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
+	UpdateDepositPromotion(ctx context.Context, in *UpdateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
 	CreateFirstDepositPromotion(ctx context.Context, in *CreateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error)
+	UpdateFirstDepositPromotion(ctx context.Context, in *UpdateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error)
 	CreateRegisterPromotion(ctx context.Context, in *CreateRegisterPromotionRequest, opts ...grpc.CallOption) (*CreateRegisterPromotionResponse, error)
 	CreateInvitationPromotion(ctx context.Context, in *CreateInvitationPromotionRequest, opts ...grpc.CallOption) (*CreateInvitationPromotionResponse, error)
 	CreateLuckyWheelPromotion(ctx context.Context, in *CreateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*CreateLuckyWheelPromotionResponse, error)
@@ -51,6 +58,9 @@ type PromotionClient interface {
 	ListInteractivePromotions(ctx context.Context, in *ListInteractivePromotionsRequest, opts ...grpc.CallOption) (*ListInteractivePromotionResponse, error)
 	GetLuckyWheelUserSpins(ctx context.Context, in *GetLuckyWheelUserSpinsRequest, opts ...grpc.CallOption) (*GetLuckyWheelUserSpinsResponse, error)
 	ListPromotionByTransactionIds(ctx context.Context, in *ListPromotionByTransactionIdsRequest, opts ...grpc.CallOption) (*ListPromotionByTransactionIdsResponse, error)
+	UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error)
+	UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error)
+	UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error)
 }
 
 type promotionClient struct {
@@ -70,9 +80,27 @@ func (c *promotionClient) CreateDepositPromotion(ctx context.Context, in *Create
 	return out, nil
 }
 
+func (c *promotionClient) UpdateDepositPromotion(ctx context.Context, in *UpdateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error) {
+	out := new(CreateDepositPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateDepositPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *promotionClient) CreateFirstDepositPromotion(ctx context.Context, in *CreateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error) {
 	out := new(CreateFirstDepositPromotionResponse)
 	err := c.cc.Invoke(ctx, Promotion_CreateFirstDepositPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateFirstDepositPromotion(ctx context.Context, in *UpdateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error) {
+	out := new(CreateFirstDepositPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateFirstDepositPromotion_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -169,12 +197,41 @@ func (c *promotionClient) ListPromotionByTransactionIds(ctx context.Context, in 
 	return out, nil
 }
 
+func (c *promotionClient) UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error) {
+	out := new(UpdateRegisterPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateRegisterPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error) {
+	out := new(UpdateInvitationPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateInvitationPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error) {
+	out := new(UpdateLuckyWheelPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateLuckyWheelPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
 type PromotionServer interface {
 	CreateDepositPromotion(context.Context, *CreateDepositPromotionRequest) (*CreateDepositPromotionResponse, error)
+	UpdateDepositPromotion(context.Context, *UpdateDepositPromotionRequest) (*CreateDepositPromotionResponse, error)
 	CreateFirstDepositPromotion(context.Context, *CreateFirstDepositPromotionRequest) (*CreateFirstDepositPromotionResponse, error)
+	UpdateFirstDepositPromotion(context.Context, *UpdateFirstDepositPromotionRequest) (*CreateFirstDepositPromotionResponse, error)
 	CreateRegisterPromotion(context.Context, *CreateRegisterPromotionRequest) (*CreateRegisterPromotionResponse, error)
 	CreateInvitationPromotion(context.Context, *CreateInvitationPromotionRequest) (*CreateInvitationPromotionResponse, error)
 	CreateLuckyWheelPromotion(context.Context, *CreateLuckyWheelPromotionRequest) (*CreateLuckyWheelPromotionResponse, error)
@@ -185,6 +242,9 @@ type PromotionServer interface {
 	ListInteractivePromotions(context.Context, *ListInteractivePromotionsRequest) (*ListInteractivePromotionResponse, error)
 	GetLuckyWheelUserSpins(context.Context, *GetLuckyWheelUserSpinsRequest) (*GetLuckyWheelUserSpinsResponse, error)
 	ListPromotionByTransactionIds(context.Context, *ListPromotionByTransactionIdsRequest) (*ListPromotionByTransactionIdsResponse, error)
+	UpdateRegisterPromotion(context.Context, *UpdateRegisterPromotionRequest) (*UpdateRegisterPromotionResponse, error)
+	UpdateInvitationPromotion(context.Context, *UpdateInvitationPromotionRequest) (*UpdateInvitationPromotionResponse, error)
+	UpdateLuckyWheelPromotion(context.Context, *UpdateLuckyWheelPromotionRequest) (*UpdateLuckyWheelPromotionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -195,8 +255,14 @@ type UnimplementedPromotionServer struct {
 func (UnimplementedPromotionServer) CreateDepositPromotion(context.Context, *CreateDepositPromotionRequest) (*CreateDepositPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateDepositPromotion not implemented")
 }
+func (UnimplementedPromotionServer) UpdateDepositPromotion(context.Context, *UpdateDepositPromotionRequest) (*CreateDepositPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateDepositPromotion not implemented")
+}
 func (UnimplementedPromotionServer) CreateFirstDepositPromotion(context.Context, *CreateFirstDepositPromotionRequest) (*CreateFirstDepositPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateFirstDepositPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateFirstDepositPromotion(context.Context, *UpdateFirstDepositPromotionRequest) (*CreateFirstDepositPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateFirstDepositPromotion not implemented")
 }
 func (UnimplementedPromotionServer) CreateRegisterPromotion(context.Context, *CreateRegisterPromotionRequest) (*CreateRegisterPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateRegisterPromotion not implemented")
@@ -227,6 +293,15 @@ func (UnimplementedPromotionServer) GetLuckyWheelUserSpins(context.Context, *Get
 }
 func (UnimplementedPromotionServer) ListPromotionByTransactionIds(context.Context, *ListPromotionByTransactionIdsRequest) (*ListPromotionByTransactionIdsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPromotionByTransactionIds not implemented")
+}
+func (UnimplementedPromotionServer) UpdateRegisterPromotion(context.Context, *UpdateRegisterPromotionRequest) (*UpdateRegisterPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateRegisterPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateInvitationPromotion(context.Context, *UpdateInvitationPromotionRequest) (*UpdateInvitationPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateInvitationPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateLuckyWheelPromotion(context.Context, *UpdateLuckyWheelPromotionRequest) (*UpdateLuckyWheelPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateLuckyWheelPromotion not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -259,6 +334,24 @@ func _Promotion_CreateDepositPromotion_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_UpdateDepositPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateDepositPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateDepositPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateDepositPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateDepositPromotion(ctx, req.(*UpdateDepositPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Promotion_CreateFirstDepositPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateFirstDepositPromotionRequest)
 	if err := dec(in); err != nil {
@@ -273,6 +366,24 @@ func _Promotion_CreateFirstDepositPromotion_Handler(srv interface{}, ctx context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PromotionServer).CreateFirstDepositPromotion(ctx, req.(*CreateFirstDepositPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateFirstDepositPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateFirstDepositPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateFirstDepositPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateFirstDepositPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateFirstDepositPromotion(ctx, req.(*UpdateFirstDepositPromotionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -457,6 +568,60 @@ func _Promotion_ListPromotionByTransactionIds_Handler(srv interface{}, ctx conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_UpdateRegisterPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRegisterPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateRegisterPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateRegisterPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateRegisterPromotion(ctx, req.(*UpdateRegisterPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateInvitationPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateInvitationPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateInvitationPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateInvitationPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateInvitationPromotion(ctx, req.(*UpdateInvitationPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateLuckyWheelPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateLuckyWheelPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateLuckyWheelPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateLuckyWheelPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateLuckyWheelPromotion(ctx, req.(*UpdateLuckyWheelPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -469,8 +634,16 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Promotion_CreateDepositPromotion_Handler,
 		},
 		{
+			MethodName: "UpdateDepositPromotion",
+			Handler:    _Promotion_UpdateDepositPromotion_Handler,
+		},
+		{
 			MethodName: "CreateFirstDepositPromotion",
 			Handler:    _Promotion_CreateFirstDepositPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateFirstDepositPromotion",
+			Handler:    _Promotion_UpdateFirstDepositPromotion_Handler,
 		},
 		{
 			MethodName: "CreateRegisterPromotion",
@@ -511,6 +684,18 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPromotionByTransactionIds",
 			Handler:    _Promotion_ListPromotionByTransactionIds_Handler,
+		},
+		{
+			MethodName: "UpdateRegisterPromotion",
+			Handler:    _Promotion_UpdateRegisterPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateInvitationPromotion",
+			Handler:    _Promotion_UpdateInvitationPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateLuckyWheelPromotion",
+			Handler:    _Promotion_UpdateLuckyWheelPromotion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

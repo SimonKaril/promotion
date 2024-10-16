@@ -151,6 +151,10 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if resp := l.validatePromotionCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
 	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {
 		return in.InvitePromotionConditionList[i].MinInvitees < in.InvitePromotionConditionList[j].MinInvitees
 	})

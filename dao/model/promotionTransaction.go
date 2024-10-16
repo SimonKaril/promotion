@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"github.com/shopspring/decimal"
+	"gorm.io/datatypes"
 	"strconv"
 	"strings"
 )
@@ -11,6 +12,7 @@ const (
 	TableNamePromotionTransaction = "promotion_transaction"
 )
 
+type PromotionTransactionExtra struct{}
 type PromotionTransaction struct {
 	Id int64 `gorm:"primary_key"`
 	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放
@@ -21,6 +23,7 @@ type PromotionTransaction struct {
 	UserId              int64           `gorm:"<-:create"`
 	Amount              decimal.Decimal `gorm:"<-:create"` // 优惠金额
 	Currency            string          `gorm:"<-:create"`
+	Extra               datatypes.JSONType[PromotionTransactionExtra]
 
 	CreateTime int64 `gorm:"autoCreateTime:milli"`
 }

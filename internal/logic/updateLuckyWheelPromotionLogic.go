@@ -1,0 +1,269 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"github.com/shopspring/decimal"
+	"time"
+
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type UpdateLuckyWheelPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewUpdateLuckyWheelPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UpdateLuckyWheelPromotionLogic {
+	return &UpdateLuckyWheelPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion.UpdateLuckyWheelPromotionRequest) (*promotion.UpdateLuckyWheelPromotionResponse, error) {
+	if in.Id <= 0 {
+		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
+	}
+	promo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Get(l.ctx, in.Id)
+	if err != nil {
+		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: resp}, nil
+	}
+
+	promo.UpdaterId = in.UpdaterId
+
+	// 获取condition的upsert和delete情况
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.LuckyWheelPromotionConditionList, promo)
+
+	// 获取prize的upsert和delete情况
+	upsertPrizes, deletePrizes := l.getPrizeUpdateDetails(in.LuckyWheelPromotionPrizeList, promo)
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
+	promo.LuckyWheelConditionList = upsertConditions
+	promo.LuckyWheelPrizeList = upsertPrizes
+	promo.Promotion.GameTypeList = upsertGameTypes
+	args := &db.BulkUpdateLuckyWheelArgs{
+		Promotion:                 promo,
+		DeleteConditions:          deleteConditions,
+		DeletePrizes:              deletePrizes,
+		DeleteConditionCurrencies: deleteCondCurrencies,
+		DeleteGameTypes:           deleteGameTypes,
+	}
+
+	err = l.svcCtx.Dao.LuckyWheelPromotionDao().BulkUpdates(l.ctx, args)
+	if err != nil {
+		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(promo)}, nil
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promotion.LuckyWheelPromotionConditionUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelCondition, []model.LuckyWheelCondition, []model.LuckyWheelConditionCurrency) {
+	prevConditionMap := make(map[int64]model.LuckyWheelCondition)
+	for _, c := range promo.LuckyWheelConditionList {
+		prevConditionMap[c.Id] = c
+	}
+	upsertConditions := make([]model.LuckyWheelCondition, 0)
+	deleteConditions := make([]model.LuckyWheelCondition, 0)
+	deleteCondCurrencies := make([]model.LuckyWheelConditionCurrency, 0)
+	for _, c := range in {
+		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
+			Id:                  c.Id,
+			PromotionReferId:    promo.Id,
+			PromotionTimesLimit: c.PromotionTimesLimit,
+			CurrencyAmountInfo: model.LuckyWheelConditionCurrency{
+				Id:                     c.LuckyWheelPromotionConditionCurrency.Id,
+				ConditionId:            c.Id,
+				Currency:               c.LuckyWheelPromotionConditionCurrency.Currency,
+				TotalAmountRequire:     decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalAmountRequire),
+				TotalFlowAmountRequire: decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalFlowAmountRequire),
+			},
+		})
+
+		if cond, ok := prevConditionMap[c.Id]; ok {
+			// 如果货币id为0，说明是新的货币信息，删除旧的货币信息
+			if c.LuckyWheelPromotionConditionCurrency.Id == 0 {
+				deleteCondCurrencies = append(deleteCondCurrencies, cond.CurrencyAmountInfo)
+			}
+			delete(prevConditionMap, cond.Id)
+		}
+	}
+
+	for _, c := range prevConditionMap {
+		deleteConditions = append(deleteConditions, c)
+	}
+
+	return upsertConditions, deleteConditions, deleteCondCurrencies
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.LuckyWheelPromotionPrizeUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelPrize, []model.LuckyWheelPrize) {
+	prevPrizeMap := make(map[int64]model.LuckyWheelPrize)
+	for _, p := range promo.LuckyWheelPrizeList {
+		prevPrizeMap[p.Id] = p
+	}
+	upsertPrizes := make([]model.LuckyWheelPrize, 0)
+	deletePrizes := make([]model.LuckyWheelPrize, 0)
+	for _, p := range in {
+		// 新的奖励，已发放奖励为0
+		// 更新奖励，已发放奖励为之前的已发放奖励
+		var amountAwarded int64
+		if prize, ok := prevPrizeMap[p.Id]; ok {
+			amountAwarded = prize.AmountAwarded
+			delete(prevPrizeMap, prize.Id)
+		}
+		upsertPrizes = append(upsertPrizes, model.LuckyWheelPrize{
+			Id:               p.Id,
+			PromotionReferId: promo.Id,
+			Bonus:            p.Amount,
+			AmountLimit:      p.AmountLimit,
+			AmountAwarded:    amountAwarded,
+			Probability:      p.Probability,
+		})
+
+	}
+
+	for _, p := range prevPrizeMap {
+		deletePrizes = append(deletePrizes, p)
+	}
+
+	return upsertPrizes, deletePrizes
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.UpdateLuckyWheelPromotionRequest, promo *model.LuckyWheelPromotion) *promotion.BaseResponse {
+	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	now := time.Now()
+	// 过期活动不可修改
+	if time.UnixMilli(promo.Promotion.EventEnd).Before(now) {
+		l.Logger.Infof("expired promotion. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 活动开始以后，开始时间不能修改
+	if time.UnixMilli(promo.Promotion.EventStart).Before(now) && in.Promotion.EventStart != 0 {
+		l.Logger.Infof("started promotion event start time not updatable. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if in.Promotion.EventEnd > 0 && time.UnixMilli(in.Promotion.EventEnd).Before(now) {
+		l.Logger.Infof("promotion end time to a time before current time. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 转盘活动只允许一个货币
+	if len(in.Promotion.CurrencyCode) != 1 || len(in.Promotion.DailyPromotionLimit) != 1 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if _, ok := in.Promotion.DailyPromotionLimit[in.Promotion.CurrencyCode[0]]; !ok {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if resp := l.validateLuckyWheelConditions(in.LuckyWheelPromotionConditionList); resp != nil {
+		return resp
+	}
+
+	if resp := l.validateLuckyWheelPrizes(in.LuckyWheelPromotionPrizeList); resp != nil {
+		return resp
+	}
+
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionTitleScope(in.Promotion.Title),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	return nil
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*promotion.LuckyWheelPromotionConditionUpdate) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	for _, c := range in {
+		// 抽奖次数至少为1
+		if c.PromotionTimesLimit < MinLuckyWheelConditionTimesLimit {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	return nil
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotion.LuckyWheelPromotionPrizeUpdate) *promotion.BaseResponse {
+	if len(in) < MinNumberOfLuckyWheelPrize || len(in) > MaxNumberOfLuckyWheelPrize {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	var totalProbability int32
+	for _, p := range in {
+		if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		if p.AmountLimit <= 0 || p.Amount <= 0 {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		totalProbability += p.Probability
+	}
+
+	if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	return nil
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.UpdateLuckyWheelPromotionRequest, promo *model.LuckyWheelPromotion) ([]model.GameType, []model.GameType) {
+	prevGameTypeMap := make(map[int64]model.GameType)
+	for _, g := range promo.Promotion.GameTypeList {
+		prevGameTypeMap[g.Id] = g
+	}
+	upsertGameTypes := make([]model.GameType, 0)
+	deleteGameTypes := make([]model.GameType, 0)
+	for _, g := range in.Promotion.GameTypes {
+		upsertGameTypes = append(upsertGameTypes, model.GameType{
+			Id:          g.Id,
+			PromotionId: promo.Id,
+			Type:        g.Type,
+			SubType:     g.SubType,
+		})
+
+		if _, ok := prevGameTypeMap[g.Id]; ok {
+			delete(prevGameTypeMap, g.Id)
+		}
+	}
+	for _, g := range prevGameTypeMap {
+		deleteGameTypes = append(deleteGameTypes, g)
+	}
+	return upsertGameTypes, deleteGameTypes
+}
