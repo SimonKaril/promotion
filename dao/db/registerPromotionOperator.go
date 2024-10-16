@@ -15,6 +15,7 @@ func firstRegisterPromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("RegisterPromotionConditionList").
+			Preload("RegisterPromotionConditionList.CurrencyAmountInfoList").
 			Preload("Promotion.GameTypeList")
 	}
 }
@@ -39,6 +40,41 @@ func (d *RegisterPromotionOperator) List(ctx context.Context, scope ...Scopef) (
 	return promotions, total, d.GetSessionContext(ctx).
 		Scopes(firstRegisterPromotionScope()).Scopes(scope...).Find(&promotions).
 		Offset(-1).Limit(-1).Count(&total).Error
+}
+
+type BulkUpdateRegisterArgs struct {
+	Promotion            *model.RegisterPromotion
+	DeleteConditions     []model.RegisterPromotionCondition
+	DeleteCondCurrencies []model.RegisterConditionCurrency
+	DeleteGameTypes      []model.GameType
+}
+
+func (d *RegisterPromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateRegisterArgs) error {
+	return d.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+			return err
+		}
+
+		if len(args.DeleteConditions) > 0 {
+			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(args.DeleteCondCurrencies) > 0 {
+			if err := tx.Delete(args.DeleteCondCurrencies).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(args.DeleteGameTypes) > 0 {
+			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 func newRegisterPromotionOpr(conn gorm.DB) *RegisterPromotionOperator {

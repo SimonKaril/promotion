@@ -15,6 +15,7 @@ func firstFirstDepositPromotionScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Promotion").
 			Preload("FirstDepositPromotionConditionList").
+			Preload("FirstDepositPromotionConditionList.CurrencyAmountInfoList").
 			Preload("Promotion.GameTypeList")
 	}
 }
@@ -31,6 +32,28 @@ func (d *FirstDepositPromotionOperator) GetByPromotionId(ctx context.Context, pr
 
 func (d *FirstDepositPromotionOperator) Create(ctx context.Context, promotion *model.FirstDepositPromotion) error {
 	return d.GetSessionContext(ctx).Create(promotion).Error
+}
+
+func (o *FirstDepositPromotionOperator) Update(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error {
+	return o.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(promotion).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Where("id IN (?)", disableGameTypeIds).Delete(&model.GameType{}).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Where("id IN (?)", disableConditionId).Delete(&model.DepositPromotionCondition{}).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Where("id IN (?)", disableCurrencyId).Delete(&model.DepositConditionCurrency{}).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
 }
 
 func (d *FirstDepositPromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.FirstDepositPromotion, int64, error) {

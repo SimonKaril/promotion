@@ -1,5 +1,4 @@
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
+
 
 drop table if exists `promotion`;
 create table `promotion`
@@ -11,14 +10,15 @@ create table `promotion`
     `event_end`                   bigint                not null default 0,
     `member_create_start`         bigint                not null default 0,
     `member_create_end`           bigint                not null default 0,
-    `currency_code`               varchar(16)           not null default '',
+    `currency_code`               json                  null,
     `type_list`                   json                  null,
     `sort`                        tinyint               not null default 0,
-    `daily_promotion_limit`       integer               not null default 0,
+    `daily_promotion_limit`       json                  null, -- 改成json object map<string, integer>
     `image_link`                  varchar(256)          not null default '',
     `title`                       varchar(128)          not null default '',
     `description`                 varchar(4096)         not null default '',
     `disabled`                    bool                  not null default 0,
+    `extra`                       json                  null,
     `create_time`                 bigint                not null default 0,
     `update_time`                 bigint                not null default 0,
     `delete_time`                 bigint                not null default 0,
@@ -26,8 +26,7 @@ create table `promotion`
     index `idx_event_start` (`event_start`),
     index `idx_event_end` (`event_end`),
     index `idx_member_create_start` (`member_create_start`),
-    index `idx_member_create_end` (`member_create_end`),
-    index `idx_currency_code` (`currency_code`)
+    index `idx_member_create_end` (`member_create_end`)
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '优惠基础信息';
@@ -41,6 +40,7 @@ create table `promotion_game_type`
     `promotion_id`                bigint                not null default 0,
     `type`                        tinyint               not null default 0,
     `sub_type`                    tinyint               not null default 0,
+    `extra`                       json                  null,
     `create_time`                 bigint                not null default 0,
     `update_time`                 bigint                not null default 0,
     `delete_time`                 bigint                not null default 0,
@@ -59,7 +59,10 @@ create table `promotion_transaction`
     `promotion_id`                bigint                not null default 0,
     `condition_id`                bigint                not null default 0,
     `user_id`                     bigint                not null default 0,
+    `condition_currency_id`       bigint                not null comment '币种金额条件ID',
     `amount`                      decimal(20,6)         not null default 0,
+    `currency`                    varchar(16)           not null default '',
+    `extra`                       json                  null,
     `create_time`                 bigint                not null default 0,
     primary key (`id`),
     unique `idx_transaction_id_promotion_id_condition_id` (`transaction_id`, `promotion_id`, `condition_id`),
@@ -80,16 +83,12 @@ create table `promotion_condition`
     `member_create_start`                       bigint                not null default 0,
     `member_create_end`                         bigint                not null default 0,
     `total_amount_require_date_range_limit`     integer               not null default 0,
-    `total_amount_require`                      decimal(20,6)         not null default 0,
-    `total_flow_amount_require`                 decimal(20,6)         not null default 0,
-    `amount_require`                            decimal(20,6)         not null default 0,
-    `promotion_stable`                          decimal(20,6)         not null default 0,
     `promotion_percent`                         decimal(10,4)         not null default 0,
-    `promotion_max_limit`                       decimal(20,6)         not null default 0,
     `cash_require_amount_flow_multiplier`       decimal(10,4)         not null default 0,
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
     `promotion_date_range_limit`                integer               not null default 0,
     `promotion_times_limit`                     integer               not null default 0,
+    `extra`                                     json                  null,
     `create_time`                               bigint                not null default 0,
     `update_time`                               bigint                not null default 0,
     `delete_time`                               bigint                not null default 0,
@@ -108,6 +107,7 @@ create table `promotion_refer`
     `deposit_config_id_list`              json                  null,
     `creator_id`                          bigint                not null default 0,
     `updater_id`                          bigint                not null default 0,
+    `extra`                               json                  null,
     `create_time`                         bigint                not null default 0,
     `update_time`                         bigint                not null default 0,
     `delete_time`                         bigint                not null default 0,
@@ -124,10 +124,8 @@ create table `invite_promotion_condition`
     `promotion_refer_id`                        bigint                not null default 0,
     `min_invitees`                              integer               not null default 0,
     `max_invitees`                              integer               not null default 0,
-    `deposit_amount_threshold`                  decimal(20,6)         not null default 0,
-    `bet_amount_threshold`                      decimal(20,6)         not null default 0,
-    `reward_amount_per_invitee`                 decimal(20,6)         not null default 0,
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
+    `extra`                                     json                  null,
     `create_time`                               bigint                not null default 0,
     `update_time`                               bigint                not null default 0,
     `delete_time`                               bigint                not null default 0,
@@ -145,10 +143,8 @@ create table `invite_promotion_custom`
     `applicable_user_types`                     json                  null,
     `is_invitee_promotion_on`                   tinyint               not null default 0,
     `date_range_limit`                          integer               not null default 0,
-    `deposit_amount_threshold`                  decimal(20,6)         not null default 0,
-    `bet_amount_threshold`                      decimal(20,6)         not null default 0,
-    `reward_amount`                 decimal(20,6)         not null default 0,
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
+    `extra`                                     json                  null,
     `create_time`                               bigint                not null default 0,
     `update_time`                               bigint                not null default 0,
     `delete_time`                               bigint                not null default 0,
@@ -169,6 +165,7 @@ create table `user_invitation_stat`
     `inviter_user_type`                         tinyint               not null default 0,
     `disbursed`                                 bool                  not null default 0,
     `invitee_disbursed`                         bool                  not null default 0,
+    `extra`                                     json                  null,
     `create_time`                               bigint                not null default 0,
     `update_time`                               bigint                not null default 0,
     `delete_time`                               bigint                not null default 0,
@@ -190,6 +187,7 @@ create table `lucky_wheel_prize`
     `amount_awarded`              bigint                not null default 0 comment '已发放奖励',
     `probability`                 int                   not null default 0 comment '概率',
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '流水倍数',
+    `extra`                       json                  null,
     `create_time`                 bigint                not null default 0,
     `update_time`                 bigint                not null default 0,
     primary key (`id`),
@@ -207,6 +205,7 @@ create table `user_spins`
     `promotion_id`                bigint                not null default 0 comment '活动id',
     `bonus`                       bigint                not null default 0 comment '实际抽中奖励',
     `prize_id`                    bigint                not null default 0 comment '奖品id',
+    `extra`                       json                  null,
     `create_time`                 bigint                not null default 0,
     primary key (`id`),
     index `idx_user_id_promotion_id` (`user_id`, `promotion_id`),
@@ -214,3 +213,61 @@ create table `user_spins`
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '用户已使用抽奖次数';
+
+DROP TABLE IF EXISTS promotion_condition_currency;
+CREATE TABLE promotion_condition_currency
+(
+    `id`          bigint auto_increment,
+    `condition_id` bigint not null comment '推广条件ID',
+    `currency`     varchar(16) not null comment '币种',
+    `total_amount_require` decimal(20,6) not null default 0 comment '累计充值要求',
+    `total_flow_amount_require` decimal(20,6) not null default 0 comment '累计流水要求',
+    `amount_require` decimal(20,6) not null default 0 comment '金额要求',
+    `promotion_stable` decimal(20,6) not null default 0 comment '单笔固定奖励',
+    `promotion_max_limit` decimal(20,6) not null default 0 comment '活动奖励上限',
+    `extra`                       json                  null,
+    `create_time`  bigint not null comment '创建时间',
+    `update_time`  bigint not null comment '修改时间',
+    `delete_time`  bigint not null comment '删除时间',
+    primary key (`id`),
+    index `condition_id` (`condition_id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '活动推广条件币种金额信息';
+
+DROP TABLE IF EXISTS invite_promotion_condition_currency;
+CREATE TABLE invite_promotion_condition_currency
+(
+    `id`          bigint auto_increment,
+    `invite_promotion_condition_id` bigint not null comment '邀请条件ID',
+    `currency`     varchar(16) not null comment '币种',
+    `deposit_amount_threshold` decimal(20,6) not null comment '累计充值要求',
+    `bet_amount_threshold` decimal(20,6) not null comment '累计下注要求',
+    `reward_amount_per_invitee` decimal(20,6) not null comment '奖励金额',
+    `extra`                       json                  null,
+    `create_time`  bigint not null comment '创建时间',
+    `update_time`  bigint not null comment '修改时间',
+    `delete_time`  bigint not null comment '删除时间',
+    primary key (`id`),
+    index `invite_promotion_condition_id` (`invite_promotion_condition_id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '邀请活动条件币种金额相关';
+
+DROP TABLE IF EXISTS invite_promotion_custom_currency;
+CREATE TABLE invite_promotion_custom_currency
+(
+    `id`          bigint auto_increment,
+    `invite_promotion_custom_id` bigint not null comment '邀请条件ID',
+    `currency`     varchar(16) not null comment '币种',
+    `deposit_amount_threshold` decimal(20,6) not null comment '累计充值要求',
+    `bet_amount_threshold` decimal(20,6) not null comment '累计下注要求',
+    `reward_amount` decimal(20,6) not null comment '奖励金额',
+    `extra`                       json                  null,
+    `create_time`  bigint not null comment '创建时间',
+    `update_time`  bigint not null comment '修改时间',
+    `delete_time`  bigint not null comment '删除时间',
+    primary key (`id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '邀请活动条件币种金额相关';

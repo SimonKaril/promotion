@@ -1,0 +1,287 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
+	"time"
+)
+
+type UpdateDepositPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewUpdateDepositPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UpdateDepositPromotionLogic {
+	return &UpdateDepositPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateDepositPromotionRequest) *promotion.BaseResponse {
+	//活动设置新加的校验逻辑
+	if in.PromotionId == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	//下面继承原有create的检验条件
+	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
+		in.Promotion.EventStart = time.Now().UnixMilli()
+	}
+
+	if in.Promotion.EventEnd <= in.Promotion.EventStart { //根据上面可以判断start >= now，end > now
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if len(in.Promotion.CurrencyCode) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 货币去重
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	// 校验货币和每日活动限制是否一致
+	currencySeen := make(map[string]bool)
+	for _, c := range in.Promotion.CurrencyCode {
+		if _, ok := in.Promotion.DailyPromotionLimit[c]; !ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencySeen[c] = false
+	}
+	for c := range in.Promotion.DailyPromotionLimit {
+		// 禁止多余货币
+		if _, ok := currencySeen[c]; !ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		} else {
+			currencySeen[c] = true
+		}
+	}
+	// 禁止缺少货币
+	for _, seen := range currencySeen {
+		if !seen {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
+	return nil
+}
+
+func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 先对第一个条件的所有货币信息进行判断
+	currencyInfoMap := make(map[string]*promotion.DepositPromotionConditionCurrencyUpdate)
+	for _, info := range in[0].DepositPromotionConditionCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := currencyInfoMap[info.Currency]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencyInfoMap[info.Currency] = info
+	}
+	// 判断货币信息是否完整
+	if len(currencyInfoMap) != len(currencies) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 对第一个条件中第一个货币信息进行判断
+	currencyInfo := currencyInfoMap[currencies[0]]
+	isTotalAmountRequire, isAmountRequire := currencyInfo.TotalAmountRequire > 0, currencyInfo.AmountRequire > 0
+	// 累计金额和单笔金额有且仅有一个存在
+	if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 对其他货币信息进行一致性判断
+	for i := 1; i < len(currencies); i++ {
+		currencyInfo = currencyInfoMap[currencies[i]]
+		if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+
+	// 对其他条件进行判断
+	for i := 1; i < len(in); i++ {
+		// 重置currencyInfoMap
+		currencyInfoMap = make(map[string]*promotion.DepositPromotionConditionCurrencyUpdate)
+		for _, info := range in[0].DepositPromotionConditionCurrencyList {
+			if _, ok := currencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currencyInfoMap[info.Currency] = info
+		}
+		// 判断该条件货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		// 判断该条件货币信息累计金额/单笔金额要求是否一致
+		for _, currency := range currencies {
+			currencyInfo = currencyInfoMap[currency]
+			if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+		}
+	}
+	return nil
+}
+
+func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.UpdateDepositPromotionRequest) (*promotion.CreateDepositPromotionResponse, error) {
+	if resp := l.validatePromotionRequest(in); resp != nil {
+		return &promotion.CreateDepositPromotionResponse{
+			BaseResp: resp,
+		}, nil
+	}
+	// 找到当前的活动，找不到则失败
+	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	if err != nil {
+		l.Logger.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
+		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
+
+	prom := model.Promotion{
+		Id:                  depositPromotion.PromotionId,
+		Key:                 int32(promotion.PromotionType_PromotionTypeDeposit),
+		CompanyId:           in.Promotion.CompanyId,
+		EventStart:          depositPromotion.Promotion.EventStart,
+		EventEnd:            in.Promotion.EventEnd,
+		MemberCreateStart:   in.Promotion.MemberCreateStart,
+		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
+		CurrencyCode:        in.Promotion.CurrencyCode,
+		TypeList:            in.Promotion.TypeList,
+		Sort:                in.Promotion.Sort,
+		DailyPromotionLimit: jsonData,
+		ImageLink:           in.Promotion.ImageLink,
+		Title:               in.Promotion.Title,
+		Description:         in.Promotion.Description,
+		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+	}
+	//统计已经失效的的GameType
+	existGameTypeIds := make(map[int64]struct{})
+	disableGameTypeIds := make([]int64, 0, 1)
+	for _, v := range in.Promotion.GameTypes {
+		if v.Id != 0 {
+			existGameTypeIds[v.Id] = struct{}{}
+		}
+		prom.GameTypeList = append(prom.GameTypeList, model.GameType{
+			Id:          v.Id,
+			PromotionId: prom.Id,
+			Type:        v.Type,
+			SubType:     v.SubType,
+		})
+	}
+	for _, v := range depositPromotion.Promotion.GameTypeList {
+		if _, ok := existGameTypeIds[v.Id]; !ok {
+			disableGameTypeIds = append(disableGameTypeIds, v.Id)
+		}
+	}
+
+	existConditionIds := make(map[int64]struct{})
+	disableConditionIds := make([]int64, 0, 1)
+	existCurrencyIds := make(map[int64]struct{})
+	disableCurrencyIds := make([]int64, 0, 1)
+	//统计已经失效的的DepositPromotionCondition和DepositConditionCurrency
+	depositPromotionConditionList := make([]model.DepositPromotionCondition, 0, len(in.DepositPromotionConditionList))
+	for _, condition := range in.DepositPromotionConditionList {
+		// todo 金额相关的字段重构成PromotionConditionCurrency
+		conditionCurrencies := make([]model.DepositConditionCurrency, 0, len(condition.DepositPromotionConditionCurrencyList))
+		for _, currencyInfo := range condition.DepositPromotionConditionCurrencyList {
+			conditionCurrencies = append(conditionCurrencies, model.DepositConditionCurrency{
+				Id:                 currencyInfo.Id,
+				ConditionId:        currencyInfo.ConditionId,
+				Currency:           currencyInfo.Currency,
+				TotalAmountRequire: decimal.NewFromInt(currencyInfo.TotalAmountRequire),
+				AmountRequire:      decimal.NewFromInt(currencyInfo.AmountRequire),
+				PromotionStable:    decimal.NewFromInt(currencyInfo.PromotionStable),
+				PromotionMaxLimit:  decimal.NewFromInt(currencyInfo.PromotionMaxLimit),
+			})
+			if currencyInfo.Id != 0 {
+				existCurrencyIds[currencyInfo.Id] = struct{}{}
+			}
+		}
+		depositPromotionConditionList = append(depositPromotionConditionList, model.DepositPromotionCondition{
+			Id:                                   condition.Id,
+			PromotionReferId:                     depositPromotion.Id,
+			TotalAmountRequireDateRangeLimit:     condition.TotalAmountRequireDateRangeLimit,
+			PromotionPercent:                     decimal.NewFromInt32(condition.PromotionPercent),
+			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
+			PromotionDateRangeLimit:              condition.PromotionDateRangeLimit,
+			PromotionTimesLimit:                  condition.PromotionTimesLimit,
+			CurrencyAmountInfoList:               conditionCurrencies,
+		})
+		if condition.Id != 0 {
+			existConditionIds[condition.Id] = struct{}{}
+		}
+	}
+
+	for _, v := range depositPromotion.DepositPromotionConditionList {
+		if _, ok := existConditionIds[v.Id]; !ok {
+			disableConditionIds = append(disableConditionIds, v.Id)
+		}
+	}
+
+	for _, v := range depositPromotion.DepositPromotionConditionList {
+		for _, c := range v.CurrencyAmountInfoList {
+			if _, ok := existCurrencyIds[c.Id]; !ok {
+				disableCurrencyIds = append(disableCurrencyIds, c.Id)
+			}
+		}
+	}
+
+	m := &model.DepositPromotion{
+		Id:                            depositPromotion.Id,
+		PromotionId:                   prom.Id,
+		Promotion:                     prom,
+		DepositPromotionConditionList: depositPromotionConditionList,
+		DepositConfigIdList:           in.DepositConfigIdList,
+		CreatorId:                     in.CreatorId,
+		UpdaterId:                     in.UpdaterId,
+	}
+
+	err = l.svcCtx.Dao.PromotionReferDao().UpdateDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
+	if err != nil {
+		logx.Errorf("update deposit promotion err: %+v", err)
+		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	originJson, _ := json.Marshal(depositPromotion)
+	// 获取创建后的活动信息
+	updatedJson, _ := json.Marshal(m)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/充值送",
+		OriginJson:        originJson,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateDepositPromotion",
+		DownStreamRpcApis: nil,
+	}
+
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
+
+	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil
+}

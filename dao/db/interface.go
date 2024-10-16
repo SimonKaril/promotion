@@ -69,6 +69,7 @@ type DepositPromotionDao interface {
 	Get(ctx context.Context, id int64) (*model.DepositPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.DepositPromotion, error)
 	Create(ctx context.Context, promotion *model.DepositPromotion) error
+	Update(ctx context.Context, promotion *model.DepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 	List(ctx context.Context, scope ...Scopef) ([]model.DepositPromotion, int64, error)
 }
 
@@ -77,6 +78,7 @@ type FirstDepositPromotionDao interface {
 	Get(ctx context.Context, id int64) (*model.FirstDepositPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.FirstDepositPromotion, error)
 	Create(ctx context.Context, promotion *model.FirstDepositPromotion) error
+	Update(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 	List(ctx context.Context, scope ...Scopef) ([]model.FirstDepositPromotion, int64, error)
 }
 
@@ -86,6 +88,7 @@ type RegisterPromotionDao interface {
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.RegisterPromotion, error)
 	Create(ctx context.Context, promotion *model.RegisterPromotion) error
 	List(ctx context.Context, scope ...Scopef) ([]model.RegisterPromotion, int64, error)
+	BulkUpdates(ctx context.Context, args *BulkUpdateRegisterArgs) error
 }
 
 type UserInvitationPromotionDao interface {
@@ -94,6 +97,7 @@ type UserInvitationPromotionDao interface {
 	Create(ctx context.Context, promotion *model.InvitePromotion) (*model.InvitePromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.InvitePromotion, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.InvitePromotion, int64, error)
+	BulkUpdates(ctx context.Context, args *BulkUpdateInviteArgs) error
 }
 
 type PromotionDao interface {
@@ -107,7 +111,7 @@ type PromotionTransactionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction *model.PromotionTransaction) error
-	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction, stat *model.UserInvitationStat) error
+	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
 }
@@ -115,6 +119,8 @@ type PromotionTransactionDao interface {
 type PromotionReferDao interface {
 	mixin.SessionMixinInterface
 	DeleteByPromotionId(ctx context.Context, promotionId int64) error
+	UpdateDeposit(ctx context.Context, promotion *model.DepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
+	UpdateFirstDeposit(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 }
 
 type UserInvitationStatsDao interface {
@@ -123,18 +129,21 @@ type UserInvitationStatsDao interface {
 	Create(ctx context.Context, stats *model.UserInvitationStat) (*model.UserInvitationStat, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
+	Update(ctx context.Context, update *model.UserInvitationStat) error
 }
 
 type LuckyWheelPromotionDao interface {
 	mixin.SessionMixinInterface
 	Create(ctx context.Context, promotion *model.LuckyWheelPromotion) (*model.LuckyWheelPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error)
+	Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error)
+	BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error
 }
 
 type LuckyWheelPrizeDao interface {
 	mixin.SessionMixinInterface
 	GetByPromotionReferId(ctx context.Context, referId int64) ([]model.LuckyWheelPrize, error)
-	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId string) (bool, error)
+	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId, currency string) (bool, error)
 }
 
 type UserSpinsDao interface {

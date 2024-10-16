@@ -1,0 +1,362 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"github.com/shopspring/decimal"
+	"sort"
+	"time"
+
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type UpdateInvitationPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewUpdateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UpdateInvitationPromotionLogic {
+	return &UpdateInvitationPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
+	// 未提供promotionReferId，无法更新
+	if in.Id <= 0 {
+		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
+	}
+	promo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
+	if err != nil {
+		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+		return &promotion.UpdateInvitationPromotionResponse{BaseResp: resp}, nil
+	}
+	update := *promo
+	update.UpdaterId = in.UpdaterId
+
+	// 增改的InvitePromotionCustomCurrency， 要删除的InvitePromotionCustomCurrency
+	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, promo)
+
+	promoCustom := model.InvitePromotionCustom{
+		Id:                   promo.InvitePromotionCustom.Id,
+		ApplicableUserTypes:  in.InvitePromotionCustom.ApplicableUserTypes,
+		IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
+		InviteePromotionCondition: model.InviteePromotionCondition{
+			DateRangeLimit:                       in.InvitePromotionCustom.DateRangeLimit,
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(in.InvitePromotionCustom.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               upsertCustomCurrencies,
+		},
+	}
+
+	update.InvitePromotionCustom = promoCustom
+
+	// 更新InvitePromotionCondition
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, promo)
+	update.InvitationPromotionConditionList = upsertConditions
+
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
+	update.Promotion.GameTypeList = upsertGameTypes
+
+	updateArgs := &db.BulkUpdateInviteArgs{
+		Promotion:                 &update,
+		DeleteCustomCurrencies:    deleteCustomCurrencies,
+		DeleteConditions:          deleteConditions,
+		DeleteConditionCurrencies: deleteCondCurrencies,
+		DeleteGameTypes:           deleteGameTypes,
+	}
+	err = l.svcCtx.Dao.UserInvitePromotionDao().BulkUpdates(l.ctx, updateArgs)
+	if err != nil {
+		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	originJson, _ := json.Marshal(promo)
+	updatedJson, _ := json.Marshal(update)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/邀请送",
+		OriginJson:        originJson,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateInvitationPromotion",
+		DownStreamRpcApis: nil,
+	}
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
+
+	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil
+}
+
+func (l *UpdateInvitationPromotionLogic) getConditionUpdateDetails(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) ([]model.InvitePromotionCondition, []model.InvitePromotionCondition, []model.InviteConditionCurrency) {
+	prevConditionMap := make(map[int64]model.InvitePromotionCondition)
+	for _, currencyInfo := range promo.InvitationPromotionConditionList {
+		prevConditionMap[currencyInfo.Id] = currencyInfo
+	}
+	//要增改的条件
+	upsertConditions := make([]model.InvitePromotionCondition, 0)
+	//要删除的条件
+	deleteConditions := make([]model.InvitePromotionCondition, 0)
+	// 要删除的所有条件货币信息
+	deleteCondCurrencies := make([]model.InviteConditionCurrency, 0)
+	for _, cond := range in.InvitePromotionConditionList {
+		prevCondCurrencyMap := make(map[int64]model.InviteConditionCurrency)
+		if prevCondition, ok := prevConditionMap[cond.Id]; ok {
+			for _, currencyInfo := range prevCondition.CurrencyAmountInfoList {
+				prevCondCurrencyMap[currencyInfo.Id] = currencyInfo
+			}
+			delete(prevConditionMap, prevCondition.Id)
+		}
+		// 要增改的条件货币信息
+		upsertCondCurrencies := make([]model.InviteConditionCurrency, 0)
+
+		for _, currencyInfo := range cond.InvitePromotionConditionCurrencyList {
+			upsertCondCurrencies = append(upsertCondCurrencies, model.InviteConditionCurrency{
+				Id:                         currencyInfo.Id,
+				InvitePromotionConditionId: cond.Id,
+				Currency:                   currencyInfo.Currency,
+				DepositAmountThreshold:     decimal.NewFromInt(currencyInfo.DepositAmountThreshold),
+				BetAmountThreshold:         decimal.NewFromInt(currencyInfo.BetAmountThreshold),
+				RewardAmountPerInvitee:     decimal.NewFromInt(currencyInfo.RewardAmountPerInvitee),
+			})
+			if _, ok := prevCondCurrencyMap[currencyInfo.Id]; ok {
+				delete(prevCondCurrencyMap, currencyInfo.Id)
+			}
+		}
+		// 剩下的删除
+		for _, currencyInfo := range prevCondCurrencyMap {
+			deleteCondCurrencies = append(deleteCondCurrencies, currencyInfo)
+		}
+		upsertConditions = append(upsertConditions, model.InvitePromotionCondition{
+			Id:                                   cond.Id,
+			PromotionReferId:                     promo.Id,
+			MinInvitees:                          cond.MinInvitees,
+			MaxInvitees:                          cond.MaxInvitees,
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(cond.PromotionRequireAmountFlowMultiplier),
+			CurrencyAmountInfoList:               upsertCondCurrencies,
+		})
+	}
+
+	for _, condition := range prevConditionMap {
+		deleteConditions = append(deleteConditions, condition)
+	}
+
+	return upsertConditions, deleteConditions, deleteCondCurrencies
+}
+
+func (l *UpdateInvitationPromotionLogic) getCustomCurrencyAmountUpdateDetails(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) ([]model.InvitePromotionCustomCurrency, []model.InvitePromotionCustomCurrency) {
+	prevCustomCurrencyAmountInfoMap := make(map[int64]model.InvitePromotionCustomCurrency)
+	for _, currencyInfo := range promo.InvitePromotionCustom.CurrencyAmountInfoList {
+		prevCustomCurrencyAmountInfoMap[currencyInfo.Id] = currencyInfo
+	}
+	upsertCustomCurrencyInfo := make([]model.InvitePromotionCustomCurrency, 0)
+	deleteCustomCurrencyInfo := make([]model.InvitePromotionCustomCurrency, 0)
+	for _, currencyInfo := range in.InvitePromotionCustom.InvitePromotionCustomCurrencyList {
+		// 有id的更新， 没有id的创建
+		upsertCustomCurrencyInfo = append(upsertCustomCurrencyInfo, model.InvitePromotionCustomCurrency{
+			Id:                      currencyInfo.Id,
+			InvitePromotionCustomId: promo.InvitePromotionCustom.Id,
+			Currency:                currencyInfo.Currency,
+			DepositAmountThreshold:  decimal.NewFromInt(currencyInfo.DepositThreshold),
+			BetAmountThreshold:      decimal.NewFromInt(currencyInfo.BetThreshold),
+			RewardAmount:            decimal.NewFromInt(currencyInfo.RewardAmount),
+		})
+
+		if prevCurrencyInfo, ok := prevCustomCurrencyAmountInfoMap[currencyInfo.Id]; ok {
+			delete(prevCustomCurrencyAmountInfoMap, prevCurrencyInfo.Id)
+		}
+	}
+	// 剩下的删除
+	for _, currencyInfo := range prevCustomCurrencyAmountInfoMap {
+		deleteCustomCurrencyInfo = append(deleteCustomCurrencyInfo, currencyInfo)
+	}
+	return upsertCustomCurrencyInfo, deleteCustomCurrencyInfo
+}
+
+func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) *promotion.BaseResponse {
+	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeInvite) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	now := time.Now()
+	// 过期活动不可修改
+	if time.UnixMilli(promo.Promotion.EventEnd).Before(now) {
+		l.Logger.Infof("expired promotion. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 活动开始以后，开始时间不能修改
+	if time.UnixMilli(promo.Promotion.EventStart).Before(now) && in.Promotion.EventStart != 0 {
+		l.Logger.Infof("started promotion event start time not updatable. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if in.Promotion.EventEnd > 0 && time.UnixMilli(in.Promotion.EventEnd).Before(now) {
+		l.Logger.Infof("promotion end time to a time before current time. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if len(in.Promotion.CurrencyCode) == 0 {
+		l.Logger.Infof("promotion currency empty. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
+
+	if len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList) != len(in.Promotion.CurrencyCode) {
+		l.Logger.Infof("promotion custom currency and currency mismatch invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	if resp := l.validatePromoteCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
+	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {
+		return in.InvitePromotionConditionList[i].MinInvitees < in.InvitePromotionConditionList[j].MinInvitees
+	})
+
+	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+		return resp
+	}
+
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionTitleScope(in.Promotion.Title),
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	return nil
+}
+
+func (l *UpdateInvitationPromotionLogic) validatePromoteConditions(in []*promotion.InvitePromotionConditionUpdate, currencies []string) *promotion.BaseResponse {
+	if len(in) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	prevCurrencyInfoMap := make(map[string]*promotion.InvitePromotionConditionCurrencyUpdate)
+	for _, info := range in[0].InvitePromotionConditionCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := prevCurrencyInfoMap[info.Currency]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		prevCurrencyInfoMap[info.Currency] = info
+	}
+	// 判断货币信息是否完整
+	if len(prevCurrencyInfoMap) != len(currencies) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 先对第一个条件的所有货币信息进行判断
+	minInvitees, maxInvitees := in[0].MinInvitees, in[0].MaxInvitees
+	if minInvitees > maxInvitees {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 对第一个条件中第一个货币信息进行判断
+	for i := 1; i < len(in); i++ {
+		if in[i].MinInvitees != maxInvitees+1 {
+			// 被邀请人数必须连续且不重叠
+			return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
+		}
+		currentCurrencyInfoMap := make(map[string]*promotion.InvitePromotionConditionCurrencyUpdate)
+		for _, info := range in[0].InvitePromotionConditionCurrencyList {
+			// 禁止同一种货币重复配置
+			if _, ok := currentCurrencyInfoMap[info.Currency]; ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			currentCurrencyInfoMap[info.Currency] = info
+		}
+		// 判断货币信息是否完整
+		if len(currentCurrencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		for currency, info := range currentCurrencyInfoMap {
+			if info.DepositAmountThreshold < prevCurrencyInfoMap[currency].DepositAmountThreshold ||
+				info.BetAmountThreshold < prevCurrencyInfoMap[currency].BetAmountThreshold {
+				return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
+			}
+		}
+
+		minInvitees, maxInvitees, prevCurrencyInfoMap = in[i].MinInvitees, in[i].MaxInvitees, currentCurrencyInfoMap
+		if minInvitees > maxInvitees {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+	return nil
+}
+
+func (l *UpdateInvitationPromotionLogic) validatePromoteCustom(in *promotion.InvitePromotionCustomUpdate, currencies []string) *promotion.BaseResponse {
+	if len(in.InvitePromotionCustomCurrencyList) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	currencyInfoMap := make(map[string]*promotion.InvitePromotionCustomCurrencyUpdate)
+	for _, info := range in.InvitePromotionCustomCurrencyList {
+		// 禁止同一种货币重复配置
+		if _, ok := currencyInfoMap[info.Currency]; ok {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+		currencyInfoMap[info.Currency] = info
+
+		// 判断货币信息是否完整
+		if len(currencyInfoMap) != len(currencies) {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		}
+	}
+	return nil
+}
+
+func (l *UpdateInvitationPromotionLogic) getGameTypeUpdateDetails(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) ([]model.GameType, []model.GameType) {
+	prevGameTypeMap := make(map[int64]model.GameType)
+	for _, g := range promo.Promotion.GameTypeList {
+		prevGameTypeMap[g.Id] = g
+	}
+	upsertGameTypes := make([]model.GameType, 0)
+	deleteGameTypes := make([]model.GameType, 0)
+	for _, g := range in.Promotion.GameTypes {
+		upsertGameTypes = append(upsertGameTypes, model.GameType{
+			Id:          g.Id,
+			PromotionId: promo.Id,
+			Type:        g.Type,
+			SubType:     g.SubType,
+		})
+
+		if _, ok := prevGameTypeMap[g.Id]; ok {
+			delete(prevGameTypeMap, g.Id)
+		}
+	}
+	for _, g := range prevGameTypeMap {
+		deleteGameTypes = append(deleteGameTypes, g)
+	}
+	return upsertGameTypes, deleteGameTypes
+}

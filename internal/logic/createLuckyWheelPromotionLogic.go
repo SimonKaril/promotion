@@ -44,6 +44,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: resp}, nil
 	}
 
+	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
 	prom := model.Promotion{
 		CompanyId:           in.Promotion.CompanyId,
 		Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
@@ -57,7 +58,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		ImageLink:           in.Promotion.ImageLink,
 		Description:         in.Promotion.Description,
 		Title:               in.Promotion.Title,
-		DailyPromotionLimit: in.Promotion.DailyPromotionLimit,
+		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 	}
 
@@ -70,9 +71,12 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 	luckyWheelConditionList := make([]model.LuckyWheelCondition, 0, len(in.LuckyWheelPromotionConditionList))
 	for _, c := range in.LuckyWheelPromotionConditionList {
 		luckyWheelConditionList = append(luckyWheelConditionList, model.LuckyWheelCondition{
-			TotalAmountRequire:     decimal.NewFromInt(c.TotalAmountRequire),
-			TotalFlowAmountRequire: decimal.NewFromInt(c.TotalFlowAmountRequire),
-			PromotionTimesLimit:    c.PromotionTimesLimit,
+			CurrencyAmountInfo: model.LuckyWheelConditionCurrency{
+				Currency:               in.Promotion.CurrencyCode[0],
+				TotalAmountRequire:     decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalAmountRequire),
+				TotalFlowAmountRequire: decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalFlowAmountRequire),
+			},
+			PromotionTimesLimit: c.PromotionTimesLimit,
 		})
 	}
 
@@ -126,6 +130,11 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	// 转盘活动只允许一个货币
+	if len(in.Promotion.CurrencyCode) != 1 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
