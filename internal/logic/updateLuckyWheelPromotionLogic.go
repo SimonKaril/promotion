@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -42,8 +44,8 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if resp := l.validatePromotionRequest(in, promo); resp != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: resp}, nil
 	}
-
-	promo.UpdaterId = in.UpdaterId
+	update := *promo
+	update.UpdaterId = in.UpdaterId
 
 	// 获取condition的upsert和delete情况
 	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.LuckyWheelPromotionConditionList, promo)
@@ -51,11 +53,11 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	// 获取prize的upsert和delete情况
 	upsertPrizes, deletePrizes := l.getPrizeUpdateDetails(in.LuckyWheelPromotionPrizeList, promo)
 	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	promo.LuckyWheelConditionList = upsertConditions
-	promo.LuckyWheelPrizeList = upsertPrizes
-	promo.Promotion.GameTypeList = upsertGameTypes
+	update.LuckyWheelConditionList = upsertConditions
+	update.LuckyWheelPrizeList = upsertPrizes
+	update.Promotion.GameTypeList = upsertGameTypes
 	args := &db.BulkUpdateLuckyWheelArgs{
-		Promotion:                 promo,
+		Promotion:                 &update,
 		DeleteConditions:          deleteConditions,
 		DeletePrizes:              deletePrizes,
 		DeleteConditionCurrencies: deleteCondCurrencies,
@@ -66,6 +68,23 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+
+	originJson, _ := json.Marshal(promo)
+	updatedJson, _ := json.Marshal(update)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/转盘送",
+		OriginJson:        originJson,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateLuckyWheelPromotion",
+		DownStreamRpcApis: nil,
+	}
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
 	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(promo)}, nil
 }
