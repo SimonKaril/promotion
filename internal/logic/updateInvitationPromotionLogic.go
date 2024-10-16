@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -43,8 +45,8 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	if resp := l.validatePromotionRequest(in, promo); resp != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: resp}, nil
 	}
-
-	promo.UpdaterId = in.UpdaterId
+	update := *promo
+	update.UpdaterId = in.UpdaterId
 
 	// 增改的InvitePromotionCustomCurrency， 要删除的InvitePromotionCustomCurrency
 	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, promo)
@@ -60,17 +62,17 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		},
 	}
 
-	promo.InvitePromotionCustom = promoCustom
+	update.InvitePromotionCustom = promoCustom
 
 	// 更新InvitePromotionCondition
 	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, promo)
-	promo.InvitationPromotionConditionList = upsertConditions
+	update.InvitationPromotionConditionList = upsertConditions
 
 	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	promo.Promotion.GameTypeList = upsertGameTypes
+	update.Promotion.GameTypeList = upsertGameTypes
 
 	updateArgs := &db.BulkUpdateInviteArgs{
-		Promotion:                 promo,
+		Promotion:                 &update,
 		DeleteCustomCurrencies:    deleteCustomCurrencies,
 		DeleteConditions:          deleteConditions,
 		DeleteConditionCurrencies: deleteCondCurrencies,
@@ -80,7 +82,24 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-	successResp()
+
+	originJson, _ := json.Marshal(promo)
+	updatedJson, _ := json.Marshal(update)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       "运营管理",
+		SecondModule:      "活动设置",
+		ActionType:        "更新",
+		ActionContent:     "更新活动/邀请送",
+		OriginJson:        originJson,
+		UpdatedJson:       updatedJson,
+		CrrRpcApi:         "promotion.UpdateInvitationPromotion",
+		DownStreamRpcApis: nil,
+	}
+	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
+
 	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil
 }
 

@@ -263,6 +263,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
+	originJson, _ := json.Marshal(depositPromotion)
 	// 获取创建后的活动信息
 	updatedJson, _ := json.Marshal(m)
 
@@ -274,7 +275,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		SecondModule:      "活动设置",
 		ActionType:        "更新",
 		ActionContent:     "更新活动/充值送",
-		OriginJson:        nil,
+		OriginJson:        originJson,
 		UpdatedJson:       updatedJson,
 		CrrRpcApi:         "promotion.UpdateDepositPromotion",
 		DownStreamRpcApis: nil,
