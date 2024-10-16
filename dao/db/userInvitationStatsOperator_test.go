@@ -12,7 +12,7 @@ import (
 )
 
 func setupUserInvitationStatsTestDatabase(t *testing.T) *gorm.DB {
-	db, err := gorm.Open(mysql.Open("root:tRyf6U58C1EI@tcp(192.168.86.179:3306)/cash_sys?charset=utf8mb4&parseTime=true"),
+	db, err := gorm.Open(mysql.Open("root:123456@tcp(localhost:3306)/cash_sys?charset=utf8mb4&parseTime=true"),
 		&gorm.Config{Logger: logger.Default.LogMode(logger.Info)})
 	if err != nil {
 		t.Fatalf("failed to connect database: %v", err)

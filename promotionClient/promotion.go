@@ -31,6 +31,8 @@ type (
 	DepositPromotionConditionCreate              = promotion.DepositPromotionConditionCreate
 	DepositPromotionConditionCurrency            = promotion.DepositPromotionConditionCurrency
 	DepositPromotionConditionCurrencyCreate      = promotion.DepositPromotionConditionCurrencyCreate
+	DepositPromotionConditionCurrencyUpdate      = promotion.DepositPromotionConditionCurrencyUpdate
+	DepositPromotionConditionUpdate              = promotion.DepositPromotionConditionUpdate
 	DrawLuckyWheelRequest                        = promotion.DrawLuckyWheelRequest
 	DrawLuckyWheelResponse                       = promotion.DrawLuckyWheelResponse
 	FirstDepositPromotion                        = promotion.FirstDepositPromotion
@@ -38,8 +40,11 @@ type (
 	FirstDepositPromotionConditionCreate         = promotion.FirstDepositPromotionConditionCreate
 	FirstDepositPromotionConditionCurrency       = promotion.FirstDepositPromotionConditionCurrency
 	FirstDepositPromotionConditionCurrencyCreate = promotion.FirstDepositPromotionConditionCurrencyCreate
+	FirstDepositPromotionConditionCurrencyUpdate = promotion.FirstDepositPromotionConditionCurrencyUpdate
+	FirstDepositPromotionConditionUpdate         = promotion.FirstDepositPromotionConditionUpdate
 	GameType                                     = promotion.GameType
 	GameTypeCreate                               = promotion.GameTypeCreate
+	GameTypeUpdate                               = promotion.GameTypeUpdate
 	GetLuckyWheelUserSpinsRequest                = promotion.GetLuckyWheelUserSpinsRequest
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
@@ -49,10 +54,14 @@ type (
 	InvitePromotionConditionCreate               = promotion.InvitePromotionConditionCreate
 	InvitePromotionConditionCurrency             = promotion.InvitePromotionConditionCurrency
 	InvitePromotionConditionCurrencyCreate       = promotion.InvitePromotionConditionCurrencyCreate
+	InvitePromotionConditionCurrencyUpdate       = promotion.InvitePromotionConditionCurrencyUpdate
+	InvitePromotionConditionUpdate               = promotion.InvitePromotionConditionUpdate
 	InvitePromotionCustom                        = promotion.InvitePromotionCustom
 	InvitePromotionCustomCreate                  = promotion.InvitePromotionCustomCreate
 	InvitePromotionCustomCurrency                = promotion.InvitePromotionCustomCurrency
 	InvitePromotionCustomCurrencyCreate          = promotion.InvitePromotionCustomCurrencyCreate
+	InvitePromotionCustomCurrencyUpdate          = promotion.InvitePromotionCustomCurrencyUpdate
+	InvitePromotionCustomUpdate                  = promotion.InvitePromotionCustomUpdate
 	ListInteractivePromotionResponse             = promotion.ListInteractivePromotionResponse
 	ListInteractivePromotionsRequest             = promotion.ListInteractivePromotionsRequest
 	ListPromotionByTransactionIdsRequest         = promotion.ListPromotionByTransactionIdsRequest
@@ -64,20 +73,36 @@ type (
 	LuckyWheelPromotionConditionCreate           = promotion.LuckyWheelPromotionConditionCreate
 	LuckyWheelPromotionConditionCurrency         = promotion.LuckyWheelPromotionConditionCurrency
 	LuckyWheelPromotionConditionCurrencyCreate   = promotion.LuckyWheelPromotionConditionCurrencyCreate
+	LuckyWheelPromotionConditionCurrencyUpdate   = promotion.LuckyWheelPromotionConditionCurrencyUpdate
+	LuckyWheelPromotionConditionUpdate           = promotion.LuckyWheelPromotionConditionUpdate
 	LuckyWheelPromotionPrize                     = promotion.LuckyWheelPromotionPrize
 	LuckyWheelPromotionPrizeCreate               = promotion.LuckyWheelPromotionPrizeCreate
+	LuckyWheelPromotionPrizeUpdate               = promotion.LuckyWheelPromotionPrizeUpdate
 	Pagination                                   = promotion.Pagination
 	Promotion                                    = promotion.Promotion
 	PromotionCreate                              = promotion.PromotionCreate
+	PromotionUpdate                              = promotion.PromotionUpdate
 	RegisterPromotion                            = promotion.RegisterPromotion
 	RegisterPromotionCondition                   = promotion.RegisterPromotionCondition
 	RegisterPromotionConditionCreate             = promotion.RegisterPromotionConditionCreate
 	RegisterPromotionConditionCurrency           = promotion.RegisterPromotionConditionCurrency
 	RegisterPromotionConditionCurrencyCreate     = promotion.RegisterPromotionConditionCurrencyCreate
+	RegisterPromotionConditionCurrencyUpdate     = promotion.RegisterPromotionConditionCurrencyUpdate
+	RegisterPromotionConditionUpdate             = promotion.RegisterPromotionConditionUpdate
+	UpdateDepositPromotionRequest                = promotion.UpdateDepositPromotionRequest
+	UpdateFirstDepositPromotionRequest           = promotion.UpdateFirstDepositPromotionRequest
+	UpdateInvitationPromotionRequest             = promotion.UpdateInvitationPromotionRequest
+	UpdateInvitationPromotionResponse            = promotion.UpdateInvitationPromotionResponse
+	UpdateLuckyWheelPromotionRequest             = promotion.UpdateLuckyWheelPromotionRequest
+	UpdateLuckyWheelPromotionResponse            = promotion.UpdateLuckyWheelPromotionResponse
+	UpdateRegisterPromotionRequest               = promotion.UpdateRegisterPromotionRequest
+	UpdateRegisterPromotionResponse              = promotion.UpdateRegisterPromotionResponse
 
 	PromotionZrpcClient interface {
 		CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
+		UpdateDepositPromotion(ctx context.Context, in *UpdateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
 		CreateFirstDepositPromotion(ctx context.Context, in *CreateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error)
+		UpdateFirstDepositPromotion(ctx context.Context, in *UpdateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error)
 		CreateRegisterPromotion(ctx context.Context, in *CreateRegisterPromotionRequest, opts ...grpc.CallOption) (*CreateRegisterPromotionResponse, error)
 		CreateInvitationPromotion(ctx context.Context, in *CreateInvitationPromotionRequest, opts ...grpc.CallOption) (*CreateInvitationPromotionResponse, error)
 		CreateLuckyWheelPromotion(ctx context.Context, in *CreateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*CreateLuckyWheelPromotionResponse, error)
@@ -88,6 +113,9 @@ type (
 		ListInteractivePromotions(ctx context.Context, in *ListInteractivePromotionsRequest, opts ...grpc.CallOption) (*ListInteractivePromotionResponse, error)
 		GetLuckyWheelUserSpins(ctx context.Context, in *GetLuckyWheelUserSpinsRequest, opts ...grpc.CallOption) (*GetLuckyWheelUserSpinsResponse, error)
 		ListPromotionByTransactionIds(ctx context.Context, in *ListPromotionByTransactionIdsRequest, opts ...grpc.CallOption) (*ListPromotionByTransactionIdsResponse, error)
+		UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error)
+		UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error)
+		UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -106,9 +134,19 @@ func (m *defaultPromotionZrpcClient) CreateDepositPromotion(ctx context.Context,
 	return client.CreateDepositPromotion(ctx, in, opts...)
 }
 
+func (m *defaultPromotionZrpcClient) UpdateDepositPromotion(ctx context.Context, in *UpdateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateDepositPromotion(ctx, in, opts...)
+}
+
 func (m *defaultPromotionZrpcClient) CreateFirstDepositPromotion(ctx context.Context, in *CreateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.CreateFirstDepositPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateFirstDepositPromotion(ctx context.Context, in *UpdateFirstDepositPromotionRequest, opts ...grpc.CallOption) (*CreateFirstDepositPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateFirstDepositPromotion(ctx, in, opts...)
 }
 
 func (m *defaultPromotionZrpcClient) CreateRegisterPromotion(ctx context.Context, in *CreateRegisterPromotionRequest, opts ...grpc.CallOption) (*CreateRegisterPromotionResponse, error) {
@@ -159,4 +197,19 @@ func (m *defaultPromotionZrpcClient) GetLuckyWheelUserSpins(ctx context.Context,
 func (m *defaultPromotionZrpcClient) ListPromotionByTransactionIds(ctx context.Context, in *ListPromotionByTransactionIdsRequest, opts ...grpc.CallOption) (*ListPromotionByTransactionIdsResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.ListPromotionByTransactionIds(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateRegisterPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateInvitationPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateLuckyWheelPromotion(ctx, in, opts...)
 }

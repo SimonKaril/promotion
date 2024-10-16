@@ -8,7 +8,7 @@ Timeout: 5000 # 超时时间5s
 
 MysqlConfig:
   DataSource:
-    - "root:tRyf6U58C1EI@tcp(localhost:3306)/cash_sys?charset=utf8mb4&parseTime=true"
+    - "root:tRyf6U58C1EI@tcp(mysql:3306)/cash_sys?charset=utf8mb4&parseTime=true"
   MaxIdleConns: 100
   MaxOpenConns: 100
   MaxLifeTime: 100

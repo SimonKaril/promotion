@@ -34,6 +34,34 @@ func (o *DepositPromotionOperator) Create(ctx context.Context, promotion *model.
 	return o.GetSessionContext(ctx).Create(promotion).Error
 }
 
+func (o *DepositPromotionOperator) Update(ctx context.Context, promotion *model.DepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error {
+	return o.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(promotion).Error; err != nil {
+			return err
+		}
+
+		if len(disableGameTypeIds) > 0 {
+			if err := tx.Where("id IN (?)", disableGameTypeIds).Where("promotion_id = ?", promotion.PromotionId).Delete(&model.GameType{}).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(disableConditionId) > 0 {
+			if err := tx.Where("id IN (?)", disableConditionId).Delete(&model.DepositPromotionCondition{}).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(disableCurrencyId) > 0 {
+			if err := tx.Where("id IN (?)", disableCurrencyId).Delete(&model.DepositConditionCurrency{}).Error; err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
 func (o *DepositPromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.DepositPromotion, int64, error) {
 	var promotions []model.DepositPromotion
 	var total int64

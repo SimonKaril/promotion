@@ -198,6 +198,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			if err != nil {
 				logx.Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
 			}
+			disbursedCounts[inviter]++
 		}
 	}
 }
