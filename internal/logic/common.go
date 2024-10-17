@@ -59,14 +59,14 @@ func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
 }
 
 func UniqueStringSlice(s []string) []string {
-	m := make(map[string]bool)
-	for _, v := range s {
-		m[v] = true
-	}
+	seen := make(map[string]bool)
 
 	var result []string
-	for k := range m {
-		result = append(result, k)
+	for _, c := range s {
+		if !seen[c] {
+			seen[c] = true
+			result = append(result, c)
+		}
 	}
 	return result
 }
