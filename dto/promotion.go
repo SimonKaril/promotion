@@ -20,6 +20,9 @@ func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion 
 }
 
 func PromotionDto(m *model.Promotion) *promotion.Promotion {
+	if m == nil {
+		return nil
+	}
 	return &promotion.Promotion{
 		Id:                  m.Id,
 		Key:                 promotion.PromotionType(m.Key),
