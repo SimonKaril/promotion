@@ -201,10 +201,10 @@ func (l *CreateInvitationPromotionLogic) validatePromotionCustom(in *promotion.I
 		}
 		currencyInfoMap[info.Currency] = info
 
-		// 判断货币信息是否完整
-		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		}
+	}
+	// 判断货币信息是否完整
+	if len(currencyInfoMap) != len(currencies) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	return nil
 }
