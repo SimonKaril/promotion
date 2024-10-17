@@ -679,6 +679,15 @@ message UpdateLuckyWheelPromotionResponse {
   LuckyWheelPromotion luckyWheelPromotion = 2;
 }
 
+message GetPromotionByTransactionUniqueKeyRequest{
+  string transactionUniqueKey = 1;
+}
+
+message GetPromotionByTransactionUniqueKeyResponse{
+  BaseResponse baseResp = 1;
+  Promotion promotion = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -697,4 +706,5 @@ service promotion {
   rpc UpdateRegisterPromotion(UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
   rpc UpdateInvitationPromotion(UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
   rpc UpdateLuckyWheelPromotion(UpdateLuckyWheelPromotionRequest) returns (UpdateLuckyWheelPromotionResponse);
+  rpc GetPromotionByTransactionUniqueKey(GetPromotionByTransactionUniqueKeyRequest) returns (GetPromotionByTransactionUniqueKeyResponse);
 }
