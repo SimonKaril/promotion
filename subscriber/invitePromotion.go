@@ -62,11 +62,12 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 		return
 	}
 
-	invitePromotion, err := p.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(ctx, txn.PromotionId)
-	if err != nil {
-		logx.Errorf("get promotion err(%+v)", err)
-		return
-	}
+	//invitePromotion, err := p.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(ctx, txn.PromotionId)
+	//if err != nil {
+	//	logx.Errorf("get promotion err(%+v)", err)
+	//	return
+	//}
+	invitePromotion := txn.Extra.Data().InvitePromotionSnapshot
 
 	var (
 		userId                      int64
