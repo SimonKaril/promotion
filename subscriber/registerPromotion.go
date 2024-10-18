@@ -99,7 +99,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 			//}
 
 			promTrans := &model.PromotionTransaction{
-				TransactionId:       fmt.Sprintf("%d[%d]", user.CreateTime, user.Id),
+				TransactionId:       fmt.Sprintf("%d[%d]-%s", user.CreateTime, user.Id, currencyInfo.Currency),
 				PromotionId:         prom.Promotion.Id,
 				ConditionId:         condition.Id,
 				ConditionCurrencyId: currencyInfo.Id,
