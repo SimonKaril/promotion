@@ -68,6 +68,10 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 	//	return
 	//}
 	invitePromotion := txn.Extra.Data().InvitePromotionSnapshot
+	if invitePromotion == nil {
+		logx.Errorf("get promotion err(%+v)", errors.New("invite promotion is nil"))
+		return
+	}
 
 	var (
 		userId                      int64
