@@ -184,6 +184,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 					PromotionId:            prom.PromotionId,
 					ConditionId:            condition.Id,
 					ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+					InvitePromotion:        prom,
 				}
 				if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
 					err = rewardErr
