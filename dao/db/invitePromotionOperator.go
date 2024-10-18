@@ -62,25 +62,25 @@ func (o *InvitePromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpd
 		}
 
 		if len(args.DeleteCustomCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteCustomCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCustomCurrency).Delete(args.DeleteCustomCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteConditions) > 0 {
-			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCondition).Delete(args.DeleteConditions).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteConditionCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteConditionCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCondition).Delete(args.DeleteConditionCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteGameTypes) > 0 {
-			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+			if err := tx.Table(model.TableNameGameType).Delete(args.DeleteGameTypes).Error; err != nil {
 				return err
 			}
 		}
