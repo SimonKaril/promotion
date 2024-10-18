@@ -30,7 +30,7 @@ func NewUpdateFirstDepositPromotionLogic(ctx context.Context, svcCtx *svc.Servic
 
 func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateFirstDepositPromotionRequest, promo *model.FirstDepositPromotion) *promotion.BaseResponse {
 	//活动设置新加的校验逻辑
-	if in.PromotionId == 0 {
+	if in.Id == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -101,7 +101,7 @@ func (l *UpdateFirstDepositPromotionLogic) validateConditions(in []*promotion.Fi
 
 func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promotion.UpdateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
 	// 找到当前的活动，找不到则失败
-	firstDepositPromotion, err := l.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	firstDepositPromotion, err := l.svcCtx.Dao.FirstDepositPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		l.Logger.Errorf("UpdateFirstDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -201,7 +201,6 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		Promotion:                          prom,
 		FirstDepositPromotionConditionList: conditionList,
 		DepositConfigIdList:                in.DepositConfigIdList,
-		CreatorId:                          in.CreatorId,
 	}
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateFirstDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)

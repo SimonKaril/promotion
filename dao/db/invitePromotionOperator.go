@@ -57,7 +57,7 @@ type BulkUpdateInviteArgs struct {
 // when associated objected contains id, it will update the object, otherwise it will create the object.
 func (o *InvitePromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateInviteArgs) error {
 	return o.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(args.Promotion).Error; err != nil {
 			return err
 		}
 

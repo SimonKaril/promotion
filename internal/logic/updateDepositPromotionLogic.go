@@ -163,7 +163,7 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 
 func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.UpdateDepositPromotionRequest) (*promotion.CreateDepositPromotionResponse, error) {
 	// 找到当前的活动，找不到则失败
-	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().Get(l.ctx, in.PromotionId)
+	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		l.Logger.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -273,7 +273,6 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Promotion:                     prom,
 		DepositPromotionConditionList: depositPromotionConditionList,
 		DepositConfigIdList:           in.DepositConfigIdList,
-		CreatorId:                     in.CreatorId,
 		UpdaterId:                     in.UpdaterId,
 	}
 

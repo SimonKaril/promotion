@@ -19,7 +19,7 @@ const (
 )
 
 type AutoTimeStamp struct {
-	CreateTime int64                 `gorm:"autoCreateTime:milli"`
+	CreateTime int64                 `gorm:"autoCreateTime:milli;<-:create"`
 	UpdateTime int64                 `gorm:"autoUpdateTime:milli"`
 	DeleteTime soft_delete.DeletedAt `gorm:"softDelete:milli"`
 }

@@ -45,7 +45,7 @@ type BulkUpdateLuckyWheelArgs struct {
 
 func (l *LuckyWheelPromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error {
 	return l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(args.Promotion).Error; err != nil {
 			return err
 		}
 
