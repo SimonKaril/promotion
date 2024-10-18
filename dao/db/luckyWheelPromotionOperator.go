@@ -50,25 +50,25 @@ func (l *LuckyWheelPromotionOperator) BulkUpdates(ctx context.Context, args *Bul
 		}
 
 		if len(args.DeleteConditions) > 0 {
-			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionCondition).Delete(args.DeleteConditions).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeletePrizes) > 0 {
-			if err := tx.Delete(args.DeletePrizes).Error; err != nil {
+			if err := tx.Table(model.TableNameLuckyWheelPrize).Delete(args.DeletePrizes).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteConditionCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteConditionCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionConditionCurrency).Delete(args.DeleteConditionCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteGameTypes) > 0 {
-			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+			if err := tx.Table(model.TableNameGameType).Delete(args.DeleteGameTypes).Error; err != nil {
 				return err
 			}
 		}
