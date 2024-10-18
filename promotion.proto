@@ -99,8 +99,8 @@ message UpdateDepositPromotionRequest {
   PromotionUpdate promotion = 1;
   repeated DepositPromotionConditionUpdate depositPromotionConditionList = 2;
   repeated int64 depositConfigIdList = 3;
-  int64 creatorId = 4;
-  int64 updaterId = 5;
+  int64 updaterId = 4;
+  int64 id = 5;
   int64 promotionId = 6;
 }
 
@@ -284,9 +284,9 @@ message UpdateFirstDepositPromotionRequest {
   PromotionUpdate promotion = 1;
   repeated FirstDepositPromotionConditionUpdate firstDepositPromotionConditionList = 2;
   repeated int64 depositConfigIdList = 3;
-  int64 creatorId = 4;
-  int64 updaterId = 6;
-  int64 promotionId = 7;
+  int64 updaterId = 4;
+  int64 id = 5;
+  int64 promotionId = 6;
 }
 
 message CreateFirstDepositPromotionResponse {
