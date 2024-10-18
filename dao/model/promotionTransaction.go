@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
+	"gorm.io/gorm"
 	"strconv"
 	"strings"
 )
@@ -12,7 +13,9 @@ const (
 	TableNamePromotionTransaction = "promotion_transaction"
 )
 
-type PromotionTransactionExtra struct{}
+type PromotionTransactionExtra struct {
+	PromotionSnapshot *Promotion //promotion信息快照
+}
 type PromotionTransaction struct {
 	Id int64 `gorm:"primary_key"`
 	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放
@@ -30,6 +33,20 @@ type PromotionTransaction struct {
 
 func (d *PromotionTransaction) TableName() string {
 	return TableNamePromotionTransaction
+}
+
+func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
+	//对promotion做快照
+	if d.PromotionId > 0 {
+		promotion := Promotion{}
+		tx.Model(&Promotion{}).Where("id=?", d.PromotionId).First(&promotion)
+		if promotion.Id != 0 {
+			data := d.Extra.Data()
+			data.PromotionSnapshot = &promotion
+			d.Extra = datatypes.NewJSONType(data)
+		}
+	}
+	return nil
 }
 
 func (d *PromotionTransaction) GetUniqueKey() string {
