@@ -12,7 +12,6 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
-	"time"
 )
 
 type UpdateFirstDepositPromotionLogic struct {
@@ -29,22 +28,17 @@ func NewUpdateFirstDepositPromotionLogic(ctx context.Context, svcCtx *svc.Servic
 	}
 }
 
-func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateFirstDepositPromotionRequest) *promotion.BaseResponse {
+func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateFirstDepositPromotionRequest, promo *model.FirstDepositPromotion) *promotion.BaseResponse {
 	//活动设置新加的校验逻辑
 	if in.PromotionId == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
-		in.Promotion.EventStart = time.Now().UnixMilli()
+	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
+	if response != nil {
+		return response
 	}
-	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
-	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
+	in.Promotion.EventStart = startTime
 
 	if len(in.Promotion.CurrencyCode) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
@@ -59,7 +53,8 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
@@ -70,7 +65,8 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionTitleScope(in.Promotion.Title),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
@@ -104,15 +100,15 @@ func (l *UpdateFirstDepositPromotionLogic) validateConditions(in []*promotion.Fi
 }
 
 func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promotion.UpdateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
-	if resp := l.validatePromotionRequest(in); resp != nil {
-		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: resp}, nil
-	}
-
 	// 找到当前的活动，找不到则失败
 	firstDepositPromotion, err := l.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
 	if err != nil {
 		l.Logger.Errorf("UpdateFirstDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	if resp := l.validatePromotionRequest(in, firstDepositPromotion); resp != nil {
+		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: resp}, nil
 	}
 
 	prom := model.Promotion{

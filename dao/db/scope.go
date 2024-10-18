@@ -140,3 +140,9 @@ func UnScoped() Scopef {
 		return db.Unscoped()
 	}
 }
+
+func NotIdScope(id int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Not("id = ?", id)
+	}
+}

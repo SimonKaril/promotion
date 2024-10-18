@@ -8,11 +8,9 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
-	"github.com/shopspring/decimal"
-	"time"
-
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -140,23 +138,11 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	now := time.Now()
-	// 过期活动不可修改
-	if time.UnixMilli(promo.Promotion.EventEnd).Before(now) {
-		l.Logger.Infof("expired promotion. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
+	if response != nil {
+		return response
 	}
-
-	// 活动开始以后，开始时间不能修改
-	if time.UnixMilli(promo.Promotion.EventStart).Before(now) && in.Promotion.EventStart != 0 {
-		l.Logger.Infof("started promotion event start time not updatable. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
-	if in.Promotion.EventEnd > 0 && time.UnixMilli(in.Promotion.EventEnd).Before(now) {
-		l.Logger.Infof("promotion end time to a time before current time. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
+	in.Promotion.EventStart = startTime
 
 	if len(in.Promotion.CurrencyCode) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
@@ -171,7 +157,8 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
@@ -182,7 +169,8 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionTitleScope(in.Promotion.Title),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
