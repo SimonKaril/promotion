@@ -12,7 +12,13 @@ const (
 	TableNamePromotionTransaction = "promotion_transaction"
 )
 
-type PromotionTransactionExtra struct{}
+type PromotionTransactionExtra struct {
+	DepositPromotionSnapshot      *DepositPromotion
+	FirstDepositPromotionSnapshot *FirstDepositPromotion
+	RegisterPromotionSnapshot     *RegisterPromotion
+	InvitePromotionSnapshot       *InvitePromotion
+	LuckyWheelPromotionSnapshot   *LuckyWheelPromotion
+}
 type PromotionTransaction struct {
 	Id int64 `gorm:"primary_key"`
 	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放
