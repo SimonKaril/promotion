@@ -13,7 +13,6 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
-	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -68,7 +67,7 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 		return nil
 	}
 
-	// 注册送优惠原则上允许公司同时配置多个货币注册送活动，但是不允许同币种注册活动重叠
+	// 注册送优惠原则上允许公司同一时间配置一个注册送活动
 	for _, prom := range proms {
 		err = p.registerPromotion(ctx, user, &prom)
 		if err != nil {
@@ -85,43 +84,50 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 		if !(user.CreateTime >= condition.MemberCreateStart && user.CreateTime < condition.MemberCreateEnd) {
 			continue
 		}
-		promAmount := condition.PromotionStable
-		// 不能超过当日优惠最大限
-		if prom.Promotion.DailyPromotionLimit > 0 {
-			sum, err := p.sumPromotionDailyAmount(ctx, user.CreateTime, prom.PromotionId)
+		for _, currencyInfo := range condition.CurrencyAmountInfoList {
+			promAmount := currencyInfo.PromotionStable
+			// 不能超过当日优惠最大限
+			//if prom.Promotion.DailyPromotionLimit > 0 {
+			//	sum, err := p.sumPromotionDailyAmount(ctx, user.CreateTime, prom.PromotionId)
+			//	if err != nil {
+			//		return err
+			//	}
+			//	if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(prom.Promotion.DailyPromotionLimit)) {
+			//		logx.Infof("Exceed the daily promotion limit, userId: %v, registerPromotionId: %v", user.Id, prom.Id)
+			//		continue
+			//	}
+			//}
+
+			promTrans := &model.PromotionTransaction{
+				TransactionId:       fmt.Sprintf("%d[%d][%s]", user.CreateTime, user.Id, currencyInfo.Currency),
+				PromotionId:         prom.Promotion.Id,
+				ConditionId:         condition.Id,
+				ConditionCurrencyId: currencyInfo.Id,
+				UserId:              user.Id,
+				Amount:              promAmount,
+				Currency:            currencyInfo.Currency,
+				CreateTime:          user.CreateTime,
+			}
+
+			err := p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
+			if err != nil && !utils.IsDuplicateKeyError(err) {
+				logx.Errorf("registerPromotion SavePromotionTransaction err(%+v)", err)
+				return err
+			}
+			logx.Infof("registerPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
+			err = p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
+				PromTransaction:            promTrans,
+				UserId:                     user.Id,
+				PromotionAmount:            promAmount,
+				PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
+				PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
+				Promotion:                  &prom.Promotion,
+				Currency:                   currencyInfo.Currency,
+			})
 			if err != nil {
 				return err
 			}
-			if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(prom.Promotion.DailyPromotionLimit)) {
-				logx.Infof("Exceed the daily promotion limit, userId: %v, registerPromotionId: %v", user.Id, prom.Id)
-				continue
-			}
 		}
-
-		promTrans := &model.PromotionTransaction{
-			TransactionId: fmt.Sprintf("%d[%d]", user.CreateTime, user.Id),
-			PromotionId:   prom.Promotion.Id,
-			ConditionId:   condition.Id,
-			UserId:        user.Id,
-			Amount:        promAmount,
-			CreateTime:    user.CreateTime,
-		}
-
-		err := p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
-		if err != nil && !utils.IsDuplicateKeyError(err) {
-			logx.Errorf("registerPromotion SavePromotionTransaction err(%+v)", err)
-			return err
-		}
-		logx.Infof("registerPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
-
-		return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
-			PromTransaction:            promTrans,
-			UserId:                     user.Id,
-			PromotionAmount:            promAmount,
-			PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
-			PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
-			Promotion:                  &prom.Promotion,
-		})
 	}
 	return nil
 }

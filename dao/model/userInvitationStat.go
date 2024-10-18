@@ -1,6 +1,10 @@
 package model
 
+import "gorm.io/datatypes"
+
 const TableNameUserInvitationStat = "user_invitation_stat"
+
+type UserInvitationStatExtra struct{}
 
 // UserInvitationStat 记录被邀请人， 邀请人，以及累计充值
 type UserInvitationStat struct {
@@ -12,6 +16,7 @@ type UserInvitationStat struct {
 	InviterUserType     int32 // 会员类型 1直属会员 2代理会员
 	Disbursed           bool
 	InviteeDisbursed    bool
+	Extra               datatypes.JSONType[UserInvitationStatExtra]
 	AutoTimeStamp
 }
 

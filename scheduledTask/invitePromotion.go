@@ -7,15 +7,19 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
+	"gorm.io/datatypes"
 	"sort"
 	"time"
 )
@@ -56,6 +60,7 @@ func (t *invitePromotion) executePromotion(ctx context.Context, prom *model.Invi
 }
 
 func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *model.InvitePromotion) {
+
 	if !prom.InvitePromotionCustom.IsInviteePromotionOn {
 		return
 	}
@@ -70,30 +75,60 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 
 	logx.Debugf("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
 
+	conditionCurrencyMap := make(map[string]model.InvitePromotionCustomCurrency)
+	for _, info := range prom.InvitePromotionCustom.CurrencyAmountInfoList {
+		conditionCurrencyMap[info.Currency] = info
+	}
+
+	companyResp, err := users.NewUsersClient(t.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: prom.Promotion.CompanyId})
+	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
+		return
+	}
+
+	timezone := companyResp.Element.Company.CompanyExtra.Timezone
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+
 	for _, invite := range inviteList {
+		registerDay := time.UnixMilli(invite.InviteeRegisterTime).In(loc)
+		registerDayMidnight := registerDay.Truncate(24 * time.Hour)
 		duration := time.Hour * 24 * time.Duration(prom.InvitePromotionCustom.DateRangeLimit)
-		end := time.UnixMilli(invite.InviteeRegisterTime).Add(duration)
-		param := &inviteConditionParam{
-			InviterId:              invite.InviterId,
-			InviteeId:              invite.InviteeId,
-			RecipientId:            invite.InviteeId,
-			TimeStart:              invite.InviteeRegisterTime,
-			TimeEnd:                end.UnixMilli(),
-			DepositAmountThreshold: prom.InvitePromotionCustom.DepositAmountThreshold,
-			BetAmountThreshold:     prom.InvitePromotionCustom.BetAmountThreshold,
-			RewardAmount:           prom.InvitePromotionCustom.RewardAmount,
-			CurrencyCode:           prom.Promotion.CurrencyCode,
-			PromotionId:            prom.PromotionId,
-			ConditionId:            0,
+
+		end := registerDayMidnight.Add(duration)
+		for _, currency := range prom.Promotion.CurrencyCode {
+			param := &inviteConditionParam{
+				InviterId:              invite.InviterId,
+				InviteeId:              invite.InviteeId,
+				RecipientId:            invite.InviteeId,
+				TimeStart:              invite.InviteeRegisterTime,
+				TimeEnd:                end.UnixMilli(),
+				DepositAmountThreshold: conditionCurrencyMap[currency].DepositAmountThreshold,
+				BetAmountThreshold:     conditionCurrencyMap[currency].BetAmountThreshold,
+				RewardAmount:           conditionCurrencyMap[currency].RewardAmount,
+				CurrencyCode:           currency,
+				PromotionId:            prom.PromotionId,
+				ConditionId:            0,
+				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+				InvitePromotion:        prom,
+			}
+			if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
+				err = rewardErr
+			}
 		}
-		if ok := t.validateUserInvite(ctx, param); !ok {
+		// 任意一条reward失败，都不更新invitee的disbursed状态以便之后重试
+		if err != nil {
 			continue
 		}
 		toSave := &model.UserInvitationStat{
 			Id:               invite.Id,
 			InviteeDisbursed: true,
 		}
-		t.applyPromotionRewards(ctx, param, toSave)
+		err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
+		if err != nil {
+			logx.Errorf("invitePromotion update invitee UserInviteStat error! err(%+v)", err)
+		}
 	}
 }
 
@@ -126,29 +161,46 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 
 	for inviter, invites := range invitesByInviter {
 		disbursedCount := disbursedCounts[inviter]
-		condition := t.lookupCurrentCondition(prom, disbursedCount)
+		condition := t.lookupPromotionCondition(prom, disbursedCount)
 		if condition == nil {
 			continue
 		}
+		conditionCurrencyMap := make(map[string]model.InviteConditionCurrency)
+		for _, info := range condition.CurrencyAmountInfoList {
+			conditionCurrencyMap[info.Currency] = info
+		}
 		for _, invite := range invites {
-			param := &inviteConditionParam{
-				InviterId:              invite.InviterId,
-				InviteeId:              invite.InviteeId,
-				RecipientId:            invite.InviterId,
-				TimeStart:              prom.Promotion.EventStart,
-				TimeEnd:                prom.Promotion.EventEnd,
-				DepositAmountThreshold: condition.DepositAmountThreshold,
-				RewardAmount:           condition.RewardAmountPerInvitee,
-				BetAmountThreshold:     condition.BetAmountThreshold,
-				CurrencyCode:           prom.Promotion.CurrencyCode,
-				PromotionId:            prom.PromotionId,
-				ConditionId:            condition.Id,
+			for _, currency := range prom.Promotion.CurrencyCode {
+				param := &inviteConditionParam{
+					InviterId:              invite.InviterId,
+					InviteeId:              invite.InviteeId,
+					RecipientId:            invite.InviterId,
+					TimeStart:              prom.Promotion.EventStart,
+					TimeEnd:                prom.Promotion.EventEnd,
+					DepositAmountThreshold: conditionCurrencyMap[currency].DepositAmountThreshold,
+					RewardAmount:           conditionCurrencyMap[currency].RewardAmountPerInvitee,
+					BetAmountThreshold:     conditionCurrencyMap[currency].BetAmountThreshold,
+					CurrencyCode:           currency,
+					PromotionId:            prom.PromotionId,
+					ConditionId:            condition.Id,
+					ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+				}
+				if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
+					err = rewardErr
+				}
+			}
+			if err != nil {
+				continue
 			}
 			toSave := &model.UserInvitationStat{
 				Id:        invite.Id,
 				Disbursed: true,
 			}
-			t.applyPromotionRewards(ctx, param, toSave)
+			err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
+			if err != nil {
+				logx.Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
+			}
+			disbursedCounts[inviter]++
 		}
 	}
 }
@@ -165,6 +217,8 @@ type inviteConditionParam struct {
 	CurrencyCode           string
 	PromotionId            int64
 	ConditionId            int64
+	ConditionCurrencyId    int64
+	InvitePromotion        *model.InvitePromotion
 }
 
 func (t *invitePromotion) validateUserInvite(ctx context.Context, param *inviteConditionParam) bool {
@@ -188,33 +242,42 @@ func (t *invitePromotion) validateUserInvite(ctx context.Context, param *inviteC
 	return false
 }
 
-func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *inviteConditionParam, invite *model.UserInvitationStat) {
+func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *inviteConditionParam) error {
 	if ok := t.validateUserInvite(ctx, param); !ok {
-		return
+		logx.Errorf("invitePromotion applyPromotionRewards validateUserInvite failed param(%+v)", param)
+		return errors.New("invitePromotion applyPromotionRewards validateUserInvite failed")
 	}
 
+	snapshot := model.PromotionTransactionExtra{InvitePromotionSnapshot: param.InvitePromotion}
 	txn := &model.PromotionTransaction{
-		TransactionId: t.getInvitePromotionTransactionId(param.InviteeId, param.InviterId, param.RecipientId),
-		PromotionId:   param.PromotionId,
-		ConditionId:   param.ConditionId,
-		UserId:        param.RecipientId,
-		Amount:        param.RewardAmount,
+		TransactionId:       t.getInvitePromotionTransactionId(param.InviteeId, param.InviterId, param.RecipientId, param.CurrencyCode),
+		PromotionId:         param.PromotionId,
+		ConditionId:         param.ConditionId,
+		ConditionCurrencyId: param.ConditionCurrencyId,
+		UserId:              param.RecipientId,
+		Amount:              param.RewardAmount,
+		Currency:            param.CurrencyCode,
+		Extra:               datatypes.NewJSONType(snapshot),
 	}
 
-	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn, invite); err != nil {
-		logx.Errorf("invitePromotion applyPromotionRewards CreateInviteTransaction error! err(%+v)", err)
-		return
+	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {
+		if !utils.IsDuplicateKeyError(err) {
+			logx.Errorf("invitePromotion applyPromotionRewards CreateInviteTransaction error! err(%+v)", err)
+			return err
+		}
 	}
-	t.sendReward(txn.TransactionId, param.InviterId)
+	return t.sendReward(txn.TransactionId, param.InviterId)
 }
 
-func (t *invitePromotion) sendReward(transactionId string, inviterId int64) {
+func (t *invitePromotion) sendReward(transactionId string, inviterId int64) error {
 	msg := subscriber.PromotionDisbursementSync{TransactionId: transactionId, UserId: inviterId}
 	b, _ := json.Marshal(msg)
 	err := t.kafkaBroker.Publish(subscriber.TopicInviteDisbursement, &broker.Message{Body: b})
 	if err != nil {
 		logx.Errorf("publish subscriber.PromotionDisbursementSync msg(%+v) error err(%+v)", msg, err)
+		return err
 	}
+	return nil
 }
 
 func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId, start, end int64, currencyCode string) (deposit, bet string, err error) {
@@ -263,7 +326,7 @@ func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId
 	return
 }
 
-func (t *invitePromotion) lookupCurrentCondition(prom *model.InvitePromotion, disbursedCount int64) *model.InvitePromotionCondition {
+func (t *invitePromotion) lookupPromotionCondition(prom *model.InvitePromotion, disbursedCount int64) *model.InvitePromotionCondition {
 	sort.Slice(prom.InvitationPromotionConditionList, func(i, j int) bool {
 		return prom.InvitationPromotionConditionList[i].MinInvitees < prom.InvitationPromotionConditionList[j].MinInvitees
 	})
@@ -277,6 +340,6 @@ func (t *invitePromotion) lookupCurrentCondition(prom *model.InvitePromotion, di
 	return nil
 }
 
-func (t *invitePromotion) getInvitePromotionTransactionId(inviteeId, inviterId, recipientId int64) string {
-	return fmt.Sprintf("[%d-%d]-%d", inviteeId, inviterId, recipientId)
+func (t *invitePromotion) getInvitePromotionTransactionId(inviteeId, inviterId, recipientId int64, currency string) string {
+	return fmt.Sprintf("[%d-%d]-%d-%s", inviteeId, inviterId, recipientId, currency)
 }

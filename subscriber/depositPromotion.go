@@ -15,7 +15,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
-	"math"
 	"sort"
 	"time"
 )
@@ -64,7 +63,17 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
 	}
 
-	err = p.depositPromotion(ctx, resp.User, &order)
+	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(context.Background(), &users.GetCompanyDetailsRequest{Id: resp.User.CompanyId})
+	if err != nil {
+		logx.Errorf("GetCompanyDetails err(%+v)", err)
+		return err
+	}
+	if companyResp.BaseResp.Code != svcErr.Success {
+		logx.Errorf("get user info err(%+v)", companyResp.BaseResp)
+		return errors.Errorf("get user info err(%+v)", companyResp.BaseResp)
+	}
+
+	err = p.depositPromotion(ctx, resp.User, &order, companyResp.Element.Company.CompanyExtra.Timezone)
 	if err != nil {
 		logx.Errorf("depositPromotion err(%+v)", err)
 		return err
@@ -81,21 +90,28 @@ func (p *MQSubHandler) checkDepositOrderSucceed(order *mqMsg.DepositOrder) bool 
 
 type depositPromCondSorter []model.DepositPromotionCondition
 
-func (x depositPromCondSorter) Len() int {
-	return len(x)
+func (x depositPromCondSorter) SortByTargetCurrency(currency string) {
+	sort.Slice(x, func(i, j int) bool {
+		// 货币的配置需要保证一定存在，如果充值订单的货币不在配置中，获取的活动就为nil
+		ci := depositConditionCurrencyLocator(x[i].CurrencyAmountInfoList).GetCurrencyInfo(currency)
+		cj := depositConditionCurrencyLocator(x[j].CurrencyAmountInfoList).GetCurrencyInfo(currency)
+
+		if !ci.AmountRequire.IsZero() {
+			return ci.AmountRequire.GreaterThan(cj.AmountRequire)
+		}
+		return ci.TotalAmountRequire.GreaterThan(cj.TotalAmountRequire)
+	})
 }
 
-// Less 按照金额倒序排序
-func (x depositPromCondSorter) Less(i, j int) bool {
-	// 只允许有一种类型的充值条件，全部为单比满，或者全部为总额满
-	if !x[i].AmountRequire.IsZero() {
-		return x[i].AmountRequire.GreaterThan(x[j].AmountRequire)
+type depositConditionCurrencyLocator []model.DepositConditionCurrency
+
+func (x depositConditionCurrencyLocator) GetCurrencyInfo(currency string) *model.DepositConditionCurrency {
+	for i := range x {
+		if x[i].Currency == currency {
+			return &x[i]
+		}
 	}
-	return x[i].TotalAmountRequire.GreaterThan(x[j].TotalAmountRequire)
-}
-
-func (x depositPromCondSorter) Swap(i, j int) {
-	x[i], x[j] = x[j], x[i]
+	return nil
 }
 
 const (
@@ -103,26 +119,40 @@ const (
 	milliSecondsOfOneDay = 86400000
 )
 
-func (p *MQSubHandler) lookupDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion) (*model.DepositPromotionCondition, error) {
+func (p *MQSubHandler) lookupDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, timezone string) (*model.DepositPromotionCondition, *model.DepositConditionCurrency, error) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
-	sort.Sort(depositPromCondSorter(depositProm.DepositPromotionConditionList))
+	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
 
 	for _, condition := range depositProm.DepositPromotionConditionList {
-		ok, err := p.checkDepositPromotionConditionIsOk(ctx, order, depositProm, &condition)
+		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		ok, err := p.checkDepositPromotionConditionIsOk(ctx, order, depositProm, &condition, conditionCurrency, timezone)
 		if err != nil {
 			logx.Errorf("checkDepositPromotionConditionIsOk err(%+v)", err)
-			return nil, errors.Wrapf(err, "checkDepositPromotionConditionIsOk err")
+			return nil, nil, errors.Wrapf(err, "checkDepositPromotionConditionIsOk err")
 		}
 		if ok {
-			return &condition, nil
+			return &condition, conditionCurrency, nil
 		}
 	}
-	return nil, nil
+	return nil, nil, nil
 }
 
-func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition) (bool, error) {
+func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition, timezone string) (bool, error) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+
+	eventStartTime := time.UnixMilli(depositProm.Promotion.EventStart).In(loc)
+	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
+
+	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
+	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+
+	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
+
 	// 订单创建时间与活动开始时间的 天数 差值
-	daysGap := int32(math.Floor(time.UnixMilli(order.CreateTime).Sub(time.UnixMilli(depositProm.Promotion.EventStart)).Hours())) / 24
+	//daysGap := int32(math.Floor(time.UnixMilli(order.CreateTime).Sub(time.UnixMilli(depositProm.Promotion.EventStart)).Hours())) / 24
 	// 对优惠周期进行地板除，计算出当前时间，处于第N个优惠周期内
 	n := daysGap / condition.PromotionDateRangeLimit // 4
 	// 查出该优惠周期内，该用户触发了该优惠条件的所有交易
@@ -140,28 +170,39 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	return len(transactionList) < int(condition.PromotionTimesLimit), nil
 }
 
-func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition) (bool, error) {
+func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition, conditionCurrency *model.DepositConditionCurrency, timezone string) (bool, error) {
 	// isAmountRequire 是否为单笔满
-	isAmountRequire := depositProm.DepositPromotionConditionList[0].AmountRequire.GreaterThan(decimal.Zero)
+	isAmountRequire := conditionCurrency.AmountRequire.GreaterThan(decimal.Zero)
 
 	// 判断是否满足单笔满的条件
 	if isAmountRequire {
-		return order.Amount.GreaterThanOrEqual(condition.AmountRequire), nil
+		return order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire), nil
 	}
+
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+
+	eventStartTime := time.UnixMilli(depositProm.Promotion.EventStart).In(loc)
+	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
+
+	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
+	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
 
 	// 判断是否满足充值满的条件
 	// 订单创建时间与活动开始时间的 天数 差值
-	daysGap := int32(math.Floor(time.UnixMilli(order.CreateTime).Sub(time.UnixMilli(depositProm.Promotion.EventStart)).Hours())) / 24
+	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
 	// 对充值满周期进行地板除，计算出当前时间，处于第N个充值满周期内
 	n := daysGap / condition.TotalAmountRequireDateRangeLimit
 	// 查找用户在 1.订单所在的充值满周期内，2.充值配置符合要求，3.订单状态全部完成，4.会员订单类型 的所有订单金额总和
-	start := depositProm.Promotion.EventStart + int64(n*condition.TotalAmountRequireDateRangeLimit*milliSecondsOfOneDay)
-	end := depositProm.Promotion.EventStart + int64((n+1)*condition.TotalAmountRequireDateRangeLimit*milliSecondsOfOneDay)
+	start := eventStartMidnight.AddDate(0, 0, int(n*condition.TotalAmountRequireDateRangeLimit))
+	end := eventStartMidnight.AddDate(0, 0, int((n+1)*condition.TotalAmountRequireDateRangeLimit))
 	sumResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:              order.UserId,
 		DepositConfigIdList: depositProm.DepositConfigIdList,
-		CreateTimeStart:     start,
-		CreateTimeEnd:       end,
+		CreateTimeStart:     start.UnixMilli(),
+		CreateTimeEnd:       end.UnixMilli(),
 	})
 	if err != nil {
 		logx.Errorf("SumAmountForUserDeposit err(%+v)", err)
@@ -176,12 +217,12 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 		logx.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 		return false, errors.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 	}
-	return sum.GreaterThanOrEqual(condition.TotalAmountRequire), nil
+	return sum.GreaterThanOrEqual(conditionCurrency.TotalAmountRequire), nil
 }
 
-func (p *MQSubHandler) checkDepositPromotionConditionIsOk(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition) (bool, error) {
+func (p *MQSubHandler) checkDepositPromotionConditionIsOk(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, condition *model.DepositPromotionCondition, conditionCurrency *model.DepositConditionCurrency, timezone string) (bool, error) {
 	// 先判断充值金额是否满足要求
-	ok, err := p.checkDepositAmountConditionIsOk(ctx, order, depositProm, condition)
+	ok, err := p.checkDepositAmountConditionIsOk(ctx, order, depositProm, condition, conditionCurrency, timezone)
 	if err != nil {
 		return false, err
 	}
@@ -189,14 +230,13 @@ func (p *MQSubHandler) checkDepositPromotionConditionIsOk(ctx context.Context, o
 		return false, nil
 	}
 	// 再判断优惠次数限制
-	return p.checkDepositPromotionTimesLimit(ctx, order, depositProm, condition)
+	return p.checkDepositPromotionTimesLimit(ctx, order, depositProm, condition, timezone)
 }
 
 func (p *MQSubHandler) getDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder) (*model.DepositPromotion, error) {
 	// todo: 确保某个时间点上对于特定的deposit config最多只有一个充值满活动
 	proms, _, err := p.svcCtx.Dao.DepositPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(order.CreateTime),
-		db.CurrencyCodeScope(order.DepositConfig.Currency),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
 		db.DisabledScope(false),
 	))
@@ -205,14 +245,15 @@ func (p *MQSubHandler) getDepositPromotionForOrder(ctx context.Context, order *m
 	}
 	for _, prom := range proms {
 		// 活动有效并且在满足充值配置的限定条件
-		if !prom.Promotion.Disabled && utils.SliceHas(prom.DepositConfigIdList, order.DepositConfigId) {
+		if !prom.Promotion.Disabled && utils.SliceHas(prom.DepositConfigIdList, order.DepositConfigId) &&
+			utils.SliceHas(prom.Promotion.CurrencyCode, order.DepositConfig.Currency) {
 			return &prom, nil
 		}
 	}
 	return nil, nil
 }
 
-func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, order *mqMsg.DepositOrder) error {
+func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, order *mqMsg.DepositOrder, timezone string) error {
 	// 活动只送会员
 	if user.UserType != int32(users.UserType_UserTypeMember) {
 		return nil
@@ -237,7 +278,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 	}
 
 	// 找出符合当前订单情况的充值条件，优先挑选条件设置中充值金额高的
-	condition, err := p.lookupDepositPromotionCondition(ctx, order, depositProm)
+	condition, conditionCurrency, err := p.lookupDepositPromotionCondition(ctx, order, depositProm, timezone)
 	if err != nil {
 		return err
 	}
@@ -247,30 +288,34 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 	}
 
 	// 计算优惠金额，并且不能超过最大优惠限制
-	promAmount := order.Amount.Mul(condition.PromotionPercent.Div(decimal.NewFromInt(100))).Add(condition.PromotionStable)
-	if condition.PromotionMaxLimit.GreaterThan(decimal.Zero) && promAmount.GreaterThan(condition.PromotionMaxLimit) {
-		promAmount = condition.PromotionMaxLimit
+	promAmount := order.Amount.Mul(condition.PromotionPercent.Div(decimal.NewFromInt(100))).Add(conditionCurrency.PromotionStable)
+	if conditionCurrency.PromotionMaxLimit.GreaterThan(decimal.Zero) && promAmount.GreaterThan(conditionCurrency.PromotionMaxLimit) {
+		promAmount = conditionCurrency.PromotionMaxLimit
 	}
 
 	// 不能超过当日优惠最大限
-	if depositProm.Promotion.DailyPromotionLimit > 0 {
-		sum, err := p.sumPromotionDailyAmount(ctx, order.CreateTime, depositProm.PromotionId)
+	var promotionLimit map[string]int64
+	_ = json.Unmarshal(depositProm.Promotion.DailyPromotionLimit, &promotionLimit)
+	if promotionLimit != nil && promotionLimit[order.DepositConfig.Currency] > 0 {
+		sum, err := p.sumPromotionDailyAmount(ctx, order.CreateTime, depositProm.PromotionId, conditionCurrency.Currency)
 		if err != nil {
 			return err
 		}
-		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(depositProm.Promotion.DailyPromotionLimit)) {
+		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
 			logx.Infof("Exceed the daily promotion limit, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
 			return nil
 		}
 	}
 
 	promTrans := &model.PromotionTransaction{
-		TransactionId: order.MerchantUniqueOrderId,
-		PromotionId:   depositProm.Promotion.Id,
-		ConditionId:   condition.Id,
-		UserId:        order.UserId,
-		Amount:        promAmount,
-		CreateTime:    order.CreateTime,
+		TransactionId:       order.MerchantUniqueOrderId,
+		PromotionId:         depositProm.Promotion.Id,
+		ConditionId:         condition.Id,
+		ConditionCurrencyId: conditionCurrency.Id,
+		UserId:              order.UserId,
+		Amount:              promAmount,
+		Currency:            conditionCurrency.Currency,
+		CreateTime:          order.CreateTime,
 	}
 
 	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
@@ -282,6 +327,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            promTrans,
+		Currency:                   conditionCurrency.Currency,
 		UserId:                     order.UserId,
 		PromotionAmount:            promAmount,
 		PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),

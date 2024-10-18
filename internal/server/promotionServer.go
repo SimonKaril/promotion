@@ -27,9 +27,19 @@ func (s *PromotionServer) CreateDepositPromotion(ctx context.Context, in *promot
 	return l.CreateDepositPromotion(in)
 }
 
+func (s *PromotionServer) UpdateDepositPromotion(ctx context.Context, in *promotion.UpdateDepositPromotionRequest) (*promotion.CreateDepositPromotionResponse, error) {
+	l := logic.NewUpdateDepositPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateDepositPromotion(in)
+}
+
 func (s *PromotionServer) CreateFirstDepositPromotion(ctx context.Context, in *promotion.CreateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
 	l := logic.NewCreateFirstDepositPromotionLogic(ctx, s.svcCtx)
 	return l.CreateFirstDepositPromotion(in)
+}
+
+func (s *PromotionServer) UpdateFirstDepositPromotion(ctx context.Context, in *promotion.UpdateFirstDepositPromotionRequest) (*promotion.CreateFirstDepositPromotionResponse, error) {
+	l := logic.NewUpdateFirstDepositPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateFirstDepositPromotion(in)
 }
 
 func (s *PromotionServer) CreateRegisterPromotion(ctx context.Context, in *promotion.CreateRegisterPromotionRequest) (*promotion.CreateRegisterPromotionResponse, error) {
@@ -80,4 +90,19 @@ func (s *PromotionServer) GetLuckyWheelUserSpins(ctx context.Context, in *promot
 func (s *PromotionServer) ListPromotionByTransactionIds(ctx context.Context, in *promotion.ListPromotionByTransactionIdsRequest) (*promotion.ListPromotionByTransactionIdsResponse, error) {
 	l := logic.NewListPromotionByTransactionIdsLogic(ctx, s.svcCtx)
 	return l.ListPromotionByTransactionIds(in)
+}
+
+func (s *PromotionServer) UpdateRegisterPromotion(ctx context.Context, in *promotion.UpdateRegisterPromotionRequest) (*promotion.UpdateRegisterPromotionResponse, error) {
+	l := logic.NewUpdateRegisterPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateRegisterPromotion(in)
+}
+
+func (s *PromotionServer) UpdateInvitationPromotion(ctx context.Context, in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
+	l := logic.NewUpdateInvitationPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateInvitationPromotion(in)
+}
+
+func (s *PromotionServer) UpdateLuckyWheelPromotion(ctx context.Context, in *promotion.UpdateLuckyWheelPromotionRequest) (*promotion.UpdateLuckyWheelPromotionResponse, error) {
+	l := logic.NewUpdateLuckyWheelPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateLuckyWheelPromotion(in)
 }
