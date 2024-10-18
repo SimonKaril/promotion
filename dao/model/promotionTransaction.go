@@ -41,9 +41,9 @@ func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
 		promotion := Promotion{}
 		tx.Model(&Promotion{}).Where("id=?", d.PromotionId).First(&promotion)
 		if promotion.Id != 0 {
-			d.Extra = datatypes.NewJSONType(PromotionTransactionExtra{
-				PromotionSnapshot: &promotion,
-			})
+			data := d.Extra.Data()
+			data.PromotionSnapshot = &promotion
+			d.Extra = datatypes.NewJSONType(data)
 		}
 	}
 	return nil

@@ -28,20 +28,22 @@ func NewGetPromotionByTransactionUniqueKeyLogic(ctx context.Context, svcCtx *svc
 func (l *GetPromotionByTransactionUniqueKeyLogic) GetPromotionByTransactionUniqueKey(in *promotion.GetPromotionByTransactionUniqueKeyRequest) (*promotion.GetPromotionByTransactionUniqueKeyResponse, error) {
 	res := promotion.GetPromotionByTransactionUniqueKeyResponse{}
 
-	_, promotionId, _, err := model.ParseUniqueKey(in.TransactionUniqueKey)
+	transactionId, _, _, err := model.ParseUniqueKey(in.TransactionUniqueKey)
 	if err != nil {
 		return &promotion.GetPromotionByTransactionUniqueKeyResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
-	info, err := l.svcCtx.Dao.PromotionDao().Get(l.ctx, promotionId)
+	info, err := l.svcCtx.Dao.PromotionTransactionDao().Get(l.ctx, transactionId)
 	if err != nil {
-		logx.Errorf("get promotion err: %+v", err)
+		logx.Errorf("get promotion transaction failed. err: %+v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return &res, nil
 	}
 
 	res.BaseResp = successResp()
-	res.Promotion = dto.PromotionDto(info)
+	if info.Extra.Data().PromotionSnapshot != nil {
+		res.Promotion = dto.PromotionDto(info.Extra.Data().PromotionSnapshot)
+	}
 
 	return &res, nil
 }
