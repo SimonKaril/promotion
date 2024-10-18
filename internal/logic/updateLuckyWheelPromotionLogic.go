@@ -141,12 +141,13 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			delete(prevPrizeMap, prize.Id)
 		}
 		upsertPrizes = append(upsertPrizes, model.LuckyWheelPrize{
-			Id:               p.Id,
-			PromotionReferId: promo.Id,
-			Bonus:            p.Amount,
-			AmountLimit:      p.AmountLimit,
-			AmountAwarded:    amountAwarded,
-			Probability:      p.Probability,
+			Id:                                   p.Id,
+			PromotionReferId:                     promo.Id,
+			Bonus:                                p.Amount,
+			AmountLimit:                          p.AmountLimit,
+			AmountAwarded:                        amountAwarded,
+			Probability:                          p.Probability,
+			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
 		})
 
 	}
