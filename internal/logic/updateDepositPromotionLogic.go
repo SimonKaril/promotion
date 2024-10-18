@@ -78,7 +78,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId),
 		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
