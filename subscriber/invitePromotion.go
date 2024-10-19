@@ -38,11 +38,6 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 			go func() {
 				p.retry(TopicInviteDisbursement, TopicInviteDisbursementDied, event, err)
 			}()
-			logx.Errorf("InvitePromotionHandler err(%+v)", err)
-			err = p.bk.Publish(event.Topic(), &broker.Message{Body: event.Message().Body})
-			if err != nil {
-				logx.Errorf("InvitePromotionHandler publish msg err:%+v, topic: %s body:%s", err, event.Topic(), string(event.Message().Body))
-			}
 		}
 		_ = event.Ack()
 	}()
