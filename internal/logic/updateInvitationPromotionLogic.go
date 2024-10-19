@@ -35,22 +35,20 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	if in.Id <= 0 {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
-	promo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
+	invitePromo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+	if resp := l.validatePromotionRequest(in, invitePromo); resp != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: resp}, nil
 	}
-	update := *promo
-	update.UpdaterId = in.UpdaterId
 
 	// 增改的InvitePromotionCustomCurrency， 要删除的InvitePromotionCustomCurrency
-	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, promo)
+	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, invitePromo)
 
 	promoCustom := model.InvitePromotionCustom{
-		Id:                   promo.InvitePromotionCustom.Id,
+		Id:                   invitePromo.InvitePromotionCustom.Id,
 		ApplicableUserTypes:  in.InvitePromotionCustom.ApplicableUserTypes,
 		IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
 		InviteePromotionCondition: model.InviteePromotionCondition{
@@ -60,17 +58,38 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		},
 	}
 
-	update.InvitePromotionCustom = promoCustom
-
 	// 更新InvitePromotionCondition
-	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, promo)
-	update.InvitationPromotionConditionList = upsertConditions
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, invitePromo)
 
-	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	update.Promotion.GameTypeList = upsertGameTypes
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, invitePromo)
+
+	prom := model.Promotion{
+		Id:                invitePromo.PromotionId,
+		Key:               int32(promotion.PromotionType_PromotionTypeInvite),
+		CompanyId:         in.Promotion.CompanyId,
+		EventStart:        in.Promotion.EventStart,
+		EventEnd:          in.Promotion.EventEnd,
+		MemberCreateStart: in.Promotion.MemberCreateStart,
+		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
+		CurrencyCode:      in.Promotion.CurrencyCode,
+		TypeList:          in.Promotion.TypeList,
+		Sort:              in.Promotion.Sort,
+		ImageLink:         in.Promotion.ImageLink,
+		Description:       in.Promotion.Description,
+		Title:             in.Promotion.Title,
+		GameTypeList:      upsertGameTypes,
+	}
+	update := &model.InvitePromotion{
+		Id:                               invitePromo.Id,
+		PromotionId:                      invitePromo.PromotionId,
+		UpdaterId:                        in.UpdaterId,
+		Promotion:                        prom,
+		InvitePromotionCustom:            promoCustom,
+		InvitationPromotionConditionList: upsertConditions,
+	}
 
 	updateArgs := &db.BulkUpdateInviteArgs{
-		Promotion:                 &update,
+		Promotion:                 update,
 		DeleteCustomCurrencies:    deleteCustomCurrencies,
 		DeleteConditions:          deleteConditions,
 		DeleteConditionCurrencies: deleteCondCurrencies,
@@ -81,7 +100,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	originJson, _ := json.Marshal(promo)
+	originJson, _ := json.Marshal(invitePromo)
 	updatedJson, _ := json.Marshal(update)
 
 	params := &mqLogic.LogInfoParams{

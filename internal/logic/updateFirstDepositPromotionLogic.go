@@ -115,7 +115,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		Id:                firstDepositPromotion.PromotionId,
 		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
 		CompanyId:         in.Promotion.CompanyId,
-		EventStart:        firstDepositPromotion.Promotion.EventStart,
+		EventStart:        in.Promotion.EventStart,
 		EventEnd:          in.Promotion.EventEnd,
 		MemberCreateStart: in.Promotion.MemberCreateStart,
 		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
