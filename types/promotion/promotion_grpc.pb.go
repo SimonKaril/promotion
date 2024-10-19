@@ -21,23 +21,24 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Promotion_CreateDepositPromotion_FullMethodName        = "/promotion.promotion/CreateDepositPromotion"
-	Promotion_UpdateDepositPromotion_FullMethodName        = "/promotion.promotion/UpdateDepositPromotion"
-	Promotion_CreateFirstDepositPromotion_FullMethodName   = "/promotion.promotion/CreateFirstDepositPromotion"
-	Promotion_UpdateFirstDepositPromotion_FullMethodName   = "/promotion.promotion/UpdateFirstDepositPromotion"
-	Promotion_CreateRegisterPromotion_FullMethodName       = "/promotion.promotion/CreateRegisterPromotion"
-	Promotion_CreateInvitationPromotion_FullMethodName     = "/promotion.promotion/CreateInvitationPromotion"
-	Promotion_CreateLuckyWheelPromotion_FullMethodName     = "/promotion.promotion/CreateLuckyWheelPromotion"
-	Promotion_GetPromotion_FullMethodName                  = "/promotion.promotion/GetPromotion"
-	Promotion_DeletePromotionRefer_FullMethodName          = "/promotion.promotion/DeletePromotionRefer"
-	Promotion_ListPromotion_FullMethodName                 = "/promotion.promotion/ListPromotion"
-	Promotion_DrawLuckyWheel_FullMethodName                = "/promotion.promotion/DrawLuckyWheel"
-	Promotion_ListInteractivePromotions_FullMethodName     = "/promotion.promotion/ListInteractivePromotions"
-	Promotion_GetLuckyWheelUserSpins_FullMethodName        = "/promotion.promotion/GetLuckyWheelUserSpins"
-	Promotion_ListPromotionByTransactionIds_FullMethodName = "/promotion.promotion/ListPromotionByTransactionIds"
-	Promotion_UpdateRegisterPromotion_FullMethodName       = "/promotion.promotion/UpdateRegisterPromotion"
-	Promotion_UpdateInvitationPromotion_FullMethodName     = "/promotion.promotion/UpdateInvitationPromotion"
-	Promotion_UpdateLuckyWheelPromotion_FullMethodName     = "/promotion.promotion/UpdateLuckyWheelPromotion"
+	Promotion_CreateDepositPromotion_FullMethodName             = "/promotion.promotion/CreateDepositPromotion"
+	Promotion_UpdateDepositPromotion_FullMethodName             = "/promotion.promotion/UpdateDepositPromotion"
+	Promotion_CreateFirstDepositPromotion_FullMethodName        = "/promotion.promotion/CreateFirstDepositPromotion"
+	Promotion_UpdateFirstDepositPromotion_FullMethodName        = "/promotion.promotion/UpdateFirstDepositPromotion"
+	Promotion_CreateRegisterPromotion_FullMethodName            = "/promotion.promotion/CreateRegisterPromotion"
+	Promotion_CreateInvitationPromotion_FullMethodName          = "/promotion.promotion/CreateInvitationPromotion"
+	Promotion_CreateLuckyWheelPromotion_FullMethodName          = "/promotion.promotion/CreateLuckyWheelPromotion"
+	Promotion_GetPromotion_FullMethodName                       = "/promotion.promotion/GetPromotion"
+	Promotion_DeletePromotionRefer_FullMethodName               = "/promotion.promotion/DeletePromotionRefer"
+	Promotion_ListPromotion_FullMethodName                      = "/promotion.promotion/ListPromotion"
+	Promotion_DrawLuckyWheel_FullMethodName                     = "/promotion.promotion/DrawLuckyWheel"
+	Promotion_ListInteractivePromotions_FullMethodName          = "/promotion.promotion/ListInteractivePromotions"
+	Promotion_GetLuckyWheelUserSpins_FullMethodName             = "/promotion.promotion/GetLuckyWheelUserSpins"
+	Promotion_ListPromotionByTransactionIds_FullMethodName      = "/promotion.promotion/ListPromotionByTransactionIds"
+	Promotion_UpdateRegisterPromotion_FullMethodName            = "/promotion.promotion/UpdateRegisterPromotion"
+	Promotion_UpdateInvitationPromotion_FullMethodName          = "/promotion.promotion/UpdateInvitationPromotion"
+	Promotion_UpdateLuckyWheelPromotion_FullMethodName          = "/promotion.promotion/UpdateLuckyWheelPromotion"
+	Promotion_GetPromotionByTransactionUniqueKey_FullMethodName = "/promotion.promotion/GetPromotionByTransactionUniqueKey"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -61,6 +62,7 @@ type PromotionClient interface {
 	UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error)
 	UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error)
 	UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error)
+	GetPromotionByTransactionUniqueKey(ctx context.Context, in *GetPromotionByTransactionUniqueKeyRequest, opts ...grpc.CallOption) (*GetPromotionByTransactionUniqueKeyResponse, error)
 }
 
 type promotionClient struct {
@@ -224,6 +226,15 @@ func (c *promotionClient) UpdateLuckyWheelPromotion(ctx context.Context, in *Upd
 	return out, nil
 }
 
+func (c *promotionClient) GetPromotionByTransactionUniqueKey(ctx context.Context, in *GetPromotionByTransactionUniqueKeyRequest, opts ...grpc.CallOption) (*GetPromotionByTransactionUniqueKeyResponse, error) {
+	out := new(GetPromotionByTransactionUniqueKeyResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetPromotionByTransactionUniqueKey_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -245,6 +256,7 @@ type PromotionServer interface {
 	UpdateRegisterPromotion(context.Context, *UpdateRegisterPromotionRequest) (*UpdateRegisterPromotionResponse, error)
 	UpdateInvitationPromotion(context.Context, *UpdateInvitationPromotionRequest) (*UpdateInvitationPromotionResponse, error)
 	UpdateLuckyWheelPromotion(context.Context, *UpdateLuckyWheelPromotionRequest) (*UpdateLuckyWheelPromotionResponse, error)
+	GetPromotionByTransactionUniqueKey(context.Context, *GetPromotionByTransactionUniqueKeyRequest) (*GetPromotionByTransactionUniqueKeyResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -302,6 +314,9 @@ func (UnimplementedPromotionServer) UpdateInvitationPromotion(context.Context, *
 }
 func (UnimplementedPromotionServer) UpdateLuckyWheelPromotion(context.Context, *UpdateLuckyWheelPromotionRequest) (*UpdateLuckyWheelPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateLuckyWheelPromotion not implemented")
+}
+func (UnimplementedPromotionServer) GetPromotionByTransactionUniqueKey(context.Context, *GetPromotionByTransactionUniqueKeyRequest) (*GetPromotionByTransactionUniqueKeyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionByTransactionUniqueKey not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -622,6 +637,24 @@ func _Promotion_UpdateLuckyWheelPromotion_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetPromotionByTransactionUniqueKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPromotionByTransactionUniqueKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetPromotionByTransactionUniqueKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetPromotionByTransactionUniqueKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetPromotionByTransactionUniqueKey(ctx, req.(*GetPromotionByTransactionUniqueKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -696,6 +729,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateLuckyWheelPromotion",
 			Handler:    _Promotion_UpdateLuckyWheelPromotion_Handler,
+		},
+		{
+			MethodName: "GetPromotionByTransactionUniqueKey",
+			Handler:    _Promotion_GetPromotionByTransactionUniqueKey_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -5,7 +5,7 @@ import (
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
-	"gorm.io/datatypes"
+
 	"strconv"
 	"strings"
 )
@@ -15,7 +15,7 @@ const (
 )
 
 type PromotionTransactionExtra struct {
-	PromotionSnapshot *Promotion //promotion信息快照
+	PromotionSnapshot             *Promotion //promotion信息快照
 	DepositPromotionSnapshot      *DepositPromotion
 	FirstDepositPromotionSnapshot *FirstDepositPromotion
 	RegisterPromotionSnapshot     *RegisterPromotion
