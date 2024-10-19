@@ -177,6 +177,7 @@ message CreateDepositPromotionResponse {
 message ListPromotionRequest {
   int32 type = 2;
   Pagination pagination = 1;
+  int64 companyId = 3;
 }
 
 message ListPromotionResponse {
