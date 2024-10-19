@@ -11,7 +11,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
-
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -34,25 +33,46 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
-	promo, err := l.svcCtx.Dao.RegisterPromotionDao().Get(l.ctx, in.Id)
+	registerPromo, err := l.svcCtx.Dao.RegisterPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+	if resp := l.validatePromotionRequest(in, registerPromo); resp != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: resp}, nil
 	}
 
-	update := *promo
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.RegisterPromotionConditionList, registerPromo)
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, registerPromo)
 
-	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.RegisterPromotionConditionList, promo)
-	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	update.RegisterPromotionConditionList = upsertConditions
-	update.Promotion.GameTypeList = upsertGameTypes
-	update.UpdaterId = in.UpdaterId
+	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
+	promo := model.Promotion{
+		Id:                  registerPromo.Promotion.Id,
+		CompanyId:           in.Promotion.CompanyId,
+		Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
+		EventStart:          in.Promotion.EventStart,
+		EventEnd:            in.Promotion.EventEnd,
+		MemberCreateStart:   in.Promotion.MemberCreateStart,
+		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
+		CurrencyCode:        in.Promotion.CurrencyCode,
+		TypeList:            in.Promotion.TypeList,
+		Sort:                in.Promotion.Sort,
+		DailyPromotionLimit: jsonData,
+		ImageLink:           in.Promotion.ImageLink,
+		Title:               in.Promotion.Title,
+		Description:         in.Promotion.Description,
+		GameTypeList:        upsertGameTypes,
+	}
+	update := &model.RegisterPromotion{
+		Id:                             registerPromo.Id,
+		PromotionId:                    promo.Id,
+		UpdaterId:                      in.UpdaterId,
+		Promotion:                      promo,
+		RegisterPromotionConditionList: upsertConditions,
+	}
 
 	args := &db.BulkUpdateRegisterArgs{
-		Promotion:            &update,
+		Promotion:            update,
 		DeleteConditions:     deleteConditions,
 		DeleteCondCurrencies: deleteCondCurrencies,
 		DeleteGameTypes:      deleteGameTypes,
@@ -62,7 +82,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	originJson, _ := json.Marshal(promo)
+	originJson, _ := json.Marshal(registerPromo)
 	updatedJson, _ := json.Marshal(update)
 
 	params := &mqLogic.LogInfoParams{
@@ -79,7 +99,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 	}
 	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
-	return &promotion.UpdateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(promo)}, nil
+	return &promotion.UpdateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(registerPromo)}, nil
 }
 
 func (l *UpdateRegisterPromotionLogic) getConditionUpdateDetails(in []*promotion.RegisterPromotionConditionUpdate, promo *model.RegisterPromotion) ([]model.RegisterPromotionCondition, []model.RegisterPromotionCondition, []model.RegisterConditionCurrency) {

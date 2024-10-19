@@ -12,7 +12,6 @@ import (
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
-
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -34,28 +33,51 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if in.Id <= 0 {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
-	promo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Get(l.ctx, in.Id)
+	wheelPromo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+	if resp := l.validatePromotionRequest(in, wheelPromo); resp != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: resp}, nil
 	}
-	update := *promo
-	update.UpdaterId = in.UpdaterId
 
 	// 获取condition的upsert和delete情况
-	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.LuckyWheelPromotionConditionList, promo)
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in.LuckyWheelPromotionConditionList, wheelPromo)
 
 	// 获取prize的upsert和delete情况
-	upsertPrizes, deletePrizes := l.getPrizeUpdateDetails(in.LuckyWheelPromotionPrizeList, promo)
-	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	update.LuckyWheelConditionList = upsertConditions
-	update.LuckyWheelPrizeList = upsertPrizes
-	update.Promotion.GameTypeList = upsertGameTypes
+	upsertPrizes, deletePrizes := l.getPrizeUpdateDetails(in.LuckyWheelPromotionPrizeList, wheelPromo)
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, wheelPromo)
+
+	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
+	promo := model.Promotion{
+		Id:                  wheelPromo.PromotionId,
+		Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
+		CompanyId:           in.Promotion.CompanyId,
+		EventStart:          in.Promotion.EventStart,
+		EventEnd:            in.Promotion.EventEnd,
+		MemberCreateStart:   in.Promotion.MemberCreateStart,
+		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
+		CurrencyCode:        in.Promotion.CurrencyCode,
+		TypeList:            in.Promotion.TypeList,
+		Sort:                in.Promotion.Sort,
+		ImageLink:           in.Promotion.ImageLink,
+		DailyPromotionLimit: jsonData,
+		Description:         in.Promotion.Description,
+		Title:               in.Promotion.Title,
+		GameTypeList:        upsertGameTypes,
+	}
+	update := &model.LuckyWheelPromotion{
+		Id:                      wheelPromo.Id,
+		PromotionId:             wheelPromo.PromotionId,
+		UpdaterId:               in.UpdaterId,
+		Promotion:               promo,
+		LuckyWheelPrizeList:     upsertPrizes,
+		LuckyWheelConditionList: upsertConditions,
+	}
+
 	args := &db.BulkUpdateLuckyWheelArgs{
-		Promotion:                 &update,
+		Promotion:                 update,
 		DeleteConditions:          deleteConditions,
 		DeletePrizes:              deletePrizes,
 		DeleteConditionCurrencies: deleteCondCurrencies,
@@ -67,7 +89,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	originJson, _ := json.Marshal(promo)
+	originJson, _ := json.Marshal(wheelPromo)
 	updatedJson, _ := json.Marshal(update)
 
 	params := &mqLogic.LogInfoParams{
@@ -84,7 +106,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	}
 	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
-	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(promo)}, nil
+	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(wheelPromo)}, nil
 }
 
 func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promotion.LuckyWheelPromotionConditionUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelCondition, []model.LuckyWheelCondition, []model.LuckyWheelConditionCurrency) {
