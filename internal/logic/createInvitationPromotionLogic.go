@@ -201,10 +201,10 @@ func (l *CreateInvitationPromotionLogic) validatePromotionCustom(in *promotion.I
 		}
 		currencyInfoMap[info.Currency] = info
 
-		// 判断货币信息是否完整
-		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		}
+	}
+	// 判断货币信息是否完整
+	if len(currencyInfoMap) != len(currencies) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	return nil
 }
@@ -239,7 +239,7 @@ func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 			return packageBaseResponse(svcErr.SvcErrorPromotionConditionConflict, svcErr.ErrorPromotionConditionConflictTxt)
 		}
 		currentCurrencyInfoMap := make(map[string]*promotion.InvitePromotionConditionCurrencyCreate)
-		for _, info := range in[0].InvitePromotionConditionCurrencyList {
+		for _, info := range in[i].InvitePromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currentCurrencyInfoMap[info.Currency]; ok {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)

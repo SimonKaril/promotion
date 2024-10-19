@@ -99,8 +99,8 @@ message UpdateDepositPromotionRequest {
   PromotionUpdate promotion = 1;
   repeated DepositPromotionConditionUpdate depositPromotionConditionList = 2;
   repeated int64 depositConfigIdList = 3;
-  int64 creatorId = 4;
-  int64 updaterId = 5;
+  int64 updaterId = 4;
+  int64 id = 5;
   int64 promotionId = 6;
 }
 
@@ -177,6 +177,7 @@ message CreateDepositPromotionResponse {
 message ListPromotionRequest {
   int32 type = 2;
   Pagination pagination = 1;
+  int64 companyId = 3;
 }
 
 message ListPromotionResponse {
@@ -284,9 +285,9 @@ message UpdateFirstDepositPromotionRequest {
   PromotionUpdate promotion = 1;
   repeated FirstDepositPromotionConditionUpdate firstDepositPromotionConditionList = 2;
   repeated int64 depositConfigIdList = 3;
-  int64 creatorId = 4;
-  int64 updaterId = 6;
-  int64 promotionId = 7;
+  int64 updaterId = 4;
+  int64 id = 5;
+  int64 promotionId = 6;
 }
 
 message CreateFirstDepositPromotionResponse {
@@ -679,15 +680,6 @@ message UpdateLuckyWheelPromotionResponse {
   LuckyWheelPromotion luckyWheelPromotion = 2;
 }
 
-message GetPromotionByTransactionUniqueKeyRequest{
-  string transactionUniqueKey = 1;
-}
-
-message GetPromotionByTransactionUniqueKeyResponse{
-  BaseResponse baseResp = 1;
-  Promotion promotion = 2;
-}
-
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -706,5 +698,4 @@ service promotion {
   rpc UpdateRegisterPromotion(UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
   rpc UpdateInvitationPromotion(UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
   rpc UpdateLuckyWheelPromotion(UpdateLuckyWheelPromotionRequest) returns (UpdateLuckyWheelPromotionResponse);
-  rpc GetPromotionByTransactionUniqueKey(GetPromotionByTransactionUniqueKeyRequest) returns (GetPromotionByTransactionUniqueKeyResponse);
 }

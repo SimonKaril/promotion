@@ -38,11 +38,6 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 			go func() {
 				p.retry(TopicInviteDisbursement, TopicInviteDisbursementDied, event, err)
 			}()
-			logx.Errorf("InvitePromotionHandler err(%+v)", err)
-			err = p.bk.Publish(event.Topic(), &broker.Message{Body: event.Message().Body})
-			if err != nil {
-				logx.Errorf("InvitePromotionHandler publish msg err:%+v, topic: %s body:%s", err, event.Topic(), string(event.Message().Body))
-			}
 		}
 		_ = event.Ack()
 	}()
@@ -62,9 +57,14 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 		return
 	}
 
-	invitePromotion, err := p.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(ctx, txn.PromotionId)
-	if err != nil {
-		logx.Errorf("get promotion err(%+v)", err)
+	//invitePromotion, err := p.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(ctx, txn.PromotionId)
+	//if err != nil {
+	//	logx.Errorf("get promotion err(%+v)", err)
+	//	return
+	//}
+	invitePromotion := txn.Extra.Data().InvitePromotionSnapshot
+	if invitePromotion == nil {
+		logx.Errorf("get promotion err(%+v)", errors.New("invite promotion is nil"))
 		return
 	}
 

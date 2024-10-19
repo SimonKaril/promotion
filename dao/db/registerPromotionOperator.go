@@ -51,24 +51,24 @@ type BulkUpdateRegisterArgs struct {
 
 func (d *RegisterPromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateRegisterArgs) error {
 	return d.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(args.Promotion).Error; err != nil {
 			return err
 		}
 
 		if len(args.DeleteConditions) > 0 {
-			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionCondition).Delete(args.DeleteConditions).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteCondCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteCondCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionConditionCurrency).Delete(args.DeleteCondCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteGameTypes) > 0 {
-			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+			if err := tx.Table(model.TableNameGameType).Delete(args.DeleteGameTypes).Error; err != nil {
 				return err
 			}
 		}

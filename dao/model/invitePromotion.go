@@ -31,12 +31,12 @@ type InvitePromotionCondition struct {
 	Id               int64 `gorm:"primary_key"`
 	PromotionReferId int64 `gorm:"<-:create"`
 
-	MinInvitees int32 `gorm:"<-:create"` // 最少推荐注册人数
-	MaxInvitees int32 `gorm:"<-:create"` // 最大推荐注册人数
+	MinInvitees int32 // 最少推荐注册人数
+	MaxInvitees int32 // 最大推荐注册人数
 	//DepositAmountThreshold               decimal.Decimal `gorm:"<-:create"` // 累计充值满xxx （每位）
 	//BetAmountThreshold                   decimal.Decimal `gorm:"<-:create"` // 累计下注满xxx （每位）
 	//RewardAmountPerInvitee               decimal.Decimal `gorm:"<-:create"` // 活动优惠金（每位）
-	PromotionRequireAmountFlowMultiplier decimal.Decimal           `gorm:"<-:create"` // 活动优惠金流水倍数
+	PromotionRequireAmountFlowMultiplier decimal.Decimal           // 活动优惠金流水倍数
 	CurrencyAmountInfoList               []InviteConditionCurrency `gorm:"foreignkey:InvitePromotionConditionId"`
 	Extra                                datatypes.JSONType[InvitePromotionConditionExtra]
 

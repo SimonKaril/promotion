@@ -57,30 +57,30 @@ type BulkUpdateInviteArgs struct {
 // when associated objected contains id, it will update the object, otherwise it will create the object.
 func (o *InvitePromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpdateInviteArgs) error {
 	return o.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Updates(args.Promotion).Error; err != nil {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(args.Promotion).Error; err != nil {
 			return err
 		}
 
 		if len(args.DeleteCustomCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteCustomCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCustomCurrency).Delete(args.DeleteCustomCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteConditions) > 0 {
-			if err := tx.Delete(args.DeleteConditions).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCondition).Delete(args.DeleteConditions).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteConditionCurrencies) > 0 {
-			if err := tx.Delete(args.DeleteConditionCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionCondition).Delete(args.DeleteConditionCurrencies).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(args.DeleteGameTypes) > 0 {
-			if err := tx.Delete(args.DeleteGameTypes).Error; err != nil {
+			if err := tx.Table(model.TableNameGameType).Delete(args.DeleteGameTypes).Error; err != nil {
 				return err
 			}
 		}

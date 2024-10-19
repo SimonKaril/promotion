@@ -5,6 +5,7 @@ import (
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"gorm.io/datatypes"
 	"strconv"
 	"strings"
 )
@@ -15,7 +16,13 @@ const (
 
 type PromotionTransactionExtra struct {
 	PromotionSnapshot *Promotion //promotion信息快照
+	DepositPromotionSnapshot      *DepositPromotion
+	FirstDepositPromotionSnapshot *FirstDepositPromotion
+	RegisterPromotionSnapshot     *RegisterPromotion
+	InvitePromotionSnapshot       *InvitePromotion
+	LuckyWheelPromotionSnapshot   *LuckyWheelPromotion
 }
+
 type PromotionTransaction struct {
 	Id int64 `gorm:"primary_key"`
 	// TransactionId + PromotionId + ConditionId 共同构成uniqueKey，保证某活动的某个条件只会引起某订单一次优惠发放

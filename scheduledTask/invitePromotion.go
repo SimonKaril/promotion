@@ -19,6 +19,7 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
+	"gorm.io/datatypes"
 	"sort"
 	"time"
 )
@@ -110,6 +111,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				PromotionId:            prom.PromotionId,
 				ConditionId:            0,
 				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+				InvitePromotion:        prom,
 			}
 			if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
 				err = rewardErr
@@ -182,6 +184,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 					PromotionId:            prom.PromotionId,
 					ConditionId:            condition.Id,
 					ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+					InvitePromotion:        prom,
 				}
 				if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
 					err = rewardErr
@@ -216,6 +219,7 @@ type inviteConditionParam struct {
 	PromotionId            int64
 	ConditionId            int64
 	ConditionCurrencyId    int64
+	InvitePromotion        *model.InvitePromotion
 }
 
 func (t *invitePromotion) validateUserInvite(ctx context.Context, param *inviteConditionParam) bool {
@@ -245,6 +249,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		return errors.New("invitePromotion applyPromotionRewards validateUserInvite failed")
 	}
 
+	snapshot := model.PromotionTransactionExtra{InvitePromotionSnapshot: param.InvitePromotion}
 	txn := &model.PromotionTransaction{
 		TransactionId:       t.getInvitePromotionTransactionId(param.InviteeId, param.InviterId, param.RecipientId, param.CurrencyCode),
 		PromotionId:         param.PromotionId,
@@ -253,6 +258,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		UserId:              param.RecipientId,
 		Amount:              param.RewardAmount,
 		Currency:            param.CurrencyCode,
+		Extra:               datatypes.NewJSONType(snapshot),
 	}
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {

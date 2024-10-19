@@ -106,8 +106,3 @@ func (s *PromotionServer) UpdateLuckyWheelPromotion(ctx context.Context, in *pro
 	l := logic.NewUpdateLuckyWheelPromotionLogic(ctx, s.svcCtx)
 	return l.UpdateLuckyWheelPromotion(in)
 }
-
-func (s *PromotionServer) GetPromotionByTransactionUniqueKey(ctx context.Context, in *promotion.GetPromotionByTransactionUniqueKeyRequest) (*promotion.GetPromotionByTransactionUniqueKeyResponse, error) {
-	l := logic.NewGetPromotionByTransactionUniqueKeyLogic(ctx, s.svcCtx)
-	return l.GetPromotionByTransactionUniqueKey(in)
-}

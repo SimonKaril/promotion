@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
-	"time"
 )
 
 type UpdateDepositPromotionLogic struct {
@@ -28,20 +28,15 @@ func NewUpdateDepositPromotionLogic(ctx context.Context, svcCtx *svc.ServiceCont
 	}
 }
 
-func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateDepositPromotionRequest) *promotion.BaseResponse {
-	//活动设置新加的校验逻辑
-	if in.PromotionId == 0 {
+func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.UpdateDepositPromotionRequest, promo *model.DepositPromotion) *promotion.BaseResponse {
+	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-
-	//下面继承原有create的检验条件
-	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
-		in.Promotion.EventStart = time.Now().UnixMilli()
+	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
+	if response != nil {
+		return response
 	}
-
-	if in.Promotion.EventEnd <= in.Promotion.EventStart { //根据上面可以判断start >= now，end > now
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
+	in.Promotion.EventStart = startTime
 
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
@@ -79,6 +74,30 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 
 	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	}
+
+	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+		db.PromotionTitleScope(in.Promotion.Title),
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
+	if err != nil {
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 	}
 
 	return nil
@@ -143,16 +162,17 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 }
 
 func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.UpdateDepositPromotionRequest) (*promotion.CreateDepositPromotionResponse, error) {
-	if resp := l.validatePromotionRequest(in); resp != nil {
-		return &promotion.CreateDepositPromotionResponse{
-			BaseResp: resp,
-		}, nil
-	}
 	// 找到当前的活动，找不到则失败
-	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		l.Logger.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+
+	if resp := l.validatePromotionRequest(in, depositPromotion); resp != nil {
+		return &promotion.CreateDepositPromotionResponse{
+			BaseResp: resp,
+		}, nil
 	}
 
 	jsonData, _ := json.Marshal(in.Promotion.DailyPromotionLimit)
@@ -253,7 +273,6 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Promotion:                     prom,
 		DepositPromotionConditionList: depositPromotionConditionList,
 		DepositConfigIdList:           in.DepositConfigIdList,
-		CreatorId:                     in.CreatorId,
 		UpdaterId:                     in.UpdaterId,
 	}
 

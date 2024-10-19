@@ -21,6 +21,9 @@ func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion 
 }
 
 func PromotionDto(m *model.Promotion) *promotion.Promotion {
+	if m == nil {
+		return nil
+	}
 	var promotionLimit map[string]int64
 	_ = json.Unmarshal(m.DailyPromotionLimit, &promotionLimit)
 
