@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -106,16 +107,16 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       "运营管理",
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
 		SecondModule:      "活动设置",
-		ActionType:        "更新",
+		ActionType:        int32(opsLog.ActionType_UPDATE),
 		ActionContent:     "更新活动/邀请送",
 		OriginJson:        originJson,
 		UpdatedJson:       updatedJson,
 		CrrRpcApi:         "promotion.UpdateInvitationPromotion",
 		DownStreamRpcApis: nil,
 	}
-	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
+	go mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
 	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil
 }

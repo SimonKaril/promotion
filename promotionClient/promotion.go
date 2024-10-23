@@ -47,6 +47,8 @@ type (
 	GameTypeUpdate                               = promotion.GameTypeUpdate
 	GetLuckyWheelUserSpinsRequest                = promotion.GetLuckyWheelUserSpinsRequest
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
+	GetPromotionByTransactionUniqueKeyRequest    = promotion.GetPromotionByTransactionUniqueKeyRequest
+	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
 	InvitationPromotion                          = promotion.InvitationPromotion
@@ -116,6 +118,7 @@ type (
 		UpdateRegisterPromotion(ctx context.Context, in *UpdateRegisterPromotionRequest, opts ...grpc.CallOption) (*UpdateRegisterPromotionResponse, error)
 		UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error)
 		UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error)
+		GetPromotionByTransactionUniqueKey(ctx context.Context, in *GetPromotionByTransactionUniqueKeyRequest, opts ...grpc.CallOption) (*GetPromotionByTransactionUniqueKeyResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -212,4 +215,9 @@ func (m *defaultPromotionZrpcClient) UpdateInvitationPromotion(ctx context.Conte
 func (m *defaultPromotionZrpcClient) UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.UpdateLuckyWheelPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetPromotionByTransactionUniqueKey(ctx context.Context, in *GetPromotionByTransactionUniqueKeyRequest, opts ...grpc.CallOption) (*GetPromotionByTransactionUniqueKeyResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetPromotionByTransactionUniqueKey(ctx, in, opts...)
 }

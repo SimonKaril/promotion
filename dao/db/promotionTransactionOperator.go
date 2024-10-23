@@ -18,7 +18,7 @@ func (d *PromotionTransactionOperator) Get(ctx context.Context, transactionId st
 }
 
 func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction *model.PromotionTransaction) error {
-	return d.GetSessionContext(ctx).Save(transaction).Error
+	return d.GetSessionContext(ctx).Create(transaction).Error
 }
 
 func (d *PromotionTransactionOperator) CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -238,9 +239,9 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       "运营管理",
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
 		SecondModule:      "活动设置",
-		ActionType:        "新增",
+		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "新增活动/充值送",
 		OriginJson:        nil,
 		UpdatedJson:       updatedJson,
@@ -248,7 +249,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		DownStreamRpcApis: nil,
 	}
 
-	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
+	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil
 }
