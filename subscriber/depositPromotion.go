@@ -83,9 +83,7 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 }
 
 func (p *MQSubHandler) checkDepositOrderSucceed(order *mqMsg.DepositOrder) bool {
-	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed) &&
-		order.TransactionStatus == int32(cashFlow.OrderTransactionStatus_OrderTransactionStatusApproved) &&
-		order.ThirdPartyStatus == int32(cashFlow.OrderThirdPartyStatus_OrderThirdPartyStatusPaid)
+	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed)
 }
 
 type depositPromCondSorter []model.DepositPromotionCondition
