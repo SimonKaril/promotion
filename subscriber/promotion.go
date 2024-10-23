@@ -60,7 +60,7 @@ func (p *MQSubHandler) grantPromotionBonus(ctx context.Context, params grantProm
 }
 
 func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx)
+	defer utils.LogPanicWithContext(ctx, true)
 	req := &finance.CreatePromotionWalletRequest{
 		TransactionId: params.PromTransaction.GetUniqueKey(),
 		PromotionType: params.PromotionType,
@@ -93,7 +93,7 @@ func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPr
 }
 
 func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx)
+	defer utils.LogPanicWithContext(ctx, true)
 	req := &cashFlow.CreatePromotionOrderRequest{
 		UserId:                params.UserId,
 		OrderId:               params.sourceOrderId,
@@ -117,7 +117,7 @@ func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPro
 }
 
 func (p *MQSubHandler) addCashWalletRequireAmountFlow(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx)
+	defer utils.LogPanicWithContext(ctx, true)
 	if params.CashRequireAmountFlow.IsZero() {
 		return nil
 	}
