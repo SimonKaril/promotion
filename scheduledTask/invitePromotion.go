@@ -161,7 +161,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		logx.Errorf("invitePromotion executeInviterPromotion CountGroupByInviter error! err(%+v)", err)
 		return
 	}
-	logx.Infof("invitePromotion executePromotion %d inviters with %d inviters received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
+	logx.Infof("invitePromotion executePromotion %d inviters with %d invitees received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
 
 	for inviter, invites := range invitesByInviter {
 		disbursedCount := disbursedCounts[inviter]
@@ -319,7 +319,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 	financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
 
 	var (
-		fulfilledTarget *FulfilledTarget
+		fulfilledTarget FulfilledTarget
 		depositTime     int64
 		betTime         int64
 	)
@@ -370,7 +370,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 		fulfilledTarget.FulfilledTime = betTime
 	}
 	fulfilledTarget.Currency = currencyCode
-	return fulfilledTarget, err
+	return &fulfilledTarget, err
 }
 
 func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId, start, end int64, currencyCode string) (deposit, bet string, err error) {
