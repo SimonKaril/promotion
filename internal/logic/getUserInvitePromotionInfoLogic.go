@@ -15,6 +15,14 @@ type GetUserInvitePromotionInfoLogic struct {
 	logx.Logger
 }
 
+func (l *GetUserInvitePromotionInfoLogic) GetCtx() context.Context {
+	return l.ctx
+}
+
+func (l *GetUserInvitePromotionInfoLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
+}
+
 func NewGetUserInvitePromotionInfoLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUserInvitePromotionInfoLogic {
 	return &GetUserInvitePromotionInfoLogic{
 		ctx:    ctx,
@@ -46,7 +54,14 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		return nil, err
 	}
 
-	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0)}
+	userInfoFull, err := getUserInfoFromUserId(l, in.UserId)
+	if err != nil {
+		logx.Errorf("GetUserInvitePromotionInfo getUserInfoFromUserId err: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+		return nil, err
+	}
+
+	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(userInfoFull.Currencies))}
 	if total >= 1 {
 		promotionIds := make([]int64, 0)
 		for _, prom := range promotions {
@@ -65,7 +80,6 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		lists, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(l.ctx,
 			db.UserIdScope(in.UserId),
 			db.PromotionIdsInScope(promotionIds))
-
 		if err != nil {
 			logx.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -76,9 +90,17 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		for _, item := range lists {
 			currencyMap[item.Currency] += item.Amount.IntPart()
 		}
+		for _, currency := range userInfoFull.Currencies {
+			if v, ok := currencyMap[currency]; ok {
+				inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: v})
+				continue
+			}
 
-		for k, v := range currencyMap {
-			inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: k, Amount: v})
+			inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: 0})
+		}
+	} else {
+		for _, currency := range userInfoFull.Currencies {
+			inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: 0})
 		}
 	}
 
