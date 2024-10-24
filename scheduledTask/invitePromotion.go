@@ -180,6 +180,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 				// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
 				// 如果目标没有完成， FulfillTime 为 0
 				if err != nil {
+					logx.Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
 					return
 				}
 				logx.Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
