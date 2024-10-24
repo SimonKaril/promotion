@@ -92,34 +92,18 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 			uIdSet[stat.AgentId] = struct{}{}
 		}
 	}
-	generateFunc := func(source chan<- int64) {
-		for uid := range uIdSet {
-			source <- uid
-		}
-	}
 
-	mapperFunc := func(uid int64, writer mr.Writer[*promotion.UserInfoFull], cancel func(error)) {
-		user, err := getUserInfoFromUserId(l, uid)
-		if err != nil {
-			logx.Errorf("GetUserInvitationStats GetUserInfoFromUserId:%d, err:%v", uid, err)
-			cancel(err)
-			return
-		}
-
-		writer.Write(user)
-	}
-	reducerFunc := func(pipe <-chan *promotion.UserInfoFull, writer mr.Writer[map[int64]*promotion.UserInfoFull], cancel func(error)) {
-		uidToUInfo := make(map[int64]*promotion.UserInfoFull)
-		for v := range pipe {
-			uidToUInfo[v.User.Id] = v
-		}
-		writer.Write(uidToUInfo)
-	}
 	//获取 用户的信息
-	uidToUInfo, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.ctx), mr.WithWorkers(20))
+	userInfoFulls, err := getUserInfoFromUserIds(l, uIdSet)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return res, nil
+		return nil, err
+	}
+
+	uidToUInfo := make(map[int64]*promotion.UserInfoFull)
+	for _, v := range userInfoFulls {
+		v := v
+		uidToUInfo[v.User.Id] = v
 	}
 	//获取currency
 	currencies := uidToUInfo[stats[0].InviteeId].Currencies
@@ -132,13 +116,13 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		}
 	}
 
-	generateFunc2 := func(source chan<- int64) {
+	generateFunc := func(source chan<- int64) {
 		for uid := range uIdSet {
 			source <- uid
 		}
 	}
 	//获取每个用户每种货币的下注和充值金额
-	mapperFunc2 := func(uid int64, writer mr.Writer[*sync.Map], cancel func(error)) {
+	mapperFunc := func(uid int64, writer mr.Writer[*sync.Map], cancel func(error)) {
 		//m := make(map[int64][]CashItem, len(uIdSet))
 		m := sync.Map{}
 		funcs := make([]func() error, 0)
@@ -181,7 +165,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		writer.Write(&m)
 	}
 	//处理数据，按uid构建InvitePromotionReportDetail
-	reducerFunc2 := func(pipe <-chan *sync.Map, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
+	reducerFunc := func(pipe <-chan *sync.Map, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
 		uidToDetail := make(map[int64]*promotion.InvitePromotionReportDetail)
 		for cashItemMap := range pipe {
 			cashItemMap := cashItemMap
@@ -213,7 +197,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	}
 
 	//获取 邀请人下注和充值 的情况
-	uidToDetail, err := mr.MapReduce(generateFunc2, mapperFunc2, reducerFunc2, mr.WithContext(l.ctx), mr.WithWorkers(10))
+	uidToDetail, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.ctx), mr.WithWorkers(10))
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
@@ -223,12 +207,23 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	//组装数据, 按查询的顺序来
 	for _, stat := range stats {
 		stat := stat
-		detail := uidToDetail[stat.InviteeId]
-		detail.InviterUser = uidToUInfo[stat.InviterId].User
-		if stat.AgentId > 0 {
-			detail.AgentUser = uidToUInfo[stat.AgentId].User
+		detail := &promotion.InvitePromotionReportDetail{}
+
+		if v, ok := uidToDetail[stat.InviteeId]; ok {
+			detail = v
 		}
-		detail.InviteeUser = uidToUInfo[stat.InviteeId].User
+
+		if v, ok := uidToUInfo[stat.InviterId]; ok {
+			detail.InviterUser = v.User
+		}
+		if v, ok := uidToUInfo[stat.InviteeId]; ok {
+			detail.InviteeUser = v.User
+		}
+		if stat.AgentId > 0 {
+			if v, ok := uidToUInfo[stat.AgentId]; ok {
+				detail.AgentUser = v.User
+			}
+		}
 		detail.RegisterTime = stat.InviteeRegisterTime
 		finalResult = append(finalResult, detail)
 	}

@@ -118,46 +118,68 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
-func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
-	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
-	if err != nil {
-		return nil, err
-	}
-	if tempUser != nil {
-		return tempUser, nil
-	}
-	////TODO: 要移除
-	//u := &promotion.UserInfoFull{
-	//	User: &promotion.UserInfo{
-	//		Name:    getRandomValue(userId, "name"),
-	//		Account: getRandomValue(userId, "account"),
-	//		Id:      userId,
-	//	},
-	//	Currencies: []string{"USD", "RMY"},
-	//}
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
-	//if err != nil {
-	//	return nil, err
-	//}
-	//return u, nil
-	////todo
-
-	userInfo := &promotion.UserInfoFull{}
-	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
-		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
-	}
-	userInfo.User.Id = rpcUser.User.Id
-	userInfo.User.Name = rpcUser.User.NickName
-	userInfo.User.Account = rpcUser.User.Account
-	userInfo.Currencies = rpcUser.User.OpenCurrency
-
-	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
-	if err != nil {
-		return nil, err
+func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.UserInfoFull, error) {
+	userInfoFulls := make([]*promotion.UserInfoFull, 0, len(userIds))
+	needRequestUserIds := make([]int64, 0)
+	for id := range userIds {
+		tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), id)
+		if err != nil {
+			logx.Errorf("getUserInfoFromUserIds redis.GetUser err(%+v)", err)
+		}
+		if tempUser != nil {
+			userInfoFulls = append(userInfoFulls, tempUser)
+		} else {
+			needRequestUserIds = append(needRequestUserIds, id)
+		}
 	}
 
-	return userInfo, err
+	if len(needRequestUserIds) == 0 {
+		return userInfoFulls, nil
+	}
+
+	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListUser(l.GetCtx(), &users.ListUserRequest{UserId: needRequestUserIds})
+	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
+		return userInfoFulls, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUsers)
+	}
+
+	for _, u := range rpcUsers.UserList {
+		userInfo := promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    u.NickName,
+				Account: u.Account,
+				Id:      u.Id,
+			},
+			Currencies: u.OpenCurrency,
+		}
+		userInfoFulls = append(userInfoFulls, &userInfo)
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), &userInfo)
+		if err != nil {
+			logx.Errorf("getUserInfoFromUserIds redis.SetUser err(%+v)", err)
+		}
+	}
+
+	return userInfoFulls, err
+}
+
+func makeUsersInfo(l Logic, userIds []int64) ([]*promotion.UserInfoFull, error) {
+	userInfos := make([]*promotion.UserInfoFull, 0, len(userIds))
+	for _, userId := range userIds {
+		u := &promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    getRandomValue(userId, "name"),
+				Account: getRandomValue(userId, "account"),
+				Id:      userId,
+			},
+			Currencies: []string{"USD", "RMY"},
+		}
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
+		if err != nil {
+			return userInfos, err
+		}
+		userInfos = append(userInfos, u)
+	}
+
+	return userInfos, nil
 }
 
 func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
@@ -165,15 +187,9 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 	if err == nil && amount != "" {
 		return amount, nil
 	}
-	////TODO: 要删除
-	//amount = fmt.Sprintf("%d", rand.Int()%10000+5000)
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeBet)
-	//if err != nil {
-	//	return "", err
-	//}
-	//
-	//return amount, nil
-	////todo
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+	}
 
 	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
 	req := &finance.SumGameBetForUserRequest{
@@ -188,7 +204,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeBet)
 	if err != nil {
-		return "", fmt.Errorf("redis.GetData error! err(%+v) resp(%+v)", err)
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
@@ -199,16 +215,9 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 	if err == nil && amount != "" {
 		return amount, nil
 	}
-	////TODO: 要删除
-	//amount = fmt.Sprintf("%d", rand.Int()%1000+1000)
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeTopUp)
-	//if err != nil {
-	//	return "", err
-	//}
-	//
-	//return amount, nil
-	////todo
-
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+	}
 	cashFlowClient := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn())
 	req := &cashFlow.SumAmountForUserDepositRequest{
 		UserId:   userId,
@@ -221,7 +230,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeTopUp)
 	if err != nil {
-		return "", fmt.Errorf("redis.GetData error! err(%+v) resp(%+v)", err)
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
