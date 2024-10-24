@@ -198,6 +198,15 @@ func InviteStatInInviteeIds(inviteeIds []int64) Scopef {
 	}
 }
 
+func PromotionIdsInScope(promotionIds []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		if len(promotionIds) <= 0 {
+			return db
+		}
+		return db.Where("promotion_id IN ?", promotionIds)
+	}
+}
+
 func DescOrder(order string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Order(order + " DESC")

@@ -118,6 +118,33 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
+func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
+	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
+	if err != nil {
+		logx.Errorf("getUserInfoFromUserId redis.GetUser err(%+v)", err)
+	}
+	if tempUser != nil {
+		return tempUser, nil
+	}
+
+	userInfo := &promotion.UserInfoFull{}
+	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
+		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
+	}
+	userInfo.User.Id = rpcUser.User.Id
+	userInfo.User.Name = rpcUser.User.NickName
+	userInfo.User.Account = rpcUser.User.Account
+	userInfo.Currencies = rpcUser.User.OpenCurrency
+
+	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	return userInfo, err
+}
+
 func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.UserInfoFull, error) {
 	userInfoFulls := make([]*promotion.UserInfoFull, 0, len(userIds))
 	needRequestUserIds := make([]int64, 0)
