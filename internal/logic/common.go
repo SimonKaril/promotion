@@ -118,6 +118,79 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
+func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.UserInfoFull, error) {
+	userInfoFulls := make([]*promotion.UserInfoFull, 0, len(userIds))
+	needRequestUserIds := make([]int64, 0)
+	for id := range userIds {
+		tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), id)
+		if err != nil {
+			return userInfoFulls, err
+		}
+		if tempUser != nil {
+			userInfoFulls = append(userInfoFulls, tempUser)
+		} else {
+			needRequestUserIds = append(needRequestUserIds, id)
+		}
+	}
+
+	//TODO: 要移除
+	us, err := makeUsersInfo(l, needRequestUserIds)
+	if err != nil {
+		return nil, err
+	}
+
+	userInfoFulls = append(userInfoFulls, us...)
+	return userInfoFulls, nil
+	//todo
+
+	if len(needRequestUserIds) == 0 {
+		return userInfoFulls, nil
+	}
+
+	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListUser(l.GetCtx(), &users.ListUserRequest{UserId: needRequestUserIds})
+	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
+		return userInfoFulls, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUsers)
+	}
+
+	for _, u := range rpcUsers.UserList {
+		userInfo := promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    u.NickName,
+				Account: u.Account,
+				Id:      u.Id,
+			},
+			Currencies: u.OpenCurrency,
+		}
+		userInfoFulls = append(userInfoFulls, &userInfo)
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), &userInfo)
+		if err != nil {
+			logx.Errorf("getUserInfoFromUserIds err(%+v)", err)
+		}
+	}
+
+	return userInfoFulls, err
+}
+
+func makeUsersInfo(l Logic, userIds []int64) ([]*promotion.UserInfoFull, error) {
+	userInfos := make([]*promotion.UserInfoFull, 0, len(userIds))
+	for _, userId := range userIds {
+		u := &promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    getRandomValue(userId, "name"),
+				Account: getRandomValue(userId, "account"),
+				Id:      userId,
+			},
+			Currencies: []string{"USD", "RMY"},
+		}
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
+		if err != nil {
+			return userInfos, err
+		}
+	}
+
+	return userInfos, nil
+}
+
 func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
 	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
 	if err != nil {
@@ -126,21 +199,6 @@ func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, erro
 	if tempUser != nil {
 		return tempUser, nil
 	}
-	////TODO: 要移除
-	//u := &promotion.UserInfoFull{
-	//	User: &promotion.UserInfo{
-	//		Name:    getRandomValue(userId, "name"),
-	//		Account: getRandomValue(userId, "account"),
-	//		Id:      userId,
-	//	},
-	//	Currencies: []string{"USD", "RMY"},
-	//}
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
-	//if err != nil {
-	//	return nil, err
-	//}
-	//return u, nil
-	////todo
 
 	userInfo := &promotion.UserInfoFull{}
 	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})

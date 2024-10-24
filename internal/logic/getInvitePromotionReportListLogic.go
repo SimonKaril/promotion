@@ -8,7 +8,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
-	"github.com/zeromicro/go-zero/core/mr"
 )
 
 type GetInvitePromotionReportListLogic struct {
@@ -111,66 +110,47 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		}
 	}
 
-	generateFunc := func(source chan<- int64) {
-		for uid := range uIdSet {
-			source <- uid
-		}
-	}
-	mapperFunc := func(uid int64, writer mr.Writer[*promotion.UserInfo], cancel func(error)) {
-		user, err := getUserInfoFromUserId(l, uid)
-		if err != nil {
-			logx.Errorf("GetUserInvitationStats getUserInfoFromUserId:%d, err:%v", uid, err)
-			cancel(err)
-			return
-		}
-
-		writer.Write(user.User)
-	}
-
-	reducerFunc := func(pipe <-chan *promotion.UserInfo, writer mr.Writer[[]*promotion.InvitePromotionReportItem], cancel func(error)) {
-		uidToUInfo := make(map[int64]*promotion.UserInfo)
-		for v := range pipe {
-			v := v
-			uidToUInfo[v.Id] = v
-		}
-		result := make([]*promotion.InvitePromotionReportItem, 0, 10)
-		for _, inviterId := range inviterIds {
-			inviterId := inviterId
-			item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
-			item.InviterUser = uidToUInfo[inviterId]
-
-			item.AgentUser = &promotion.UserInfo{}
-			stats := inviterIdToStatsMap[inviterId]
-			if stats[0].AgentId > 0 {
-				item.AgentUser = uidToUInfo[stats[0].AgentId]
-			}
-
-			for _, stat := range stats {
-				if stat.Disbursed {
-					item.AchieveUsers++
-				}
-				item.RegisterUsers++
-			}
-
-			transactions := inviterIdToTransactionMap[inviterId]
-			for _, transaction := range transactions {
-				transaction := transaction
-				item.Items = append(item.Items, &promotion.CashItem{
-					Currency: transaction.Currency,
-					Amount:   transaction.TotalAmount.IntPart(),
-				})
-			}
-
-			result = append(result, item)
-		}
-
-		writer.Write(result)
-	}
-
-	result, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.ctx), mr.WithWorkers(20))
+	userInfoFulls, err := getUserInfoFromUserIds(l, uIdSet)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return res, nil
+		return nil, err
+	}
+
+	uidToUInfo := make(map[int64]*promotion.UserInfoFull)
+	for _, v := range userInfoFulls {
+		v := v
+		uidToUInfo[v.User.Id] = v
+	}
+
+	result := make([]*promotion.InvitePromotionReportItem, 0, 10)
+	for _, inviterId := range inviterIds {
+		inviterId := inviterId
+		item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
+		item.InviterUser = uidToUInfo[inviterId].User
+
+		item.AgentUser = &promotion.UserInfo{}
+		stats := inviterIdToStatsMap[inviterId]
+		if stats[0].AgentId > 0 {
+			item.AgentUser = uidToUInfo[stats[0].AgentId].User
+		}
+
+		for _, stat := range stats {
+			if stat.Disbursed {
+				item.AchieveUsers++
+			}
+			item.RegisterUsers++
+		}
+
+		transactions := inviterIdToTransactionMap[inviterId]
+		for _, transaction := range transactions {
+			transaction := transaction
+			item.Items = append(item.Items, &promotion.CashItem{
+				Currency: transaction.Currency,
+				Amount:   transaction.TotalAmount.IntPart(),
+			})
+		}
+
+		result = append(result, item)
 	}
 
 	res.BaseResp = successResp()
