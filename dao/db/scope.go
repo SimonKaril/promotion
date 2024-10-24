@@ -50,6 +50,15 @@ func UserIdScope(userId int64) Scopef {
 	}
 }
 
+func UserIdsInScope(userIds []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		if len(userIds) <= 0 {
+			return db
+		}
+		return db.Where("user_id IN ?", userIds)
+	}
+}
+
 func PromotionIdScope(promotionId int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		if promotionId <= 0 {
@@ -123,6 +132,18 @@ func InviteStatInviteeDisbursedScope(disbursed bool) Scopef {
 	}
 }
 
+func InviteStatInviter(inviterId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("inviter_id = ?", inviterId)
+	}
+}
+
+func InviteStatInvitee(inviteeId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_id = ?", inviteeId)
+	}
+}
+
 func PromotionTitleScope(title string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("title = ?", title)
@@ -144,5 +165,47 @@ func UnScoped() Scopef {
 func NotIdScope(id int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Not("id = ?", id)
+	}
+}
+
+func InviteStatAgentIdScope(agentId int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("agent_id = ?", agentId)
+	}
+}
+
+func InviteStatRegisterTimeAboveScope(start int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_register_time > ?", start)
+	}
+}
+
+func InviteStatRegisterTimeBelowScope(end int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_register_time < ?", end)
+	}
+}
+
+func InviteStatInInviterIds(inviteeIds []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("inviter_id IN ?", inviteeIds)
+	}
+}
+
+func InviteStatInInviteeIds(inviteeIds []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_id IN ?", inviteeIds)
+	}
+}
+
+func DescOrder(order string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Order(order + " DESC")
+	}
+}
+
+func AscOrder(order string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Order(order + " ASC")
 	}
 }

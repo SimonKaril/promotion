@@ -113,6 +113,8 @@ type PromotionTransactionDao interface {
 	Create(ctx context.Context, transaction *model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
+	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
+	ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
 }
 
@@ -128,6 +130,8 @@ type UserInvitationStatsDao interface {
 	Get(ctx context.Context, stat *model.UserInvitationStat) (*model.UserInvitationStat, error)
 	Create(ctx context.Context, stats *model.UserInvitationStat) (*model.UserInvitationStat, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error)
+	PageList(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error)
+	InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
 	Update(ctx context.Context, update *model.UserInvitationStat) error
 }

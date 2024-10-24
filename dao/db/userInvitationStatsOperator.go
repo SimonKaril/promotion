@@ -26,6 +26,18 @@ func (o *UserInvitationStatsOperator) List(ctx context.Context, scope ...Scopef)
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 
+func (o *UserInvitationStatsOperator) PageList(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error) {
+	var stats []model.UserInvitationStat
+	var total int64
+	return stats, total, o.GetSessionContext(ctx).Scopes(scope...).Find(&stats).Count(&total).Error
+}
+
+func (o *UserInvitationStatsOperator) InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, int64, error) {
+	var inviterIds []int64
+	var total int64
+	return inviterIds, total, o.GetSessionContext(ctx).Model(model.UserInvitationStat{}).Select("inviter_id").Scopes(scope...).Group("inviter_id").Order("MAX(invitee_register_time) DESC").Find(&inviterIds).Count(&total).Error
+}
+
 type InviterInviteCounts map[int64]int64
 
 func (o *UserInvitationStatsOperator) CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error) {
