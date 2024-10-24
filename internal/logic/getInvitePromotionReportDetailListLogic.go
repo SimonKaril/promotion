@@ -207,14 +207,21 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	//组装数据, 按查询的顺序来
 	for _, stat := range stats {
 		stat := stat
-		detail := uidToDetail[stat.InviteeId]
-		detail.InviterUser = uidToUInfo[stat.InviterId].User
-		if stat.AgentId > 0 {
-			detail.AgentUser = uidToUInfo[stat.AgentId].User
+		if detail, ok := uidToDetail[stat.InviteeId]; ok {
+			if v, ok := uidToUInfo[stat.InviterId]; ok {
+				detail.InviterUser = v.User
+			}
+			if v, ok := uidToUInfo[stat.InviteeId]; ok {
+				detail.InviteeUser = v.User
+			}
+			if stat.AgentId > 0 {
+				if v, ok := uidToUInfo[stat.AgentId]; ok {
+					detail.AgentUser = v.User
+				}
+			}
+			detail.RegisterTime = stat.InviteeRegisterTime
+			finalResult = append(finalResult, detail)
 		}
-		detail.InviteeUser = uidToUInfo[stat.InviteeId].User
-		detail.RegisterTime = stat.InviteeRegisterTime
-		finalResult = append(finalResult, detail)
 	}
 
 	in.Pagination.Total = total

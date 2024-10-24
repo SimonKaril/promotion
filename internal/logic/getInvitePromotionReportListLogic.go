@@ -112,6 +112,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 
 	userInfoFulls, err := getUserInfoFromUserIds(l, uIdSet)
 	if err != nil {
+		logx.Errorf("GetUserInvitationStats getUserInfoFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return nil, err
 	}
@@ -126,12 +127,17 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	for _, inviterId := range inviterIds {
 		inviterId := inviterId
 		item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
-		item.InviterUser = uidToUInfo[inviterId].User
+		if v, ok := uidToUInfo[inviterId]; ok {
+			item.InviterUser = v.User
+		}
 
 		item.AgentUser = &promotion.UserInfo{}
-		stats := inviterIdToStatsMap[inviterId]
-		if stats[0].AgentId > 0 {
-			item.AgentUser = uidToUInfo[stats[0].AgentId].User
+		if stats, ok := inviterIdToStatsMap[inviterId]; ok {
+			if stats[0].AgentId > 0 {
+				if v, ok := uidToUInfo[stats[0].AgentId]; ok {
+					item.AgentUser = v.User
+				}
+			}
 		}
 
 		for _, stat := range stats {
@@ -141,13 +147,14 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			item.RegisterUsers++
 		}
 
-		transactions := inviterIdToTransactionMap[inviterId]
-		for _, transaction := range transactions {
-			transaction := transaction
-			item.Items = append(item.Items, &promotion.CashItem{
-				Currency: transaction.Currency,
-				Amount:   transaction.TotalAmount.IntPart(),
-			})
+		if transactions, ok := inviterIdToTransactionMap[inviterId]; ok {
+			for _, transaction := range transactions {
+				transaction := transaction
+				item.Items = append(item.Items, &promotion.CashItem{
+					Currency: transaction.Currency,
+					Amount:   transaction.TotalAmount.IntPart(),
+				})
+			}
 		}
 
 		result = append(result, item)

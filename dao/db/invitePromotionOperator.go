@@ -27,6 +27,11 @@ func (o *InvitePromotionOperator) Get(ctx context.Context, id int64) (*model.Inv
 	return promotion, o.GetSessionContext(ctx).Scopes(userInvitePromotionScope()).First(promotion).Error
 }
 
+func (o *InvitePromotionOperator) GetNowPromotion(ctx context.Context) (*model.InvitePromotion, error) {
+	promotion := &model.InvitePromotion{}
+	return promotion, o.GetSessionContext(ctx).Scopes(userInvitePromotionScope()).First(promotion).Error
+}
+
 func (o *InvitePromotionOperator) GetByPromotionId(ctx context.Context, promotionId int64) (*model.InvitePromotion, error) {
 	promotion := &model.InvitePromotion{PromotionId: promotionId}
 	return promotion, o.GetSessionContext(ctx).Scopes(userInvitePromotionScope()).Where(promotion).First(promotion).Error

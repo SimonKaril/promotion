@@ -124,7 +124,7 @@ func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.U
 	for id := range userIds {
 		tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), id)
 		if err != nil {
-			return userInfoFulls, err
+			logx.Errorf("getUserInfoFromUserIds redis.GetUser err(%+v)", err)
 		}
 		if tempUser != nil {
 			userInfoFulls = append(userInfoFulls, tempUser)
@@ -132,16 +132,6 @@ func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.U
 			needRequestUserIds = append(needRequestUserIds, id)
 		}
 	}
-
-	//TODO: 要移除
-	us, err := makeUsersInfo(l, needRequestUserIds)
-	if err != nil {
-		return nil, err
-	}
-
-	userInfoFulls = append(userInfoFulls, us...)
-	return userInfoFulls, nil
-	//todo
 
 	if len(needRequestUserIds) == 0 {
 		return userInfoFulls, nil
@@ -164,7 +154,7 @@ func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.U
 		userInfoFulls = append(userInfoFulls, &userInfo)
 		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), &userInfo)
 		if err != nil {
-			logx.Errorf("getUserInfoFromUserIds err(%+v)", err)
+			logx.Errorf("getUserInfoFromUserIds redis.SetUser err(%+v)", err)
 		}
 	}
 
@@ -186,36 +176,10 @@ func makeUsersInfo(l Logic, userIds []int64) ([]*promotion.UserInfoFull, error) 
 		if err != nil {
 			return userInfos, err
 		}
+		userInfos = append(userInfos, u)
 	}
 
 	return userInfos, nil
-}
-
-func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
-	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
-	if err != nil {
-		return nil, err
-	}
-	if tempUser != nil {
-		return tempUser, nil
-	}
-
-	userInfo := &promotion.UserInfoFull{}
-	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
-		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
-	}
-	userInfo.User.Id = rpcUser.User.Id
-	userInfo.User.Name = rpcUser.User.NickName
-	userInfo.User.Account = rpcUser.User.Account
-	userInfo.Currencies = rpcUser.User.OpenCurrency
-
-	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
-	if err != nil {
-		return nil, err
-	}
-
-	return userInfo, err
 }
 
 func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
@@ -223,15 +187,6 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 	if err == nil && amount != "" {
 		return amount, nil
 	}
-	////TODO: 要删除
-	//amount = fmt.Sprintf("%d", rand.Int()%10000+5000)
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeBet)
-	//if err != nil {
-	//	return "", err
-	//}
-	//
-	//return amount, nil
-	////todo
 
 	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
 	req := &finance.SumGameBetForUserRequest{
@@ -246,7 +201,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeBet)
 	if err != nil {
-		return "", fmt.Errorf("redis.GetData error! err(%+v) resp(%+v)", err)
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
@@ -257,15 +212,6 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 	if err == nil && amount != "" {
 		return amount, nil
 	}
-	////TODO: 要删除
-	//amount = fmt.Sprintf("%d", rand.Int()%1000+1000)
-	//err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeTopUp)
-	//if err != nil {
-	//	return "", err
-	//}
-	//
-	//return amount, nil
-	////todo
 
 	cashFlowClient := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn())
 	req := &cashFlow.SumAmountForUserDepositRequest{
@@ -279,7 +225,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeTopUp)
 	if err != nil {
-		return "", fmt.Errorf("redis.GetData error! err(%+v) resp(%+v)", err)
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
