@@ -266,7 +266,7 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 	deposit, _ := decimal.NewFromString(totalDeposit)
 	bet, _ := decimal.NewFromString(totalBet)
 
-	if deposit.GreaterThanOrEqual(param.DepositAmountThreshold) && bet.GreaterThanOrEqual(param.BetAmountThreshold) {
+	if deposit.LessThan(param.DepositAmountThreshold) || bet.LessThan(param.BetAmountThreshold) {
 		return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
 	}
 
