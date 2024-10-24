@@ -32,6 +32,18 @@ func (d *PromotionTransactionOperator) List(ctx context.Context, where model.Pro
 		Find(&promotionTransactions).Error
 }
 
+func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error) {
+	var promotionTransactions []model.PromotionTransaction
+	return promotionTransactions, d.GetSessionContext(ctx).Scopes(scopes...).
+		Find(&promotionTransactions).Error
+}
+
+func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
+	var promotionTransactions []model.PromotionTransactionExt
+	return promotionTransactions, d.GetSessionContext(ctx).Model(model.PromotionTransaction{}).Select("user_id, currency, SUM(amount) as total_amount").Scopes(scopes...).Group("user_id, currency").
+		Find(&promotionTransactions).Error
+}
+
 func (d *PromotionTransactionOperator) Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error) {
 	var total decimal.Decimal
 

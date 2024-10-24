@@ -39,6 +39,9 @@ const (
 	Promotion_UpdateInvitationPromotion_FullMethodName          = "/promotion.promotion/UpdateInvitationPromotion"
 	Promotion_UpdateLuckyWheelPromotion_FullMethodName          = "/promotion.promotion/UpdateLuckyWheelPromotion"
 	Promotion_GetPromotionByTransactionUniqueKey_FullMethodName = "/promotion.promotion/GetPromotionByTransactionUniqueKey"
+	Promotion_GetUserInvitePromotionInfo_FullMethodName         = "/promotion.promotion/GetUserInvitePromotionInfo"
+	Promotion_GetInvitePromotionReportList_FullMethodName       = "/promotion.promotion/GetInvitePromotionReportList"
+	Promotion_GetInvitePromotionReportDetailList_FullMethodName = "/promotion.promotion/GetInvitePromotionReportDetailList"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -63,6 +66,9 @@ type PromotionClient interface {
 	UpdateInvitationPromotion(ctx context.Context, in *UpdateInvitationPromotionRequest, opts ...grpc.CallOption) (*UpdateInvitationPromotionResponse, error)
 	UpdateLuckyWheelPromotion(ctx context.Context, in *UpdateLuckyWheelPromotionRequest, opts ...grpc.CallOption) (*UpdateLuckyWheelPromotionResponse, error)
 	GetPromotionByTransactionUniqueKey(ctx context.Context, in *GetPromotionByTransactionUniqueKeyRequest, opts ...grpc.CallOption) (*GetPromotionByTransactionUniqueKeyResponse, error)
+	GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error)
+	GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error)
+	GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
 }
 
 type promotionClient struct {
@@ -235,6 +241,33 @@ func (c *promotionClient) GetPromotionByTransactionUniqueKey(ctx context.Context
 	return out, nil
 }
 
+func (c *promotionClient) GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error) {
+	out := new(GetInvitePromotionUserInfoResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserInvitePromotionInfo_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error) {
+	out := new(InvitePromotionReportListResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetInvitePromotionReportList_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error) {
+	out := new(InvitePromotionReportDetailResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetInvitePromotionReportDetailList_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -257,6 +290,9 @@ type PromotionServer interface {
 	UpdateInvitationPromotion(context.Context, *UpdateInvitationPromotionRequest) (*UpdateInvitationPromotionResponse, error)
 	UpdateLuckyWheelPromotion(context.Context, *UpdateLuckyWheelPromotionRequest) (*UpdateLuckyWheelPromotionResponse, error)
 	GetPromotionByTransactionUniqueKey(context.Context, *GetPromotionByTransactionUniqueKeyRequest) (*GetPromotionByTransactionUniqueKeyResponse, error)
+	GetUserInvitePromotionInfo(context.Context, *GetInvitePromotionUserInfoRequest) (*GetInvitePromotionUserInfoResponse, error)
+	GetInvitePromotionReportList(context.Context, *GetInvitePromotionReportListRequest) (*InvitePromotionReportListResponse, error)
+	GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -317,6 +353,15 @@ func (UnimplementedPromotionServer) UpdateLuckyWheelPromotion(context.Context, *
 }
 func (UnimplementedPromotionServer) GetPromotionByTransactionUniqueKey(context.Context, *GetPromotionByTransactionUniqueKeyRequest) (*GetPromotionByTransactionUniqueKeyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionByTransactionUniqueKey not implemented")
+}
+func (UnimplementedPromotionServer) GetUserInvitePromotionInfo(context.Context, *GetInvitePromotionUserInfoRequest) (*GetInvitePromotionUserInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserInvitePromotionInfo not implemented")
+}
+func (UnimplementedPromotionServer) GetInvitePromotionReportList(context.Context, *GetInvitePromotionReportListRequest) (*InvitePromotionReportListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetInvitePromotionReportList not implemented")
+}
+func (UnimplementedPromotionServer) GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetInvitePromotionReportDetailList not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -655,6 +700,60 @@ func _Promotion_GetPromotionByTransactionUniqueKey_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetUserInvitePromotionInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInvitePromotionUserInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserInvitePromotionInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserInvitePromotionInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserInvitePromotionInfo(ctx, req.(*GetInvitePromotionUserInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetInvitePromotionReportList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInvitePromotionReportListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetInvitePromotionReportList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetInvitePromotionReportList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetInvitePromotionReportList(ctx, req.(*GetInvitePromotionReportListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetInvitePromotionReportDetailList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInvitePromotionReportDetailListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetInvitePromotionReportDetailList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetInvitePromotionReportDetailList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetInvitePromotionReportDetailList(ctx, req.(*GetInvitePromotionReportDetailListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -733,6 +832,18 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPromotionByTransactionUniqueKey",
 			Handler:    _Promotion_GetPromotionByTransactionUniqueKey_Handler,
+		},
+		{
+			MethodName: "GetUserInvitePromotionInfo",
+			Handler:    _Promotion_GetUserInvitePromotionInfo_Handler,
+		},
+		{
+			MethodName: "GetInvitePromotionReportList",
+			Handler:    _Promotion_GetInvitePromotionReportList_Handler,
+		},
+		{
+			MethodName: "GetInvitePromotionReportDetailList",
+			Handler:    _Promotion_GetInvitePromotionReportDetailList_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
