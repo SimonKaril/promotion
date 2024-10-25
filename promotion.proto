@@ -724,6 +724,8 @@ message InvitePromotionReportListResponse {
   BaseResponse baseResp = 1;
   Pagination pagination = 2;
   repeated InvitePromotionReportItem items = 3;
+  int64 totalRegisterUsers = 4;
+  int64 totalAchieveUsers = 5;
 }
 
 message InvitePromotionReportItem {
@@ -758,6 +760,8 @@ message InvitePromotionReportDetailResponse {
   BaseResponse baseResp = 1;
   Pagination pagination = 2;
   repeated InvitePromotionReportDetail items = 3;
+  repeated CashItem totalBetItems = 4;
+  repeated CashItem totalTopUpItems = 5;
 }
 
 message InvitePromotionReportDetail {

@@ -176,13 +176,13 @@ func InviteStatAgentIdScope(agentId int64) Scopef {
 
 func InviteStatRegisterTimeAboveScope(start int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("invitee_register_time > ?", start)
+		return db.Where("invitee_register_time >= ?", start)
 	}
 }
 
 func InviteStatRegisterTimeBelowScope(end int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("invitee_register_time < ?", end)
+		return db.Where("invitee_register_time <= ?", end)
 	}
 }
 
@@ -195,6 +195,12 @@ func InviteStatInInviterIds(inviteeIds []int64) Scopef {
 func InviteStatInInviteeIds(inviteeIds []int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("invitee_id IN ?", inviteeIds)
+	}
+}
+
+func DistinctRow(name string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Distinct(name)
 	}
 }
 
