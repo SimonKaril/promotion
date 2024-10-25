@@ -15,7 +15,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
@@ -73,7 +72,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		return
 	}
 
-	logx.Debugf("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
+	logx.Infof("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
 
 	conditionCurrencyMap := make(map[string]model.InvitePromotionCustomCurrency)
 	for _, info := range prom.InvitePromotionCustom.CurrencyAmountInfoList {
@@ -95,7 +94,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		registerDay := time.UnixMilli(invite.InviteeRegisterTime).In(loc)
 		registerDayMidnight := registerDay.Truncate(24 * time.Hour)
 		duration := time.Hour * 24 * time.Duration(prom.InvitePromotionCustom.DateRangeLimit)
-
+		var hasError bool
 		end := registerDayMidnight.Add(duration)
 		for _, currency := range prom.Promotion.CurrencyCode {
 			param := &inviteConditionParam{
@@ -113,12 +112,17 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
 				InvitePromotion:        prom,
 			}
-			if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
-				err = rewardErr
+			if err = t.validateUserInviteCondition(ctx, param); err != nil {
+				logx.Errorf("invitePromotion validateUserInviteCondition error! err(%+v)", err)
+				hasError = true
+				continue
+			}
+			if err = t.applyPromotionRewards(ctx, param); err != nil {
+				hasError = true
 			}
 		}
 		// 任意一条reward失败，都不更新invitee的disbursed状态以便之后重试
-		if err != nil {
+		if hasError {
 			continue
 		}
 		toSave := &model.UserInvitationStat{
@@ -157,7 +161,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		logx.Errorf("invitePromotion executeInviterPromotion CountGroupByInviter error! err(%+v)", err)
 		return
 	}
-	logx.Infof("invitePromotion executePromotion %d inviters with %d inviters received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
+	logx.Infof("invitePromotion executePromotion %d inviters with %d invitees received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
 
 	for inviter, invites := range invitesByInviter {
 		disbursedCount := disbursedCounts[inviter]
@@ -170,32 +174,59 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			conditionCurrencyMap[info.Currency] = info
 		}
 		for _, invite := range invites {
+			fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
 			for _, currency := range prom.Promotion.CurrencyCode {
-				param := &inviteConditionParam{
-					InviterId:              invite.InviterId,
-					InviteeId:              invite.InviteeId,
-					RecipientId:            invite.InviterId,
-					TimeStart:              prom.Promotion.EventStart,
-					TimeEnd:                prom.Promotion.EventEnd,
-					DepositAmountThreshold: conditionCurrencyMap[currency].DepositAmountThreshold,
-					RewardAmount:           conditionCurrencyMap[currency].RewardAmountPerInvitee,
-					BetAmountThreshold:     conditionCurrencyMap[currency].BetAmountThreshold,
-					CurrencyCode:           currency,
-					PromotionId:            prom.PromotionId,
-					ConditionId:            condition.Id,
-					ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
-					InvitePromotion:        prom,
+				target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String())
+				// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
+				// 如果目标没有完成， FulfillTime 为 0
+				if err != nil {
+					logx.Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
+					return
 				}
-				if rewardErr := t.applyPromotionRewards(ctx, param); rewardErr != nil {
-					err = rewardErr
+				logx.Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
+				if target.FulfilledTime == 0 {
+					continue
 				}
+
+				fulfilledTargets = append(fulfilledTargets, *target)
 			}
-			if err != nil {
+
+			// 按照目标完成时间排序
+			sort.Slice(fulfilledTargets, func(i, j int) bool {
+				return fulfilledTargets[i].FulfilledTime < fulfilledTargets[j].FulfilledTime
+			})
+
+			logx.Infof("invitePromotion executeInviterPromotion invitee(%d) fulfilledTargets(%+v)", inviter, fulfilledTargets)
+
+			// 如果没有完成目标则跳过
+			if len(fulfilledTargets) == 0 {
 				continue
 			}
+
+			// 给最先完成的目标发放奖励
+			param := &inviteConditionParam{
+				InviterId:              invite.InviterId,
+				InviteeId:              invite.InviteeId,
+				RecipientId:            invite.InviterId,
+				TimeStart:              prom.Promotion.EventStart,
+				TimeEnd:                prom.Promotion.EventEnd,
+				DepositAmountThreshold: conditionCurrencyMap[fulfilledTargets[0].Currency].DepositAmountThreshold,
+				RewardAmount:           conditionCurrencyMap[fulfilledTargets[0].Currency].RewardAmountPerInvitee,
+				BetAmountThreshold:     conditionCurrencyMap[fulfilledTargets[0].Currency].BetAmountThreshold,
+				CurrencyCode:           fulfilledTargets[0].Currency,
+				PromotionId:            prom.PromotionId,
+				ConditionId:            condition.Id,
+				ConditionCurrencyId:    conditionCurrencyMap[fulfilledTargets[0].Currency].Id,
+				InvitePromotion:        prom,
+			}
+
 			toSave := &model.UserInvitationStat{
 				Id:        invite.Id,
 				Disbursed: true,
+			}
+			err = t.applyPromotionRewards(ctx, param)
+			if err != nil {
+				return
 			}
 			err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 			if err != nil {
@@ -222,32 +253,28 @@ type inviteConditionParam struct {
 	InvitePromotion        *model.InvitePromotion
 }
 
-func (t *invitePromotion) validateUserInvite(ctx context.Context, param *inviteConditionParam) bool {
+func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param *inviteConditionParam) error {
+	// 被邀请人只需要关注是否在活动期间满足条件，不需要知道上面时候满足条件
 	if param.TimeEnd > time.Now().UnixMilli() {
 		param.TimeEnd = time.Now().UnixMilli()
 	}
 	totalDeposit, totalBet, err := t.getTotalDepositAndTotalBet(ctx, param.InviteeId, param.TimeStart, param.TimeEnd, param.CurrencyCode)
 	if err != nil {
-		logx.Errorf("invitePromotion validateUserInvite getTotalDepositAndTotalBet error! err(%+v)", err)
-		return false
+		return fmt.Errorf("invitePromotion validateUserInvite getTotalDepositAndTotalBet error! err(%+v)", err)
 	}
-	logx.Debugf("invitePromotion validateUserInvite param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
+	logx.Infof("invitePromotion validateUserInvite param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
 
 	deposit, _ := decimal.NewFromString(totalDeposit)
 	bet, _ := decimal.NewFromString(totalBet)
 
-	if deposit.GreaterThanOrEqual(param.DepositAmountThreshold) && bet.GreaterThanOrEqual(param.BetAmountThreshold) {
-		return true
+	if deposit.LessThan(param.DepositAmountThreshold) || bet.LessThan(param.BetAmountThreshold) {
+		return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
 	}
 
-	return false
+	return nil
 }
 
 func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *inviteConditionParam) error {
-	if ok := t.validateUserInvite(ctx, param); !ok {
-		logx.Errorf("invitePromotion applyPromotionRewards validateUserInvite failed param(%+v)", param)
-		return errors.New("invitePromotion applyPromotionRewards validateUserInvite failed")
-	}
 
 	snapshot := model.PromotionTransactionExtra{InvitePromotionSnapshot: param.InvitePromotion}
 	txn := &model.PromotionTransaction{
@@ -279,6 +306,72 @@ func (t *invitePromotion) sendReward(transactionId string, inviterId int64) erro
 		return err
 	}
 	return nil
+}
+
+type FulfilledTarget struct {
+	DepositAmount string // 完成的累积充值金额
+	BetAmount     string // 完成的累积下注金额
+	FulfilledTime int64  // 实际完成目标的时间
+	Currency      string
+}
+
+func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, userId, start, end int64, currencyCode, targetAmount string) (*FulfilledTarget, error) {
+	cashFlowClient := cashFlow.NewCashFlowClient(t.svcCtx.CashFlowCli.Conn())
+	financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
+
+	var (
+		fulfilledTarget FulfilledTarget
+		depositTime     int64
+		betTime         int64
+	)
+	err := mr.Finish(
+		func() error {
+			req := &cashFlow.GetFirstFulfilledDepositTimeRequest{
+				UserId:          userId,
+				CurrencyCode:    currencyCode,
+				TargetAmount:    targetAmount,
+				CreateTimeStart: start,
+				CreateTimeEnd:   end,
+			}
+			if start > 0 {
+				req.CreateTimeStart = start
+				req.CreateTimeEnd = end
+			}
+			depositResp, err := cashFlowClient.GetFirstFulfilledDepositTime(ctx, req)
+			if err != nil || depositResp.BaseResp.Code != svcErr.Success {
+				return fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, depositResp)
+			}
+			fulfilledTarget.DepositAmount = depositResp.AccumulatedAmount
+			depositTime = depositResp.FirstFulfilledDepositTime
+			return nil
+		}, func() error {
+			req := &finance.GetFirstFulfilledBetTimeRequest{
+				UserId:          userId,
+				CurrencyCode:    currencyCode,
+				TargetAmount:    targetAmount,
+				CreateTimeStart: start,
+				CreateTimeEnd:   end,
+			}
+
+			betResp, err := financeClient.GetFirstFulfilledBetTime(ctx, req)
+			if err != nil || betResp.BaseResp.Code != svcErr.Success {
+				return fmt.Errorf("financeClient.SumGameBetForUser error! err(%+v) resp(%+v)", err, betResp)
+			}
+			fulfilledTarget.BetAmount = betResp.AccumulatedBet
+			betTime = betResp.FirstFulfilledBetTime
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if depositTime < betTime {
+		fulfilledTarget.FulfilledTime = depositTime
+	} else {
+		fulfilledTarget.FulfilledTime = betTime
+	}
+	fulfilledTarget.Currency = currencyCode
+	return &fulfilledTarget, err
 }
 
 func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId, start, end int64, currencyCode string) (deposit, bet string, err error) {

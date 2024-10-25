@@ -83,9 +83,7 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 }
 
 func (p *MQSubHandler) checkDepositOrderSucceed(order *mqMsg.DepositOrder) bool {
-	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed) &&
-		order.TransactionStatus == int32(cashFlow.OrderTransactionStatus_OrderTransactionStatusApproved) &&
-		order.ThirdPartyStatus == int32(cashFlow.OrderThirdPartyStatus_OrderThirdPartyStatusPaid)
+	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed)
 }
 
 type depositPromCondSorter []model.DepositPromotionCondition
@@ -147,22 +145,29 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
 	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+	orderCreateNextMidnight := orderCreateTime.Truncate(24 * time.Hour).Add(time.Hour * 24)
 
-	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
+	daysGap := int32(orderCreateNextMidnight.Sub(eventStartMidnight).Hours() / 24)
 
 	// 订单创建时间与活动开始时间的 天数 差值
 	//daysGap := int32(math.Floor(time.UnixMilli(order.CreateTime).Sub(time.UnixMilli(depositProm.Promotion.EventStart)).Hours())) / 24
 	// 对优惠周期进行地板除，计算出当前时间，处于第N个优惠周期内
 	n := daysGap / condition.PromotionDateRangeLimit // 4
 	// 查出该优惠周期内，该用户触发了该优惠条件的所有交易
-	start := depositProm.Promotion.EventStart + int64(n*condition.PromotionDateRangeLimit*milliSecondsOfOneDay)
-	end := depositProm.Promotion.EventStart + int64((n+1)*condition.PromotionDateRangeLimit*milliSecondsOfOneDay)
+
+	// 第一个周期开始的时间为活动开始时间，之后的周期开始的时间为活动开始自然日00：00+周期限制
+	// 周期的截止时间为自然日的24：00+周期限制
+	start := eventStartTime
+	end := eventStartMidnight.Add(time.Hour * 24 * time.Duration(condition.PromotionDateRangeLimit))
+	if n > 0 {
+		start = eventStartMidnight.Add(time.Hour * 24 * time.Duration(n*condition.PromotionDateRangeLimit))
+		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*condition.PromotionDateRangeLimit))
+	}
 	transactionList, err := p.svcCtx.Dao.PromotionTransactionDao().List(ctx, model.PromotionTransaction{
 		PromotionId: depositProm.PromotionId,
 		ConditionId: condition.Id,
 		UserId:      order.UserId,
-	}, start, end)
+	}, start.UnixMilli(), end.UnixMilli())
 	if err != nil {
 		return false, errors.Wrapf(err, "list promotion transaction err")
 	}
@@ -188,16 +193,24 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
 	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+	orderCreateNextMidnight := orderCreateTime.Truncate(24 * time.Hour).Add(time.Hour * 24)
 
 	// 判断是否满足充值满的条件
 	// 订单创建时间与活动开始时间的 天数 差值
-	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
+	daysGap := int32(orderCreateNextMidnight.Sub(eventStartMidnight).Hours() / 24)
 	// 对充值满周期进行地板除，计算出当前时间，处于第N个充值满周期内
 	n := daysGap / condition.TotalAmountRequireDateRangeLimit
 	// 查找用户在 1.订单所在的充值满周期内，2.充值配置符合要求，3.订单状态全部完成，4.会员订单类型 的所有订单金额总和
-	start := eventStartMidnight.AddDate(0, 0, int(n*condition.TotalAmountRequireDateRangeLimit))
-	end := eventStartMidnight.AddDate(0, 0, int((n+1)*condition.TotalAmountRequireDateRangeLimit))
+
+	// 第一个周期开始的时间为活动开始时间，之后的周期开始的时间为活动开始自然日00：00+周期限制
+	// 周期的截止时间为自然日的24：00+周期限制
+	start := eventStartTime
+	end := eventStartMidnight.Add(time.Hour * 24 * time.Duration(condition.PromotionDateRangeLimit))
+	if n > 0 {
+		start = eventStartMidnight.Add(time.Hour * 24 * time.Duration(n*condition.TotalAmountRequireDateRangeLimit))
+		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*condition.TotalAmountRequireDateRangeLimit))
+	}
+
 	sumResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:              order.UserId,
 		DepositConfigIdList: depositProm.DepositConfigIdList,

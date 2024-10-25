@@ -18,7 +18,7 @@ func (d *PromotionTransactionOperator) Get(ctx context.Context, transactionId st
 }
 
 func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction *model.PromotionTransaction) error {
-	return d.GetSessionContext(ctx).Save(transaction).Error
+	return d.GetSessionContext(ctx).Create(transaction).Error
 }
 
 func (d *PromotionTransactionOperator) CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error {
@@ -29,6 +29,23 @@ func (d *PromotionTransactionOperator) List(ctx context.Context, where model.Pro
 	var promotionTransactions []model.PromotionTransaction
 	return promotionTransactions, d.GetSessionContext(ctx).
 		Where(&where).Where("create_time between ? and ?", createStart, createEnd).
+		Find(&promotionTransactions).Error
+}
+
+func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error) {
+	var promotionTransactions []model.PromotionTransaction
+	return promotionTransactions, d.GetSessionContext(ctx).Scopes(scopes...).
+		Find(&promotionTransactions).Error
+}
+
+func (o *PromotionTransactionOperator) DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error) {
+	var distinct []int64
+	return distinct, o.GetSessionContext(ctx).Model(model.UserInvitationStatExt{}).Distinct(name).Scopes(scope...).Find(&distinct).Error
+}
+
+func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
+	var promotionTransactions []model.PromotionTransactionExt
+	return promotionTransactions, d.GetSessionContext(ctx).Model(model.PromotionTransaction{}).Select("user_id, currency, SUM(amount) as total_amount").Scopes(scopes...).Group("user_id, currency").
 		Find(&promotionTransactions).Error
 }
 

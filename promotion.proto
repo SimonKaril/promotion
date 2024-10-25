@@ -177,6 +177,7 @@ message CreateDepositPromotionResponse {
 message ListPromotionRequest {
   int32 type = 2;
   Pagination pagination = 1;
+  int64 companyId = 3;
 }
 
 message ListPromotionResponse {
@@ -679,6 +680,95 @@ message UpdateLuckyWheelPromotionResponse {
   LuckyWheelPromotion luckyWheelPromotion = 2;
 }
 
+message GetPromotionByTransactionUniqueKeyRequest{
+  string transactionUniqueKey = 1;
+}
+
+message GetPromotionByTransactionUniqueKeyResponse{
+  BaseResponse baseResp = 1;
+  Promotion promotion = 2;
+}
+
+message GetInvitePromotionUserInfoRequest {
+  int64 id = 1;
+  int64 userId = 2;
+}
+
+message GetInvitePromotionUserInfoResponse {
+  BaseResponse baseResp = 1;
+  InvitePromotionUserInfo inviteUserInfo = 2;
+}
+
+message InvitePromotionUserInfo {
+  int64 registerUsers = 1;
+  int64 achieveUsers = 2;
+  repeated CashItem items = 3;
+}
+
+message CashItem {
+  string currency = 1;
+  int64 amount = 2;
+}
+
+message GetInvitePromotionReportListRequest {
+  int64 companyId = 1;
+  repeated int64 inviterIds = 2;
+  repeated int64 inviteeIds = 3;
+  int64 startTimeStamp = 4;
+  int64 endTimeStamp = 5;
+  int64 agentId = 6;
+  Pagination pagination = 7;
+}
+
+message InvitePromotionReportListResponse {
+  BaseResponse baseResp = 1;
+  Pagination pagination = 2;
+  repeated InvitePromotionReportItem items = 3;
+}
+
+message InvitePromotionReportItem {
+  UserInfo agentUser = 1;
+  UserInfo inviterUser = 3;
+  int64 registerUsers = 4;
+  int64 achieveUsers = 5;
+  repeated CashItem items = 6;
+}
+
+message UserInfo {
+  string name = 2;
+  string account = 3;
+  int64 id = 4;
+}
+
+message UserInfoFull {
+  UserInfo user = 1;
+  repeated string currencies = 2;
+}
+
+message GetInvitePromotionReportDetailListRequest {
+  int64 inviterId = 1;
+  repeated int64 inviteeIds = 2;
+  int64 startTimeStamp = 3;
+  int64 endTimeStamp = 4;
+  Pagination pagination = 5;
+  int64 type = 6;
+}
+
+message InvitePromotionReportDetailResponse {
+  BaseResponse baseResp = 1;
+  Pagination pagination = 2;
+  repeated InvitePromotionReportDetail items = 3;
+}
+
+message InvitePromotionReportDetail {
+  UserInfo agentUser = 1;
+  UserInfo inviteeUser = 2;
+  UserInfo inviterUser = 3;
+  repeated CashItem betList = 4;
+  repeated CashItem topUpList = 5;
+  int64 registerTime = 6;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -697,4 +787,8 @@ service promotion {
   rpc UpdateRegisterPromotion(UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
   rpc UpdateInvitationPromotion(UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
   rpc UpdateLuckyWheelPromotion(UpdateLuckyWheelPromotionRequest) returns (UpdateLuckyWheelPromotionResponse);
+  rpc GetPromotionByTransactionUniqueKey(GetPromotionByTransactionUniqueKeyRequest) returns (GetPromotionByTransactionUniqueKeyResponse);
+  rpc GetUserInvitePromotionInfo(GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
+  rpc GetInvitePromotionReportList(GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
+  rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
 }

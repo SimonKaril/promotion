@@ -28,7 +28,12 @@ func NewListPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Lis
 
 func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (*promotion.ListPromotionResponse, error) {
 	in.Pagination = paginationCheck(in.Pagination)
-	list, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.PaginationScope(pageTo(in.Pagination)), db.PromotionTypeScope(in.Type))
+
+	scopes := []db.Scopef{db.PaginationScope(pageTo(in.Pagination)), db.PromotionTypeScope(in.Type)}
+	if in.CompanyId > 0 {
+		scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
+	}
+	list, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
 	if err != nil {
 		logx.Errorf("list promotion failed, err:%v.", err)
 		return &promotion.ListPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil

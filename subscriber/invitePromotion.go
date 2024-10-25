@@ -222,6 +222,7 @@ func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker
 		InviteeRegisterTime: inviteResp.UserInfo.CreateTime,
 		InviterUserType:     inviterUserType,
 		Disbursed:           false,
+		AgentId:             inviteResp.UserInfo.AgentId,
 	}
 	_, err = p.svcCtx.Dao.UserInvitationStatsDao().Create(ctx, stats)
 	if err != nil {

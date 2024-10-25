@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"sort"
 	"time"
 
@@ -118,9 +119,9 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       "运营管理",
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
 		SecondModule:      "活动设置",
-		ActionType:        "新增",
+		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "新增活动/推荐好友",
 		OriginJson:        nil,
 		UpdatedJson:       updatedJson,
@@ -128,7 +129,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		DownStreamRpcApis: nil,
 	}
 
-	mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
+	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
 
 	return &promotion.CreateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(created)}, nil
 }

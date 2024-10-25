@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -33,24 +34,23 @@ func NewUpdateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
 	// 未提供promotionReferId，无法更新
 	if in.Id <= 0 {
+		l.Logger.Infof("promotion id empty. update(%+v)", in)
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
-	promo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
+	invitePromo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	if resp := l.validatePromotionRequest(in, promo); resp != nil {
+	if resp := l.validatePromotionRequest(in, invitePromo); resp != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: resp}, nil
 	}
-	update := *promo
-	update.UpdaterId = in.UpdaterId
 
 	// 增改的InvitePromotionCustomCurrency， 要删除的InvitePromotionCustomCurrency
-	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, promo)
+	upsertCustomCurrencies, deleteCustomCurrencies := l.getCustomCurrencyAmountUpdateDetails(in, invitePromo)
 
 	promoCustom := model.InvitePromotionCustom{
-		Id:                   promo.InvitePromotionCustom.Id,
+		Id:                   invitePromo.InvitePromotionCustom.Id,
 		ApplicableUserTypes:  in.InvitePromotionCustom.ApplicableUserTypes,
 		IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
 		InviteePromotionCondition: model.InviteePromotionCondition{
@@ -60,17 +60,38 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		},
 	}
 
-	update.InvitePromotionCustom = promoCustom
-
 	// 更新InvitePromotionCondition
-	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, promo)
-	update.InvitationPromotionConditionList = upsertConditions
+	upsertConditions, deleteConditions, deleteCondCurrencies := l.getConditionUpdateDetails(in, invitePromo)
 
-	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, promo)
-	update.Promotion.GameTypeList = upsertGameTypes
+	upsertGameTypes, deleteGameTypes := l.getGameTypeUpdateDetails(in, invitePromo)
+
+	prom := model.Promotion{
+		Id:                invitePromo.PromotionId,
+		Key:               int32(promotion.PromotionType_PromotionTypeInvite),
+		CompanyId:         in.Promotion.CompanyId,
+		EventStart:        in.Promotion.EventStart,
+		EventEnd:          in.Promotion.EventEnd,
+		MemberCreateStart: in.Promotion.MemberCreateStart,
+		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
+		CurrencyCode:      in.Promotion.CurrencyCode,
+		TypeList:          in.Promotion.TypeList,
+		Sort:              in.Promotion.Sort,
+		ImageLink:         in.Promotion.ImageLink,
+		Description:       in.Promotion.Description,
+		Title:             in.Promotion.Title,
+		GameTypeList:      upsertGameTypes,
+	}
+	update := &model.InvitePromotion{
+		Id:                               invitePromo.Id,
+		PromotionId:                      invitePromo.PromotionId,
+		UpdaterId:                        in.UpdaterId,
+		Promotion:                        prom,
+		InvitePromotionCustom:            promoCustom,
+		InvitationPromotionConditionList: upsertConditions,
+	}
 
 	updateArgs := &db.BulkUpdateInviteArgs{
-		Promotion:                 &update,
+		Promotion:                 update,
 		DeleteCustomCurrencies:    deleteCustomCurrencies,
 		DeleteConditions:          deleteConditions,
 		DeleteConditionCurrencies: deleteCondCurrencies,
@@ -81,22 +102,22 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	originJson, _ := json.Marshal(promo)
+	originJson, _ := json.Marshal(invitePromo)
 	updatedJson, _ := json.Marshal(update)
 
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       "运营管理",
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
 		SecondModule:      "活动设置",
-		ActionType:        "更新",
+		ActionType:        int32(opsLog.ActionType_UPDATE),
 		ActionContent:     "更新活动/邀请送",
 		OriginJson:        originJson,
 		UpdatedJson:       updatedJson,
 		CrrRpcApi:         "promotion.UpdateInvitationPromotion",
 		DownStreamRpcApis: nil,
 	}
-	mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
+	go mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
 
 	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil
 }
