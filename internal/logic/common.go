@@ -2,8 +2,13 @@ package logic
 
 import (
 	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/zeromicro/go-zero/core/logx"
+	"math/rand"
 	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -111,4 +116,153 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	}
 
 	return start, nil
+}
+
+func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
+	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
+	if err != nil {
+		logx.Errorf("getUserInfoFromUserId redis.GetUser err(%+v)", err)
+	}
+	if tempUser != nil {
+		return tempUser, nil
+	}
+
+	userInfo := &promotion.UserInfoFull{}
+	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
+		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
+	}
+	userInfo.User.Id = rpcUser.User.Id
+	userInfo.User.Name = rpcUser.User.NickName
+	userInfo.User.Account = rpcUser.User.Account
+	userInfo.Currencies = rpcUser.User.OpenCurrency
+
+	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	return userInfo, err
+}
+
+func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.UserInfoFull, error) {
+	userInfoFulls := make([]*promotion.UserInfoFull, 0, len(userIds))
+	needRequestUserIds := make([]int64, 0)
+	for id := range userIds {
+		tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), id)
+		if err != nil {
+			logx.Errorf("getUserInfoFromUserIds redis.GetUser err(%+v)", err)
+		}
+		if tempUser != nil {
+			userInfoFulls = append(userInfoFulls, tempUser)
+		} else {
+			needRequestUserIds = append(needRequestUserIds, id)
+		}
+	}
+
+	if len(needRequestUserIds) == 0 {
+		return userInfoFulls, nil
+	}
+
+	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListUser(l.GetCtx(), &users.ListUserRequest{UserId: needRequestUserIds})
+	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
+		return userInfoFulls, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUsers)
+	}
+
+	for _, u := range rpcUsers.UserList {
+		userInfo := promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    u.NickName,
+				Account: u.Account,
+				Id:      u.Id,
+			},
+			Currencies: u.OpenCurrency,
+		}
+		userInfoFulls = append(userInfoFulls, &userInfo)
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), &userInfo)
+		if err != nil {
+			logx.Errorf("getUserInfoFromUserIds redis.SetUser err(%+v)", err)
+		}
+	}
+
+	return userInfoFulls, err
+}
+
+func makeUsersInfo(l Logic, userIds []int64) ([]*promotion.UserInfoFull, error) {
+	userInfos := make([]*promotion.UserInfoFull, 0, len(userIds))
+	for _, userId := range userIds {
+		u := &promotion.UserInfoFull{
+			User: &promotion.UserInfo{
+				Name:    getRandomValue(userId, "name"),
+				Account: getRandomValue(userId, "account"),
+				Id:      userId,
+			},
+			Currencies: []string{"USD", "RMY"},
+		}
+		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
+		if err != nil {
+			return userInfos, err
+		}
+		userInfos = append(userInfos, u)
+	}
+
+	return userInfos, nil
+}
+
+func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
+	amount, err := l.GetSvcCtx().Cache.ReportCache().GetUserBetTopUpAmount(l.GetCtx(), userId, currency, CashTypeBet)
+	if err == nil && amount != "" {
+		return amount, nil
+	}
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+	}
+
+	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
+	req := &finance.SumGameBetForUserRequest{
+		UserId:       userId,
+		CurrencyCode: currency,
+	}
+
+	depositResp, err := financeClient.SumGameBetForUser(l.GetCtx(), req)
+	if err != nil || depositResp.BaseResp.Code != svcErr.Success {
+		return "", fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, depositResp)
+	}
+
+	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeBet)
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+	}
+
+	return depositResp.Sum, nil
+}
+
+func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
+	amount, err := l.GetSvcCtx().Cache.ReportCache().GetUserBetTopUpAmount(l.GetCtx(), userId, currency, CashTypeTopUp)
+	if err == nil && amount != "" {
+		return amount, nil
+	}
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+	}
+	cashFlowClient := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn())
+	req := &cashFlow.SumAmountForUserDepositRequest{
+		UserId:   userId,
+		Currency: currency,
+	}
+	depositResp, err := cashFlowClient.SumAmountForUserDeposit(l.GetCtx(), req)
+	if err != nil || depositResp.BaseResp.Code != svcErr.Success {
+		return "", fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, depositResp)
+	}
+
+	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, amount, currency, CashTypeTopUp)
+	if err != nil {
+		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+	}
+
+	return depositResp.Sum, nil
+}
+
+func getRandomValue(uid int64, typ string) string {
+	return fmt.Sprintf("%d-%d-%s", uid, rand.Int()%100, typ)
 }

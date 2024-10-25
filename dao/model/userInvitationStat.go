@@ -17,9 +17,15 @@ type UserInvitationStat struct {
 	Disbursed           bool
 	InviteeDisbursed    bool
 	Extra               datatypes.JSONType[UserInvitationStatExtra]
+	AgentId             int64
 	AutoTimeStamp
 }
 
 func (UserInvitationStat) TableName() string {
 	return TableNameUserInvitationStat
+}
+
+type UserInvitationStatExt struct {
+	InviterId               int64 `json:"inviterId"`
+	LastInviteeRegisterTime int64 `json:"last_register_time"`
 }
