@@ -40,7 +40,7 @@ func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes
 
 func (o *PromotionTransactionOperator) DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error) {
 	var distinct []int64
-	return distinct, o.GetSessionContext(ctx).Model(model.UserInvitationStatExt{}).Distinct(name).Scopes(scope...).Find(&distinct).Error
+	return distinct, o.GetSessionContext(ctx).Distinct(name).Scopes(scope...).Find(&distinct).Error
 }
 
 func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
