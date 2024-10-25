@@ -67,9 +67,8 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if in.EndTimeStamp > 0 {
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
-	if in.Type == Achieve {
-		scopes = append(scopes, db.InviteStatDisbursedScope(true))
-	}
+	scopes = append(scopes, db.InviteStatDisbursedScope(in.Type == Achieve))
+
 	scopes = append(scopes, db.DescOrder("invitee_register_time"))
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
 
@@ -212,7 +211,6 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		if v, ok := uidToDetail[stat.InviteeId]; ok {
 			detail = v
 		}
-
 		if v, ok := uidToUInfo[stat.InviterId]; ok {
 			detail.InviterUser = v.User
 		}

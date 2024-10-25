@@ -138,13 +138,13 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 					item.AgentUser = v.User
 				}
 			}
-		}
 
-		for _, stat := range stats {
-			if stat.Disbursed {
-				item.AchieveUsers++
+			for _, stat := range stats {
+				if stat.Disbursed {
+					item.AchieveUsers++
+				}
+				item.RegisterUsers++
 			}
-			item.RegisterUsers++
 		}
 
 		if transactions, ok := inviterIdToTransactionMap[inviterId]; ok {
