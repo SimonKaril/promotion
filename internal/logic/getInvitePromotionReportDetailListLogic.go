@@ -67,7 +67,9 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if in.EndTimeStamp > 0 {
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
-	scopes = append(scopes, db.InviteStatDisbursedScope(in.Type == Achieve))
+	if in.Type == Achieve { //达标人数，其他是注册人数不进行任何过滤
+		scopes = append(scopes, db.InviteStatDisbursedScope(true))
+	}
 
 	scopes = append(scopes, db.DescOrder("invitee_register_time"))
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
@@ -78,6 +80,15 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		logx.Errorf("GetUserInvitationStats PageList err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, err
+	}
+
+	if len(stats) == 0 {
+		in.Pagination.Total = total
+		res.Items = make([]*promotion.InvitePromotionReportDetail, 0)
+		res.Pagination = in.Pagination
+		res.BaseResp = successResp()
+
+		return res, nil
 	}
 
 	//先找到所有的用户信息，找到所有不重复的uid
