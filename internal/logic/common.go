@@ -127,15 +127,18 @@ func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, erro
 		return tempUser, nil
 	}
 
-	userInfo := &promotion.UserInfoFull{}
 	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
 		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
 	}
-	userInfo.User.Id = rpcUser.User.Id
-	userInfo.User.Name = rpcUser.User.NickName
-	userInfo.User.Account = rpcUser.User.Account
-	userInfo.Currencies = rpcUser.User.OpenCurrency
+	userInfo := &promotion.UserInfoFull{
+		User: &promotion.UserInfo{
+			Name:    rpcUser.User.NickName,
+			Account: rpcUser.User.Account,
+			Id:      rpcUser.User.Id,
+		},
+		Currencies: rpcUser.User.OpenCurrency,
+	}
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
 	if err != nil {
