@@ -41,11 +41,6 @@ func (o *UserInvitationStatsOperator) InviterIdListGroupInviterOrderTime(ctx con
 	return inviterIds, o.GetSessionContext(ctx).Model(model.UserInvitationStat{}).Select("inviter_id").Scopes(scope...).Group("inviter_id").Order("MAX(invitee_register_time) DESC").Find(&inviterIds).Error
 }
 
-func (o *UserInvitationStatsOperator) CountInviterIdListGroupInviter(ctx context.Context, scope ...Scopef) (int64, error) {
-	var total int64
-	return total, o.GetSessionContext(ctx).Model(model.UserInvitationStat{}).Select("inviter_id").Scopes(scope...).Group("inviter_id").Count(&total).Error
-}
-
 type InviterInviteCounts map[int64]int64
 
 func (o *UserInvitationStatsOperator) CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error) {

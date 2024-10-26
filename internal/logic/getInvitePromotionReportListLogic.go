@@ -181,11 +181,30 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	}
 	//统计 总数据条数
 	scopes = scopes[:len(scopes)-1] //去掉上面的scope
-	total, err := l.svcCtx.Dao.UserInvitationStatsDao().CountInviterIdListGroupInviter(l.ctx, scopes...)
+	distinctRows, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao CountInviterIdListGroupInviterOrderTime err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, err
+	}
+	//统计 总的获取奖金
+	scopes = append(scopes)
+	transactionExts, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx,
+		db.UserIdsInScope(inviterIds),
+		db.Selects("currency", "SUM(amount) as total_amount"),
+		db.Groups("currency"))
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return nil, err
+	}
+
+	res.Bonus = make([]*promotion.CashItem, 0)
+	for _, t := range transactionExts {
+		res.Bonus = append(res.Bonus, &promotion.CashItem{
+			Currency: t.Currency,
+			Amount:   t.TotalAmount.IntPart(),
+		})
 	}
 
 	res.TotalRegisterUsers = registerCount
@@ -194,7 +213,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	res.BaseResp = successResp()
 	res.Items = result
 
-	in.Pagination.Total = total
+	in.Pagination.Total = int64(len(distinctRows))
 	res.Pagination = in.Pagination
 
 	return res, nil
