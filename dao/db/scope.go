@@ -52,9 +52,6 @@ func UserIdScope(userId int64) Scopef {
 
 func UserIdsInScope(userIds []int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		if len(userIds) <= 0 {
-			return db
-		}
 		return db.Where("user_id IN ?", userIds)
 	}
 }
@@ -222,5 +219,17 @@ func DescOrder(order string) Scopef {
 func AscOrder(order string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Order(order + " ASC")
+	}
+}
+
+func Selects(names ...string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Select(names)
+	}
+}
+
+func Groups(name string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Group(name)
 	}
 }

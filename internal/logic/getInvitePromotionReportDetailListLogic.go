@@ -84,7 +84,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 
 	finalResult := make([]*promotion.InvitePromotionReportDetail, 0)
 	//统计所有符合条件的被邀请人的累计充值金额和累计下注金额
-	scopes = scopes[:len(scopes)-2] //去掉分页的scope
+	scopes = scopes[:len(scopes)-2] //去掉分页的scope和时间倒排的scope
 	//找到所有符合条件的被邀请人的用户Id
 	allInviteeIds, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "invitee_id", scopes...)
 	if err != nil {

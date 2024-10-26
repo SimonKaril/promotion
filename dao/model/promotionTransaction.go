@@ -79,7 +79,7 @@ func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, condit
 }
 
 type PromotionTransactionExt struct {
-	UserId      int64           `json:"user_id"`
+	UserId      int64           `json:"user_id,omitempty"`
 	Currency    string          `json:"currency"`
 	TotalAmount decimal.Decimal `json:"total_amount"`
 }

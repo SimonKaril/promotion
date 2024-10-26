@@ -726,6 +726,7 @@ message InvitePromotionReportListResponse {
   repeated InvitePromotionReportItem items = 3;
   int64 totalRegisterUsers = 4;
   int64 totalAchieveUsers = 5;
+  repeated CashItem bonus = 6;
 }
 
 message InvitePromotionReportItem {
