@@ -126,8 +126,8 @@ func (l *UpdateRegisterPromotionLogic) getConditionUpdateDetails(in []*promotion
 				Currency:        currencyInfo.Currency,
 				PromotionStable: decimal.NewFromInt(currencyInfo.PromotionStable),
 			})
-			if _, ok := prevCondCurrencyMap[c.Id]; ok {
-				delete(prevCondCurrencyMap, c.Id)
+			if _, ok := prevCondCurrencyMap[currencyInfo.Id]; ok {
+				delete(prevCondCurrencyMap, currencyInfo.Id)
 			}
 		}
 
