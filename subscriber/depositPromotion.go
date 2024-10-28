@@ -193,11 +193,12 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
 	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateNextMidnight := orderCreateTime.Truncate(24 * time.Hour).Add(time.Hour * 24)
+	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+	//PS: 因为找活动的条件就是订单时间在活动时间范围内，所以不需要判断订单时间
 
 	// 判断是否满足充值满的条件
 	// 订单创建时间与活动开始时间的 天数 差值
-	daysGap := int32(orderCreateNextMidnight.Sub(eventStartMidnight).Hours() / 24)
+	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
 	// 对充值满周期进行地板除，计算出当前时间，处于第N个充值满周期内
 	n := daysGap / condition.TotalAmountRequireDateRangeLimit
 	// 查找用户在 1.订单所在的充值满周期内，2.充值配置符合要求，3.订单状态全部完成，4.会员订单类型 的所有订单金额总和
