@@ -52,9 +52,6 @@ func UserIdScope(userId int64) Scopef {
 
 func UserIdsInScope(userIds []int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		if len(userIds) <= 0 {
-			return db
-		}
 		return db.Where("user_id IN ?", userIds)
 	}
 }
@@ -176,13 +173,13 @@ func InviteStatAgentIdScope(agentId int64) Scopef {
 
 func InviteStatRegisterTimeAboveScope(start int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("invitee_register_time > ?", start)
+		return db.Where("invitee_register_time >= ?", start)
 	}
 }
 
 func InviteStatRegisterTimeBelowScope(end int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("invitee_register_time < ?", end)
+		return db.Where("invitee_register_time <= ?", end)
 	}
 }
 
@@ -195,6 +192,12 @@ func InviteStatInInviterIds(inviteeIds []int64) Scopef {
 func InviteStatInInviteeIds(inviteeIds []int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("invitee_id IN ?", inviteeIds)
+	}
+}
+
+func DistinctRow(name string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Distinct(name)
 	}
 }
 
@@ -216,5 +219,17 @@ func DescOrder(order string) Scopef {
 func AscOrder(order string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Order(order + " ASC")
+	}
+}
+
+func Selects(names ...string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Select(names)
+	}
+}
+
+func Groups(name string) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Group(name)
 	}
 }

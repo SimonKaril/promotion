@@ -52,7 +52,7 @@ type CashItem struct {
 
 func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetailList(in *promotion.GetInvitePromotionReportDetailListRequest) (*promotion.InvitePromotionReportDetailResponse, error) {
 	res := &promotion.InvitePromotionReportDetailResponse{}
-	if in.InviterId < 0 || in.StartTimeStamp < in.EndTimeStamp {
+	if in.InviterId < 0 || in.StartTimeStamp > in.EndTimeStamp {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return res, nil
 	}
@@ -67,17 +67,41 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if in.EndTimeStamp > 0 {
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
-	scopes = append(scopes, db.InviteStatDisbursedScope(in.Type == Achieve))
+	if in.Type == Achieve { //达标人数，其他是注册人数不进行任何过滤
+		scopes = append(scopes, db.InviteStatDisbursedScope(true))
+	}
 
 	scopes = append(scopes, db.DescOrder("invitee_register_time"))
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
 
 	//找到这个邀请人的所有记录
-	stats, total, err := l.svcCtx.Dao.UserInvitationStatsDao().PageList(l.ctx, scopes...)
+	stats, err := l.svcCtx.Dao.UserInvitationStatsDao().PageList(l.ctx, scopes...)
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats PageList err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, err
+	}
+
+	finalResult := make([]*promotion.InvitePromotionReportDetail, 0)
+	//统计所有符合条件的被邀请人的累计充值金额和累计下注金额
+	scopes = scopes[:len(scopes)-2] //去掉分页的scope和时间倒排的scope
+	//找到所有符合条件的被邀请人的用户Id
+	allInviteeIds, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "invitee_id", scopes...)
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, err
+	}
+
+	if len(stats) == 0 {
+		in.Pagination.Total = int64(len(allInviteeIds))
+		res.Items = make([]*promotion.InvitePromotionReportDetail, 0)
+		res.TotalBetItems = make([]*promotion.CashItem, 0)
+		res.TotalTopUpItems = make([]*promotion.CashItem, 0)
+		res.Pagination = in.Pagination
+		res.BaseResp = successResp()
+
+		return res, nil
 	}
 
 	//先找到所有的用户信息，找到所有不重复的uid
@@ -115,12 +139,16 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		}
 	}
 
+	for _, id := range allInviteeIds { //注意这里等于是请求了所有的invitee的数据，todo: 性能影响
+		uIdSet[id] = struct{}{}
+	}
+
 	generateFunc := func(source chan<- int64) {
 		for uid := range uIdSet {
 			source <- uid
 		}
 	}
-	//获取每个用户每种货币的下注和充值金额
+	//获取每个用户每种货币的下注和充值金额  todo: 性能影响？
 	mapperFunc := func(uid int64, writer mr.Writer[*sync.Map], cancel func(error)) {
 		//m := make(map[int64][]CashItem, len(uIdSet))
 		m := sync.Map{}
@@ -202,7 +230,6 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		return res, nil
 	}
 
-	finalResult := make([]*promotion.InvitePromotionReportDetail, 0)
 	//组装数据, 按查询的顺序来
 	for _, stat := range stats {
 		stat := stat
@@ -226,10 +253,34 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		finalResult = append(finalResult, detail)
 	}
 
-	in.Pagination.Total = total
-	res.Items = finalResult
-	res.Pagination = in.Pagination
+	totalBetCashItems := make([]*promotion.CashItem, 0)
+	totalTopUpCashItems := make([]*promotion.CashItem, 0)
+	for _, c := range currencies {
+		c := c
+		totalBetCashItems = append(totalBetCashItems, &promotion.CashItem{
+			Currency: c,
+			Amount:   0,
+		})
+		totalTopUpCashItems = append(totalTopUpCashItems, &promotion.CashItem{
+			Currency: c,
+			Amount:   0,
+		})
+	}
+
+	for _, v := range uidToDetail {
+		for i, item := range v.BetList {
+			totalBetCashItems[i].Amount += item.Amount
+		}
+		for i, item := range v.TopUpList {
+			totalTopUpCashItems[i].Amount += item.Amount
+		}
+	}
+	res.TotalBetItems = totalBetCashItems
+	res.TotalTopUpItems = totalTopUpCashItems
 	res.BaseResp = successResp()
+	res.Items = finalResult
+	in.Pagination.Total = int64(len(allInviteeIds))
+	res.Pagination = in.Pagination
 
 	return res, nil
 }

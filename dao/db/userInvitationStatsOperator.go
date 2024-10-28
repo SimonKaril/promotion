@@ -26,16 +26,19 @@ func (o *UserInvitationStatsOperator) List(ctx context.Context, scope ...Scopef)
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 
-func (o *UserInvitationStatsOperator) PageList(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, int64, error) {
+func (o *UserInvitationStatsOperator) PageList(ctx context.Context, scope ...Scopef) ([]model.UserInvitationStat, error) {
 	var stats []model.UserInvitationStat
-	var total int64
-	return stats, total, o.GetSessionContext(ctx).Scopes(scope...).Find(&stats).Count(&total).Error
+	return stats, o.GetSessionContext(ctx).Scopes(scope...).Find(&stats).Error
 }
 
-func (o *UserInvitationStatsOperator) InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, int64, error) {
-	var inviterIds []int64
+func (o *UserInvitationStatsOperator) Count(ctx context.Context, scope ...Scopef) (int64, error) {
 	var total int64
-	return inviterIds, total, o.GetSessionContext(ctx).Model(model.UserInvitationStat{}).Select("inviter_id").Scopes(scope...).Group("inviter_id").Order("MAX(invitee_register_time) DESC").Find(&inviterIds).Count(&total).Error
+	return total, o.GetSessionContext(ctx).Scopes(scope...).Count(&total).Error
+}
+
+func (o *UserInvitationStatsOperator) InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, error) {
+	var inviterIds []int64
+	return inviterIds, o.GetSessionContext(ctx).Model(model.UserInvitationStat{}).Select("inviter_id").Scopes(scope...).Group("inviter_id").Order("MAX(invitee_register_time) DESC").Find(&inviterIds).Error
 }
 
 type InviterInviteCounts map[int64]int64
@@ -69,6 +72,11 @@ func (o *UserInvitationStatsOperator) Update(ctx context.Context, update *model.
 
 func (o *UserInvitationStatsOperator) OldUpdate(ctx context.Context, update *model.UserInvitationStat) error {
 	return o.GetSessionContext(ctx).Updates(update).Error
+}
+
+func (o *UserInvitationStatsOperator) DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error) {
+	var distinct []int64
+	return distinct, o.GetSessionContext(ctx).Distinct(name).Scopes(scope...).Find(&distinct).Error
 }
 
 func newUserInvitationStatsOpr(conn gorm.DB) *UserInvitationStatsOperator {
