@@ -145,9 +145,9 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
 	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateNextMidnight := orderCreateTime.Truncate(24 * time.Hour).Add(time.Hour * 24)
+	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
 
-	daysGap := int32(orderCreateNextMidnight.Sub(eventStartMidnight).Hours() / 24)
+	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
 
 	// 订单创建时间与活动开始时间的 天数 差值
 	//daysGap := int32(math.Floor(time.UnixMilli(order.CreateTime).Sub(time.UnixMilli(depositProm.Promotion.EventStart)).Hours())) / 24
