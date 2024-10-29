@@ -2,6 +2,8 @@ package model
 
 import (
 	"encoding/json"
+
+	"git.168tzi.com/cash/common/utils"
 	"gorm.io/datatypes"
 	"gorm.io/plugin/soft_delete"
 )
@@ -92,4 +94,9 @@ type PromotionRefer struct {
 
 func (d *PromotionRefer) TableName() string {
 	return TableNamePromotionRefer
+}
+
+func (u *Promotion) SliceFieldDistinct(origin, updated *Promotion) {
+	origin.TypeList, updated.TypeList, _ = utils.EnsureDistinctIndices(origin.TypeList, updated.TypeList)
+	origin.CurrencyCode, updated.CurrencyCode, _ = utils.EnsureDistinctIndices(origin.CurrencyCode, updated.CurrencyCode)
 }

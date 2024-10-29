@@ -3,10 +3,12 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/protocol/opsLog"
 	"sort"
 	"time"
+
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -112,24 +114,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		return &promotion.CreateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	// 获取创建后的活动信息
-	updatedJson, _ := json.Marshal(created)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
-		SecondModule:      "活动设置",
-		ActionType:        int32(opsLog.ActionType_ADD),
-		ActionContent:     "新增活动/推荐好友",
-		OriginJson:        nil,
-		UpdatedJson:       updatedJson,
-		CrrRpcApi:         "promotion.CreateInvitationPromotion",
-		DownStreamRpcApis: nil,
-	}
-
-	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
+	go l.RecordOperationLog(m, in.Promotion.CompanyId)
 
 	return &promotion.CreateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(created)}, nil
 }
@@ -264,4 +249,28 @@ func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 		}
 	}
 	return nil
+}
+
+func (l *CreateInvitationPromotionLogic) RecordOperationLog(updated *model.InvitePromotion, targetUserId int64) error {
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	_, udt, _ := fetchModelDiff(nil, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "活动设置",
+		ActionType:        int32(opsLog.ActionType_ADD),
+		ActionContent:     "新增活动/推荐好友",
+		OriginJson:        nil,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "promotion.CreateInvitationPromotion",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
+	}
+
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }
