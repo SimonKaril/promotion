@@ -3,13 +3,16 @@ package logic
 import (
 	"context"
 	"fmt"
+	"math/rand"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/base"
 	"github.com/zeromicro/go-zero/core/logx"
-	"math/rand"
-	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -274,4 +277,15 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 func getRandomValue(uid int64, typ string) string {
 	return fmt.Sprintf("%d-%d-%s", uid, rand.Int()%100, typ)
+}
+
+func fetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
+	o, u, err := utils.CalculateMapDifferences(original, updated, utils.DifferenceConfig{
+		FieldNamesMapping:  base.NaturalKey,
+		FieldValuesMapping: base.NaturalValue,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return o, u, nil
 }

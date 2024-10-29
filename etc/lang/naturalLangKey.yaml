@@ -1,0 +1,48 @@
+Key: 活动类型
+EventStart: 活动开启时间
+EventEnd: 活动结束时间
+MemberCreateStart: 会员创建开始时间
+MemberCreateEnd: 会员创建结束时间
+TypeList: 活动归类
+CurrencyCode: 币种
+GameTypeList: 游戏种类
+DailyPromotionLimit: 单日发放优惠金额上限
+ImageLink: 活动图片链接
+Title: 活动标题
+Description: 活动内容
+Disabled: 是否禁用
+Sort: 排序
+DepositConfigIdList: 存款方式限制
+InvitePromotionCustom: 推荐活动条件
+DepositPromotionConditionList: 优惠条件
+FirstDepositPromotionConditionList: 优惠条件
+InvitationPromotionConditionList: 优惠条件
+LuckyWheelConditionList: 优惠条件
+LuckyWheelPrizeList: 奖金设置
+
+
+MinInvitees: 最低邀请人数
+MaxInvitees: 最高邀请人数
+TotalAmountRequireDateRangeLimit: 充值满的天数限制
+PromotionPercent: 比例优惠
+CashRequireAmountFlowMultiplier: 本金流水倍数
+PromotionRequireAmountFlowMultiplier: 优惠金额流水倍数
+PromotionDateRangeLimit: 享受优惠次数的时间范围
+PromotionTimesLimit: 享受优惠次数
+CurrencyAmountInfoList: 币种信息列表
+CurrencyAmountInfo: 币种信息
+
+Currency: 币种
+TotalAmountRequire: 总金额需求
+TotalFlowAmountRequire: 总流水金额需求
+AmountRequire: 单笔金额需求
+PromotionStable: 固定优惠
+PromotionMaxLimit: 单次触发优惠上限
+
+ApplicableUserTypes: 邀请人用户类型
+IsInviteePromotionOn: 被邀请人奖励开关
+InviteePromotionCondition: 被邀请人奖励
+
+Bonus: 奖金
+AmountLimit: 奖励上限
+Probability: 概率

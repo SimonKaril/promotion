@@ -3,9 +3,11 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/protocol/opsLog"
 	"time"
+
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -162,8 +164,17 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	// 获取创建后的活动信息
-	updatedJson, _ := json.Marshal(m)
+	// 记录操作日志
+	go l.RecordOperationLog(m, in.Promotion.CompanyId)
+
+	return &promotion.CreateFirstDepositPromotionResponse{BaseResp: successResp(), FirstDepositPromotion: dto.FirstDepositPromotionDto(m)}, nil
+}
+
+func (l *CreateFirstDepositPromotionLogic) RecordOperationLog(updated *model.FirstDepositPromotion, targetUserId int64) error {
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	_, udt, _ := fetchModelDiff(nil, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
@@ -174,12 +185,11 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "新增活动/首存送",
 		OriginJson:        nil,
-		UpdatedJson:       updatedJson,
+		UpdatedJson:       udt,
 		CrrRpcApi:         "promotion.CreateFirstDepositPromotion",
 		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
 	}
 
-	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
-
-	return &promotion.CreateFirstDepositPromotionResponse{BaseResp: successResp(), FirstDepositPromotion: dto.FirstDepositPromotionDto(m)}, nil
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

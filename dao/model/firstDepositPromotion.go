@@ -1,6 +1,7 @@
 package model
 
 import (
+	"git.168tzi.com/cash/common/utils"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 )
@@ -66,4 +67,9 @@ type FirstDepositConditionCurrency struct {
 
 func (FirstDepositConditionCurrency) TableName() string {
 	return TableNamePromotionConditionCurrency
+}
+
+func (u *FirstDepositPromotion) SliceFieldDistinct(origin, updated *FirstDepositPromotion) {
+	origin.DepositConfigIdList, updated.DepositConfigIdList, _ = utils.EnsureDistinctIndices(origin.DepositConfigIdList, updated.DepositConfigIdList)
+	(&u.Promotion).SliceFieldDistinct(&origin.Promotion, &updated.Promotion)
 }

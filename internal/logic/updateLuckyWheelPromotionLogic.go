@@ -3,7 +3,9 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -89,23 +91,8 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
-	originJson, _ := json.Marshal(wheelPromo)
-	updatedJson, _ := json.Marshal(update)
-
-	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
-		SecondModule:      "活动设置",
-		ActionType:        int32(opsLog.ActionType_UPDATE),
-		ActionContent:     "更新活动/转盘送",
-		OriginJson:        originJson,
-		UpdatedJson:       updatedJson,
-		CrrRpcApi:         "promotion.UpdateLuckyWheelPromotion",
-		DownStreamRpcApis: nil,
-	}
-	go mqLogic.NewLogInfo(params).RecordOperationLog(in.UpdaterId)
+	// 记录操作日志
+	go l.RecordOperationLog(wheelPromo, update, in.Promotion.CompanyId)
 
 	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(wheelPromo)}, nil
 }
@@ -297,4 +284,28 @@ func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 		deleteGameTypes = append(deleteGameTypes, g)
 	}
 	return upsertGameTypes, deleteGameTypes
+}
+
+func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.LuckyWheelPromotion, updated *model.LuckyWheelPromotion, targetUserId int64) error {
+	originJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := fetchModelDiff(original, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:             l.ctx,
+		Bk:              l.svcCtx.Kafka,
+		FirstModule:     int32(opsLog.FirstModule_OPERATION),
+		SecondModule:    "活动设置",
+		ActionType:      int32(opsLog.ActionType_UPDATE),
+		ActionContent:   "更新活动/转盘送",
+		OriginJson:      ori,
+		UpdatedJson:     udt,
+		CrrRpcApi:       "promotion.UpdateLuckyWheelPromotion",
+		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
+	}
+
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }
