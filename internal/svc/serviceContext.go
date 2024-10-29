@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/cache"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/internal/base"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
@@ -25,6 +26,8 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
+	// 初始化自然语言配置
+	base.NaturalLangInit()
 	_conn, err := gorm.Connect(&c.MysqlConfig)
 	if err != nil {
 		logx.Errorf("mysql connection err(%+v)", err)

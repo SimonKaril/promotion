@@ -3,9 +3,11 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/protocol/opsLog"
 	"time"
+
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -155,24 +157,31 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		return &promotion.CreateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	// 获取创建后的活动信息
-	updatedJson, _ := json.Marshal(m)
+	// 记录操作日志
+	go l.RecordOperationLog(m, in.CreatorId)
+
+	return &promotion.CreateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(m)}, nil
+}
+
+func (l *CreateRegisterPromotionLogic) RecordOperationLog(updated *model.RegisterPromotion, targetUserId int64) error {
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	_, udt, _ := fetchModelDiff(nil, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
-		SecondModule:      "活动设置",
-		ActionType:        int32(opsLog.ActionType_ADD),
-		ActionContent:     "新增活动/注册送",
-		OriginJson:        nil,
-		UpdatedJson:       updatedJson,
-		CrrRpcApi:         "promotion.CreateRegisterPromotion",
-		DownStreamRpcApis: nil,
+		Ctx:             l.ctx,
+		Bk:              l.svcCtx.Kafka,
+		FirstModule:     int32(opsLog.FirstModule_OPERATION),
+		SecondModule:    "活动设置",
+		ActionType:      int32(opsLog.ActionType_ADD),
+		ActionContent:   "新增活动/注册送",
+		OriginJson:      nil,
+		UpdatedJson:     udt,
+		CrrRpcApi:       "promotion.CreateRegisterPromotion",
+		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
 	}
 
-	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
-
-	return &promotion.CreateRegisterPromotionResponse{BaseResp: successResp(), RegisterPromotion: dto.RegisterPromotionDto(m)}, nil
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

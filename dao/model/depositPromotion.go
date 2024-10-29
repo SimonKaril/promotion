@@ -1,6 +1,7 @@
 package model
 
 import (
+	"git.168tzi.com/cash/common/utils"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 )
@@ -16,7 +17,6 @@ type DepositPromotion struct {
 	CreatorId int64 `gorm:"<-:create"`
 	UpdaterId int64
 	Extra     datatypes.JSONType[DepositPromotionExtra]
-
 
 	AutoTimeStamp
 
@@ -77,4 +77,9 @@ type DepositConditionCurrency struct {
 
 func (DepositConditionCurrency) TableName() string {
 	return TableNamePromotionConditionCurrency
+}
+
+func (u *DepositPromotion) SliceFieldDistinct(origin, updated *DepositPromotion) {
+	origin.DepositConfigIdList, updated.DepositConfigIdList, _ = utils.EnsureDistinctIndices(origin.DepositConfigIdList, updated.DepositConfigIdList)
+	(&u.Promotion).SliceFieldDistinct(&origin.Promotion, &updated.Promotion)
 }

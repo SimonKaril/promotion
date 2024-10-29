@@ -3,7 +3,9 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -283,25 +285,33 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	originJson, _ := json.Marshal(depositPromotion)
-	// 获取创建后的活动信息
-	updatedJson, _ := json.Marshal(m)
+	go l.RecordOperationLog(depositPromotion, m, in.Promotion.CompanyId)
+
+	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil
+}
+
+func (l *UpdateDepositPromotionLogic) RecordOperationLog(original *model.DepositPromotion, updated *model.DepositPromotion, targetUserId int64) error {
+	originJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+
+	(&model.DepositPromotion{}).SliceFieldDistinct(original, updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := fetchModelDiff(original, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
-		SecondModule:      "活动设置",
-		ActionType:        int32(opsLog.ActionType_UPDATE),
-		ActionContent:     "更新活动/充值送",
-		OriginJson:        originJson,
-		UpdatedJson:       updatedJson,
-		CrrRpcApi:         "promotion.UpdateDepositPromotion",
-		DownStreamRpcApis: nil,
+		Ctx:             l.ctx,
+		Bk:              l.svcCtx.Kafka,
+		FirstModule:     int32(opsLog.FirstModule_OPERATION),
+		SecondModule:    "活动设置",
+		ActionType:      int32(opsLog.ActionType_UPDATE),
+		ActionContent:   "更新活动/充值送",
+		OriginJson:      ori,
+		UpdatedJson:     udt,
+		CrrRpcApi:       "promotion.UpdateDepositPromotion",
+		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
 	}
 
-	go mqLogic.NewLogInfo(params).RecordOperationLog(in.Promotion.CompanyId)
-
-	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }
