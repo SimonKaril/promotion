@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dto"
+	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -33,6 +34,10 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if in.CompanyId > 0 {
 		scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
 	}
+	if in.SubType == 1 { //有效期内的
+		scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
+	}
+
 	list, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
 	if err != nil {
 		logx.Errorf("list promotion failed, err:%v.", err)
