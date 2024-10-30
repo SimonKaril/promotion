@@ -198,23 +198,24 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 			cashItemMap := cashItemMap
 			(*cashItemMap).Range(func(k, v interface{}) bool {
 				uid := k.(int64)
-				items := v.(*[]CashItem)
-				for _, item := range *items {
-					item := item
-					if _, ok := uidToDetail[uid]; !ok {
-						uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
-							BetList:   make([]*promotion.CashItem, 0),
-							TopUpList: make([]*promotion.CashItem, 0),
+				itemMap := v.(map[string]CashItem)
+				for _, c := range currencies {
+					if item, ok := itemMap[c]; ok {
+						if _, ok := uidToDetail[uid]; !ok {
+							uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
+								BetList:   make([]*promotion.CashItem, 0),
+								TopUpList: make([]*promotion.CashItem, 0),
+							}
 						}
-					}
-					pItem := &promotion.CashItem{
-						Currency: item.Currency,
-						Amount:   item.Amount,
-					}
-					if item.Type == CashTypeBet {
-						uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
-					} else {
-						uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
+						pItem := &promotion.CashItem{
+							Currency: item.Currency,
+							Amount:   item.Amount,
+						}
+						if item.Type == CashTypeBet {
+							uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
+						} else {
+							uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
+						}
 					}
 				}
 				return true
@@ -297,10 +298,12 @@ func storeCashItem(typ, currency, betSum string, uid int64, m *sync.Map) error {
 		Type:     typ,
 	}
 	if v, ok := m.Load(uid); ok {
-		items := v.(*[]CashItem)
-		*items = append(*items, item)
+		currencyToItem := v.(map[string]CashItem)
+		currencyToItem[currency] = item
 	} else {
-		m.Store(uid, &[]CashItem{item})
+		currencyToItem := make(map[string]CashItem)
+		currencyToItem[currency] = item
+		m.Store(uid, currencyToItem)
 	}
 
 	return nil
