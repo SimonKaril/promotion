@@ -34,7 +34,7 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if in.CompanyId > 0 {
 		scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
 	}
-	if in.SubType == 1 { //有效期内的
+	if in.ShowNonExpired { //有效期内的
 		scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
 	}
 
