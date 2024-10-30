@@ -178,9 +178,10 @@ func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.U
 	for _, u := range rpcUsers.UserList {
 		userInfo := promotion.UserInfoFull{
 			User: &promotion.UserInfo{
-				Name:    u.NickName,
-				Account: u.Account,
-				Id:      u.Id,
+				Name:       u.NickName,
+				Account:    u.Account,
+				Id:         u.Id,
+				AgentLevel: u.AgentLevel,
 			},
 			Currencies: u.OpenCurrency,
 		}
