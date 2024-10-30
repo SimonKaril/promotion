@@ -178,6 +178,7 @@ message ListPromotionRequest {
   int32 type = 2;
   Pagination pagination = 1;
   int64 companyId = 3;
+  int64 subType = 4; //0全部 1有效期内
 }
 
 message ListPromotionResponse {
