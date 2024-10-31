@@ -217,6 +217,7 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 
 	sumResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:              order.UserId,
+		Currency:            conditionCurrency.Currency,
 		DepositConfigIdList: depositProm.DepositConfigIdList,
 		CreateTimeStart:     start.UnixMilli(),
 		CreateTimeEnd:       end.UnixMilli(),
