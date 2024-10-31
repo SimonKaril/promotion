@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -29,7 +30,7 @@ type invitePromotion struct {
 }
 
 func (t *invitePromotion) run() {
-	ctx := context.Background()
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 	proms := t.fetchInvitePromotions(ctx)
 	for _, p := range proms {
 		t.executePromotion(ctx, &p)
@@ -44,7 +45,7 @@ func (t *invitePromotion) fetchInvitePromotions(ctx context.Context) []model.Inv
 		db.DisabledScope(false),
 	))
 	if err != nil {
-		logx.Errorf("invitePromotion getInvitePromotions error! err(%+v)", err)
+		logx.WithContext(ctx).Errorf("invitePromotion getInvitePromotions error! err(%+v)", err)
 		return nil
 	}
 
@@ -68,11 +69,11 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
 		db.InviteStatInviteeDisbursedScope(false))
 	if err != nil {
-		logx.Errorf("invitePromotion executeInviteePromotion processPromotion error! err(%+v)", err)
+		logx.WithContext(ctx).Errorf("invitePromotion executeInviteePromotion processPromotion error! err(%+v)", err)
 		return
 	}
 
-	logx.Infof("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
+	logx.WithContext(ctx).Infof("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
 
 	conditionCurrencyMap := make(map[string]model.InvitePromotionCustomCurrency)
 	for _, info := range prom.InvitePromotionCustom.CurrencyAmountInfoList {
@@ -113,7 +114,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				InvitePromotion:        prom,
 			}
 			if err = t.validateUserInviteCondition(ctx, param); err != nil {
-				logx.Errorf("invitePromotion validateUserInviteCondition error! err(%+v)", err)
+				logx.WithContext(ctx).Errorf("invitePromotion validateUserInviteCondition error! err(%+v)", err)
 				hasError = true
 				continue
 			}
@@ -131,7 +132,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		}
 		err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 		if err != nil {
-			logx.Errorf("invitePromotion update invitee UserInviteStat error! err(%+v)", err)
+			logx.WithContext(ctx).Errorf("invitePromotion update invitee UserInviteStat error! err(%+v)", err)
 		}
 	}
 }
@@ -142,7 +143,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
 		db.InviteStatDisbursedScope(false))
 	if err != nil {
-		logx.Errorf("invitePromotion executeInviterPromotion List error! err(%+v)", err)
+		logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion List error! err(%+v)", err)
 		return
 	}
 
@@ -158,14 +159,14 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
 		db.InviteStatDisbursedScope(true))
 	if err != nil {
-		logx.Errorf("invitePromotion executeInviterPromotion CountGroupByInviter error! err(%+v)", err)
+		logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion CountGroupByInviter error! err(%+v)", err)
 		return
 	}
-	logx.Infof("invitePromotion executePromotion %d inviters with %d invitees received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
+	logx.WithContext(ctx).Infof("invitePromotion executePromotion %d inviters with %d invitees received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
 
 	for inviter, invites := range invitesByInviter {
 		disbursedCount := disbursedCounts[inviter]
-		condition := t.lookupPromotionCondition(prom, disbursedCount)
+		condition := t.lookupPromotionCondition(ctx, prom, disbursedCount)
 		if condition == nil {
 			continue
 		}
@@ -180,10 +181,10 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 				// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
 				// 如果目标没有完成， FulfillTime 为 0
 				if err != nil {
-					logx.Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
+					logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
 					return
 				}
-				logx.Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
+				logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
 				if target.FulfilledTime == 0 {
 					continue
 				}
@@ -196,7 +197,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 				return fulfilledTargets[i].FulfilledTime < fulfilledTargets[j].FulfilledTime
 			})
 
-			logx.Infof("invitePromotion executeInviterPromotion invitee(%d) fulfilledTargets(%+v)", inviter, fulfilledTargets)
+			logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) fulfilledTargets(%+v)", inviter, fulfilledTargets)
 
 			// 如果没有完成目标则跳过
 			if len(fulfilledTargets) == 0 {
@@ -230,7 +231,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			}
 			err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 			if err != nil {
-				logx.Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
+				logx.WithContext(ctx).Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
 			}
 			disbursedCounts[inviter]++
 		}
@@ -262,7 +263,7 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 	if err != nil {
 		return fmt.Errorf("invitePromotion validateUserInvite getTotalDepositAndTotalBet error! err(%+v)", err)
 	}
-	logx.Infof("invitePromotion validateUserInvite param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
+	logx.WithContext(ctx).Infof("invitePromotion validateUserInvite param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
 
 	deposit, _ := decimal.NewFromString(totalDeposit)
 	bet, _ := decimal.NewFromString(totalBet)
@@ -290,19 +291,19 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {
 		if !utils.IsDuplicateKeyError(err) {
-			logx.Errorf("invitePromotion applyPromotionRewards CreateInviteTransaction error! err(%+v)", err)
+			logx.WithContext(ctx).Errorf("invitePromotion applyPromotionRewards CreateInviteTransaction error! err(%+v)", err)
 			return err
 		}
 	}
-	return t.sendReward(txn.TransactionId, param.InviterId)
+	return t.sendReward(ctx, txn.TransactionId, param.InviterId)
 }
 
-func (t *invitePromotion) sendReward(transactionId string, inviterId int64) error {
+func (t *invitePromotion) sendReward(ctx context.Context, transactionId string, inviterId int64) error {
 	msg := subscriber.PromotionDisbursementSync{TransactionId: transactionId, UserId: inviterId}
 	b, _ := json.Marshal(msg)
 	err := t.kafkaBroker.Publish(subscriber.TopicInviteDisbursement, &broker.Message{Body: b})
 	if err != nil {
-		logx.Errorf("publish subscriber.PromotionDisbursementSync msg(%+v) error err(%+v)", msg, err)
+		logx.WithContext(ctx).Errorf("publish subscriber.PromotionDisbursementSync msg(%+v) error err(%+v)", msg, err)
 		return err
 	}
 	return nil
@@ -420,7 +421,7 @@ func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId
 	return
 }
 
-func (t *invitePromotion) lookupPromotionCondition(prom *model.InvitePromotion, disbursedCount int64) *model.InvitePromotionCondition {
+func (t *invitePromotion) lookupPromotionCondition(ctx context.Context, prom *model.InvitePromotion, disbursedCount int64) *model.InvitePromotionCondition {
 	sort.Slice(prom.InvitationPromotionConditionList, func(i, j int) bool {
 		return prom.InvitationPromotionConditionList[i].MinInvitees < prom.InvitationPromotionConditionList[j].MinInvitees
 	})
@@ -430,7 +431,7 @@ func (t *invitePromotion) lookupPromotionCondition(prom *model.InvitePromotion, 
 			return &condition
 		}
 	}
-	logx.Infof("invitePromotion lookupCurrentCondition no condition found! disbursedCount(%d) prom(%+v)", disbursedCount, prom)
+	logx.WithContext(ctx).Infof("invitePromotion lookupCurrentCondition no condition found! disbursedCount(%d) prom(%+v)", disbursedCount, prom)
 	return nil
 }
 
