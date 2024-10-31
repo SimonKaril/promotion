@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -18,6 +19,8 @@ import (
 
 // RegisterPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
 func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
 	defer func() {
 		if err != nil {
 			go func() {
@@ -29,21 +32,19 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 
 	var receiveData mqMsg.UserRegisterSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
-	logx.Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
-
-	ctx := context.Background()
+	logx.WithContext(ctx).Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
 
 	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: receiveData.UserId})
 	if err != nil {
-		logx.Errorf("get user info err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user info err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", resp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
 	}
 
@@ -60,10 +61,10 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 		db.DisabledScope(false),
 	))
 	if err != nil {
-		logx.Errorf("list registerPromotion err(%+v)", err)
+		logx.WithContext(ctx).Errorf("list registerPromotion err(%+v)", err)
 		return err
 	} else if len(proms) == 0 {
-		logx.Infof("not matching register promotion for user:(%+v)", user.Id)
+		logx.WithContext(ctx).Infof("not matching register promotion for user:(%+v)", user.Id)
 		return nil
 	}
 
@@ -71,7 +72,7 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 	for _, prom := range proms {
 		err = p.registerPromotion(ctx, user, &prom)
 		if err != nil {
-			logx.Errorf("register promotion err(%+v)", err)
+			logx.WithContext(ctx).Errorf("register promotion err(%+v)", err)
 			return err
 		}
 	}
@@ -93,7 +94,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 			//		return err
 			//	}
 			//	if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(prom.Promotion.DailyPromotionLimit)) {
-			//		logx.Infof("Exceed the daily promotion limit, userId: %v, registerPromotionId: %v", user.Id, prom.Id)
+			//		logx.WithContext(ctx).Infof("Exceed the daily promotion limit, userId: %v, registerPromotionId: %v", user.Id, prom.Id)
 			//		continue
 			//	}
 			//}
@@ -111,10 +112,10 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 
 			err := p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
 			if err != nil && !utils.IsDuplicateKeyError(err) {
-				logx.Errorf("registerPromotion SavePromotionTransaction err(%+v)", err)
+				logx.WithContext(ctx).Errorf("registerPromotion SavePromotionTransaction err(%+v)", err)
 				return err
 			}
-			logx.Infof("registerPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
+			logx.WithContext(ctx).Infof("registerPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
 			err = p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 				PromTransaction:            promTrans,
 				UserId:                     user.Id,

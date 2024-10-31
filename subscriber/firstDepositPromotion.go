@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -20,6 +21,8 @@ import (
 
 // FirstDepositPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
 func (p *MQSubHandler) FirstDepositPromotionHandler(event broker.Event) (err error) {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
 	defer func() {
 		if err != nil {
 			go func() {
@@ -31,15 +34,13 @@ func (p *MQSubHandler) FirstDepositPromotionHandler(event broker.Event) (err err
 
 	var receiveData mqMsg.CashFlowDepositOrderSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
 	order := receiveData.Model
 
-	logx.Infof("FirstDepositPromotionHandler receive deposit order(%+v)", order.Id)
-
-	ctx := context.Background()
+	logx.WithContext(ctx).Infof("FirstDepositPromotionHandler receive deposit order(%+v)", order.Id)
 
 	// 只关注用户自行发起的充值订单
 	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
@@ -53,17 +54,17 @@ func (p *MQSubHandler) FirstDepositPromotionHandler(event broker.Event) (err err
 
 	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
 	if err != nil {
-		logx.Errorf("get user info err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user info err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", resp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
 	}
 
 	err = p.firstDepositPromotion(ctx, resp.User, &order)
 	if err != nil {
-		logx.Errorf("firstDepositPromotion err(%+v)", err)
+		logx.WithContext(ctx).Errorf("firstDepositPromotion err(%+v)", err)
 		return err
 	}
 
@@ -118,7 +119,7 @@ func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context,
 
 	for _, condition := range firstDepositProm.FirstDepositPromotionConditionList {
 		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
-		logx.Infof("lookupFirstDepositPromotionCondition conditionCurrency: %+v", conditionCurrency)
+		logx.WithContext(ctx).Infof("lookupFirstDepositPromotionCondition conditionCurrency: %+v", conditionCurrency)
 		if order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
 			return &condition, conditionCurrency, nil
 		}
@@ -135,18 +136,18 @@ func (p *MQSubHandler) firstDepositPromotion(ctx context.Context, user *users.Us
 	// 找出符合该笔订单情况的首存活动
 	firstDepositProm, err := p.getFirstDepositPromotionForOrder(ctx, order)
 	if err != nil {
-		logx.Errorf("getFirstDepositPromtionForOrder err(%+v)", err)
+		logx.WithContext(ctx).Errorf("getFirstDepositPromtionForOrder err(%+v)", err)
 		return err
 	}
 	// 没有符合的充值活动，则略过
 	if firstDepositProm == nil {
-		logx.Infof("no match first deposit promotion found, orderId: %v", order.Id)
+		logx.WithContext(ctx).Infof("no match first deposit promotion found, orderId: %v", order.Id)
 		return nil
 	}
 
 	// 确定用户创建时间在活动设置区间内，由于优惠活动的设置可能已经发生变更，这里必须要每次进行判断
 	if user.CreateTime < firstDepositProm.Promotion.MemberCreateStart || user.CreateTime > firstDepositProm.Promotion.MemberCreateEnd {
-		logx.Infof("user create time not between deposit promotion config, orderId: %v, firstDepositPromotionId: %v", order.MerchantUniqueOrderId, firstDepositProm.Id)
+		logx.WithContext(ctx).Infof("user create time not between deposit promotion config, orderId: %v, firstDepositPromotionId: %v", order.MerchantUniqueOrderId, firstDepositProm.Id)
 		return nil
 	}
 
@@ -156,26 +157,26 @@ func (p *MQSubHandler) firstDepositPromotion(ctx context.Context, user *users.Us
 		Currency: order.DepositConfig.Currency,
 	})
 	if err != nil {
-		logx.Errorf("GetFirstDepositOrder err(%+v)", err)
+		logx.WithContext(ctx).Errorf("GetFirstDepositOrder err(%+v)", err)
 		return err
 	}
 	if orderResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
+		logx.WithContext(ctx).Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
 		return errors.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
 	}
 	if orderResp.DepositOrder.Id != order.Id {
-		logx.Errorf("this is not the first deposit order, so skip the first deposit promoition caculation, orderId: %v", order.Id)
+		logx.WithContext(ctx).Errorf("this is not the first deposit order, so skip the first deposit promoition caculation, orderId: %v", order.Id)
 		return nil
 	}
 
 	// 找出符合当前订单情况的充值条件，优先挑选条件设置中充值金额高的
 	condition, conditionCurrency, err := p.lookupFirstDepositPromotionCondition(ctx, order, firstDepositProm)
 	if err != nil {
-		logx.Errorf("lookupFirstDepositPromotionCondition err(%+v)", err)
+		logx.WithContext(ctx).Errorf("lookupFirstDepositPromotionCondition err(%+v)", err)
 		return err
 	}
 	if condition == nil {
-		logx.Infof("not matching first deposit promotion condition found, orderId: %v, firstDepositPromotionId: %v", order.Id, firstDepositProm.Id)
+		logx.WithContext(ctx).Infof("not matching first deposit promotion condition found, orderId: %v, firstDepositPromotionId: %v", order.Id, firstDepositProm.Id)
 		return nil
 	}
 
@@ -198,10 +199,10 @@ func (p *MQSubHandler) firstDepositPromotion(ctx context.Context, user *users.Us
 
 	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
 	if err != nil && !utils.IsDuplicateKeyError(err) {
-		logx.Errorf("firstDepositPromotion SavePromotionTransaction err(%+v)", err)
+		logx.WithContext(ctx).Errorf("firstDepositPromotion SavePromotionTransaction err(%+v)", err)
 		return err
 	}
-	logx.Infof("firstDepositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
+	logx.WithContext(ctx).Infof("firstDepositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            promTrans,
