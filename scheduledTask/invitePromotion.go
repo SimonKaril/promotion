@@ -340,7 +340,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			}
 			depositResp, err := cashFlowClient.GetFirstFulfilledDepositTime(ctx, req)
 			if err != nil || depositResp.BaseResp.Code != svcErr.Success {
-				return fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, depositResp)
+				return fmt.Errorf("cashFlowClient.GetFirstFulfilledDepositTime error! err(%+v) resp(%+v)", err, depositResp)
 			}
 			fulfilledTarget.DepositAmount = depositResp.AccumulatedAmount
 			depositTime = depositResp.FirstFulfilledDepositTime
