@@ -171,6 +171,7 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	if err != nil {
 		return false, errors.Wrapf(err, "list promotion transaction err")
 	}
+	logx.Infof("checkDepositPromotionTimesLimit transactionList(%+v) condition(%+v)", transactionList, condition)
 
 	return len(transactionList) < int(condition.PromotionTimesLimit), nil
 }
@@ -181,6 +182,7 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 
 	// 判断是否满足单笔满的条件
 	if isAmountRequire {
+		logx.Infof("checkDepositAmountConditionIsOk isAmountRequire order.Amount(%v) conditionCurrency(%+v)", order.Amount, conditionCurrency)
 		return order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire), nil
 	}
 
@@ -231,6 +233,7 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 		logx.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 		return false, errors.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 	}
+	logx.Infof("checkDepositAmountConditionIsOk totalAmountRequire sum(%v) conditionCurrency(%+v)", sum, conditionCurrency)
 	return sum.GreaterThanOrEqual(conditionCurrency.TotalAmountRequire), nil
 }
 
