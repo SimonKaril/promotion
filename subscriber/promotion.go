@@ -21,7 +21,7 @@ func (p *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateT
 	// 当天零点至次日零点这一天内的优惠发放总额
 	sum, err := p.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId, Currency: currency}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
 	if err != nil {
-		logx.Errorf("SumPromotionTransactionDao err(%+v)", err)
+		logx.WithContext(ctx).Errorf("SumPromotionTransactionDao err(%+v)", err)
 		return sum, err
 	}
 	return sum, err
@@ -81,14 +81,14 @@ func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPr
 	}
 	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).CreatePromotionWallet(ctx, req)
 	if err != nil {
-		logx.Errorf("CreatePromotionWallet err(%+v)", err)
+		logx.WithContext(ctx).Errorf("CreatePromotionWallet err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
 		return errors.Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
 	}
-	logx.Infof("CreatePromotionWallet succeed, transactionId: %v", req.TransactionId)
+	logx.WithContext(ctx).Infof("CreatePromotionWallet succeed, transactionId: %v", req.TransactionId)
 	return nil
 }
 
@@ -105,14 +105,14 @@ func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPro
 	}
 	resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).CreatePromotionOrder(ctx, req)
 	if err != nil {
-		logx.Errorf("CreatePromotionOrder err(%+v)", err)
+		logx.WithContext(ctx).Errorf("CreatePromotionOrder err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
 		return errors.Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
 	}
-	logx.Infof("CreatePromotionOrder succeed, transactionId: %v", req.MerchantUniqueOrderId)
+	logx.WithContext(ctx).Infof("CreatePromotionOrder succeed, transactionId: %v", req.MerchantUniqueOrderId)
 	return nil
 }
 
@@ -130,14 +130,14 @@ func (p *MQSubHandler) addCashWalletRequireAmountFlow(ctx context.Context, param
 	}
 	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).AddCashWalletRequireAmountFlow(ctx, req)
 	if err != nil {
-		logx.Errorf("AddCashWalletRequireAmountFlow err(%+v)", err)
+		logx.WithContext(ctx).Errorf("AddCashWalletRequireAmountFlow err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
 		return errors.Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
 	}
-	logx.Infof("AddCashWalletRequireAmountFlow succeed, transactionId: %v", req.TransactionId)
+	logx.WithContext(ctx).Infof("AddCashWalletRequireAmountFlow succeed, transactionId: %v", req.TransactionId)
 	return nil
 }
 
