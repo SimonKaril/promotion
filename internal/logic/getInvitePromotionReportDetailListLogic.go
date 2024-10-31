@@ -22,6 +22,8 @@ const (
 	CashTypeTopUp = "top_up"
 )
 
+var mu sync.Mutex
+
 type GetInvitePromotionReportDetailListLogic struct {
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
@@ -149,9 +151,8 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		}
 	}
 	//获取每个用户每种货币的下注和充值金额  todo: 性能影响？
-	mapperFunc := func(uid int64, writer mr.Writer[*sync.Map], cancel func(error)) {
-		//m := make(map[int64][]CashItem, len(uIdSet))
-		m := sync.Map{}
+	mapperFunc := func(uid int64, writer mr.Writer[map[int64]map[string]CashItem], cancel func(error)) {
+		m := make(map[int64]map[string]CashItem, len(uIdSet))
 		funcs := make([]func() error, 0)
 		for _, currency := range currencies {
 			funcs = append(funcs, func() error {
@@ -160,7 +161,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 					logx.Errorf("GetUserInvitationStats getUserBetSum:%d:%s, err:%v", uid, currency, err)
 					return err
 				}
-				err = storeCashItem(CashTypeBet, currency, sum, uid, &m)
+				err = storeCashItem(CashTypeBet, currency, sum, uid, m)
 				if err != nil {
 					return err
 				}
@@ -174,7 +175,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 					logx.Errorf("GetUserInvitationStats getUserTopUpSum:%d:%s, err:%v", uid, currency, err)
 					return err
 				}
-				err = storeCashItem(CashTypeTopUp, currency, sum, uid, &m)
+				err = storeCashItem(CashTypeTopUp, currency, sum, uid, m)
 				if err != nil {
 					return err
 				}
@@ -189,36 +190,37 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 				return
 			}
 		}
-		writer.Write(&m)
+		writer.Write(m)
 	}
 	//处理数据，按uid构建InvitePromotionReportDetail
-	reducerFunc := func(pipe <-chan *sync.Map, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
+	reducerFunc := func(pipe <-chan map[int64]map[string]CashItem, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
 		uidToDetail := make(map[int64]*promotion.InvitePromotionReportDetail)
 		for cashItemMap := range pipe {
 			cashItemMap := cashItemMap
-			(*cashItemMap).Range(func(k, v interface{}) bool {
-				uid := k.(int64)
-				items := v.(*[]CashItem)
-				for _, item := range *items {
-					item := item
-					if _, ok := uidToDetail[uid]; !ok {
-						uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
-							BetList:   make([]*promotion.CashItem, 0),
-							TopUpList: make([]*promotion.CashItem, 0),
+			for uid, itemMap := range cashItemMap {
+				for _, currency := range currencies {
+					for _, cashCategory := range []string{CashTypeTopUp, CashTypeBet} {
+						if item, ok := itemMap[currency+cashCategory]; ok {
+							//fmt.Println("uid ---- ", uid, currency, cashCategory, item)
+							if _, ok := uidToDetail[uid]; !ok {
+								uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
+									BetList:   make([]*promotion.CashItem, 0),
+									TopUpList: make([]*promotion.CashItem, 0),
+								}
+							}
+							pItem := &promotion.CashItem{
+								Currency: item.Currency,
+								Amount:   item.Amount,
+							}
+							if cashCategory == CashTypeBet {
+								uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
+							} else {
+								uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
+							}
 						}
 					}
-					pItem := &promotion.CashItem{
-						Currency: item.Currency,
-						Amount:   item.Amount,
-					}
-					if item.Type == CashTypeBet {
-						uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
-					} else {
-						uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
-					}
 				}
-				return true
-			})
+			}
 		}
 		writer.Write(uidToDetail)
 	}
@@ -275,6 +277,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 			totalTopUpCashItems[i].Amount += item.Amount
 		}
 	}
+
 	res.TotalBetItems = totalBetCashItems
 	res.TotalTopUpItems = totalTopUpCashItems
 	res.BaseResp = successResp()
@@ -285,7 +288,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	return res, nil
 }
 
-func storeCashItem(typ, currency, betSum string, uid int64, m *sync.Map) error {
+func storeCashItem(cashCategory, currency, betSum string, uid int64, m map[int64]map[string]CashItem) error {
 	betNum, err := decimal.NewFromString(betSum)
 	if err != nil {
 		logx.Errorf("storeCashItem NewFromString:%s, err:%v", betSum, err)
@@ -294,14 +297,13 @@ func storeCashItem(typ, currency, betSum string, uid int64, m *sync.Map) error {
 	item := CashItem{
 		Currency: currency,
 		Amount:   betNum.IntPart(),
-		Type:     typ,
 	}
-	if v, ok := m.Load(uid); ok {
-		items := v.(*[]CashItem)
-		*items = append(*items, item)
-	} else {
-		m.Store(uid, &[]CashItem{item})
+	mu.Lock()
+	defer mu.Unlock()
+	if _, ok := m[uid]; !ok {
+		m[uid] = make(map[string]CashItem)
 	}
+	m[uid][currency+cashCategory] = item
 
 	return nil
 }

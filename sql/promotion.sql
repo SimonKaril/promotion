@@ -3,25 +3,25 @@
 drop table if exists `promotion`;
 create table `promotion`
 (
-    `id`                          bigint auto_increment,
-    `company_id`                  bigint                not null default 0,
-    `key`                         tinyint               not null default 0,
-    `event_start`                 bigint                not null default 0,
-    `event_end`                   bigint                not null default 0,
-    `member_create_start`         bigint                not null default 0,
-    `member_create_end`           bigint                not null default 0,
-    `currency_code`               json                  null,
-    `type_list`                   json                  null,
-    `sort`                        tinyint               not null default 0,
-    `daily_promotion_limit`       json                  null, -- 改成json object map<string, integer>
-    `image_link`                  varchar(256)          not null default '',
-    `title`                       varchar(128)          not null default '',
-    `description`                 varchar(4096)         not null default '',
-    `disabled`                    bool                  not null default 0,
-    `extra`                       json                  null,
-    `create_time`                 bigint                not null default 0,
-    `update_time`                 bigint                not null default 0,
-    `delete_time`                 bigint                not null default 0,
+    `id`                          bigint auto_increment comment '主键',
+    `company_id`                  bigint                not null default 0 comment '公司id',
+    `key`                         tinyint               not null default 0 comment '优惠key',
+    `event_start`                 bigint                not null default 0 comment '活动开始时间',
+    `event_end`                   bigint                not null default 0 comment '活动结束时间',
+    `member_create_start`         bigint                not null default 0 comment '会员创建开始时间',
+    `member_create_end`           bigint                not null default 0 comment '会员创建结束时间',
+    `currency_code`               json                  null comment '币种列表',
+    `type_list`                   json                  null comment '优惠类型',
+    `sort`                        tinyint               not null default 0 comment '排序',
+    `daily_promotion_limit`       json                  null comment '每日活动限制<货币,限制>', -- 改成json object map<string, integer>
+    `image_link`                  varchar(256)          not null default '' comment '图片链接',
+    `title`                       varchar(128)          not null default '' comment '标题',
+    `description`                 varchar(4096)         not null default '' comment '描述',
+    `disabled`                    bool                  not null default 0 comment '是否禁用',
+    `extra`                       json                  null    comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '修改时间',
+    `delete_time`                 bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     index `idx_event_start` (`event_start`),
     index `idx_event_end` (`event_end`),
@@ -36,14 +36,14 @@ create table `promotion`
 drop table if exists `promotion_game_type`;
 create table `promotion_game_type`
 (
-    `id`                          bigint auto_increment,
-    `promotion_id`                bigint                not null default 0,
-    `type`                        tinyint               not null default 0,
-    `sub_type`                    tinyint               not null default 0,
-    `extra`                       json                  null,
-    `create_time`                 bigint                not null default 0,
-    `update_time`                 bigint                not null default 0,
-    `delete_time`                 bigint                not null default 0,
+    `id`                          bigint auto_increment comment '主键',
+    `promotion_id`                bigint                not null default 0 comment '优惠id',
+    `type`                        tinyint               not null default 0 comment '游戏类型',
+    `sub_type`                    tinyint               not null default 0 comment '游戏子类型',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '修改时间',
+    `delete_time`                 bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     index `idx_promotion_id` (`promotion_id`)
 ) engine = InnoDB
@@ -54,16 +54,16 @@ create table `promotion_game_type`
 drop table if exists `promotion_transaction`;
 create table `promotion_transaction`
 (
-    `id`                          bigint auto_increment,
-    `transaction_id`              varchar(64)           not null default '',
-    `promotion_id`                bigint                not null default 0,
-    `condition_id`                bigint                not null default 0,
-    `user_id`                     bigint                not null default 0,
-    `condition_currency_id`       bigint                not null comment '币种金额条件ID',
-    `amount`                      decimal(20,6)         not null default 0,
-    `currency`                    varchar(16)           not null default '',
-    `extra`                       json                  null,
-    `create_time`                 bigint                not null default 0,
+    `id`                          bigint auto_increment comment '主键',
+    `transaction_id`              varchar(64)           not null default '' comment '交易id',
+    `promotion_id`                bigint                not null default 0 comment '优惠id',
+    `condition_id`                bigint                not null default 0 comment '条件id',
+    `user_id`                     bigint                not null default 0 comment '用户id',
+    `condition_currency_id`       bigint                not null comment '币种金额条件id',
+    `amount`                      decimal(20,6)         not null default 0 comment '金额',
+    `currency`                    varchar(16)           not null default '' comment '币种',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
     primary key (`id`),
     unique `idx_transaction_id_promotion_id_condition_id` (`transaction_id`, `promotion_id`, `condition_id`),
     index `idx_promotion_id_condition_id` (`promotion_id`, `condition_id`),
@@ -78,20 +78,20 @@ create table `promotion_transaction`
 drop table if exists `promotion_condition`;
 create table `promotion_condition`
 (
-    `id`                                        bigint auto_increment,
-    `promotion_refer_id`                        bigint                not null default 0,
-    `member_create_start`                       bigint                not null default 0,
-    `member_create_end`                         bigint                not null default 0,
-    `total_amount_require_date_range_limit`     integer               not null default 0,
-    `promotion_percent`                         decimal(10,4)         not null default 0,
-    `cash_require_amount_flow_multiplier`       decimal(10,4)         not null default 0,
-    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
-    `promotion_date_range_limit`                integer               not null default 0,
-    `promotion_times_limit`                     integer               not null default 0,
-    `extra`                                     json                  null,
-    `create_time`                               bigint                not null default 0,
-    `update_time`                               bigint                not null default 0,
-    `delete_time`                               bigint                not null default 0,
+    `id`                                        bigint auto_increment comment '主键',
+    `promotion_refer_id`                        bigint                not null default 0 comment '活动id',
+    `member_create_start`                       bigint                not null default 0 comment '会员创建开始时间',
+    `member_create_end`                         bigint                not null default 0 comment '会员创建结束时间',
+    `total_amount_require_date_range_limit`     integer               not null default 0 comment '累计充值时间限制',
+    `promotion_percent`                         decimal(10,4)         not null default 0 comment '优惠百分比',
+    `cash_require_amount_flow_multiplier`       decimal(10,4)         not null default 0 comment '本金流水倍数',
+    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '优惠流水倍数',
+    `promotion_date_range_limit`                integer               not null default 0 comment '优惠时间限制',
+    `promotion_times_limit`                     integer               not null default 0 comment '优惠次数限制',
+    `extra`                                     json                  null comment '扩展字段',
+    `create_time`                               bigint                not null default 0 comment '创建时间',
+    `update_time`                               bigint                not null default 0 comment '修改时间',
+    `delete_time`                               bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     index `idx_promotion_refer_id` (`promotion_refer_id`)
 ) engine = InnoDB
@@ -102,15 +102,15 @@ create table `promotion_condition`
 drop table if exists `promotion_refer`;
 create table `promotion_refer`
 (
-    `id`                                  bigint auto_increment,
-    `promotion_id`                        bigint                not null default 0,
-    `deposit_config_id_list`              json                  null,
-    `creator_id`                          bigint                not null default 0,
-    `updater_id`                          bigint                not null default 0,
-    `extra`                               json                  null,
-    `create_time`                         bigint                not null default 0,
-    `update_time`                         bigint                not null default 0,
-    `delete_time`                         bigint                not null default 0,
+    `id`                                  bigint auto_increment comment '主键',
+    `promotion_id`                        bigint                not null default 0 comment '优惠id',
+    `deposit_config_id_list`              json                  null comment '充值配置id列表',
+    `creator_id`                          bigint                not null default 0 comment '创建者id',
+    `updater_id`                          bigint                not null default 0 comment '更新者id',
+    `extra`                               json                  null comment '扩展字段',
+    `create_time`                         bigint                not null default 0 comment '创建时间',
+    `update_time`                         bigint                not null default 0 comment '修改时间',
+    `delete_time`                         bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     unique `idx_promotion_id` (`promotion_id`)
 ) engine = InnoDB
@@ -120,15 +120,15 @@ create table `promotion_refer`
 drop table if exists `invite_promotion_condition`;
 create table `invite_promotion_condition`
 (
-    `id`                                        bigint auto_increment,
-    `promotion_refer_id`                        bigint                not null default 0,
-    `min_invitees`                              integer               not null default 0,
-    `max_invitees`                              integer               not null default 0,
-    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
-    `extra`                                     json                  null,
-    `create_time`                               bigint                not null default 0,
-    `update_time`                               bigint                not null default 0,
-    `delete_time`                               bigint                not null default 0,
+    `id`                                        bigint auto_increment comment '主键',
+    `promotion_refer_id`                        bigint                not null default 0 comment '活动id',
+    `min_invitees`                              integer               not null default 0 comment '最小邀请人数',
+    `max_invitees`                              integer               not null default 0 comment '最大邀请人数',
+    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '优惠流水倍数',
+    `extra`                                     json                  null comment '扩展字段',
+    `create_time`                               bigint                not null default 0 comment '创建时间',
+    `update_time`                               bigint                not null default 0 comment '修改时间',
+    `delete_time`                               bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     index `idx_promotion_refer_id` (`promotion_refer_id`)
 ) engine = InnoDB
@@ -138,16 +138,16 @@ create table `invite_promotion_condition`
 drop table if exists `invite_promotion_custom`;
 create table `invite_promotion_custom`
 (
-    `id`                                        bigint auto_increment,
-    `promotion_refer_id`                        bigint                not null default 0,
-    `applicable_user_types`                     json                  null,
-    `is_invitee_promotion_on`                   tinyint               not null default 0,
-    `date_range_limit`                          integer               not null default 0,
-    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0,
-    `extra`                                     json                  null,
-    `create_time`                               bigint                not null default 0,
-    `update_time`                               bigint                not null default 0,
-    `delete_time`                               bigint                not null default 0,
+    `id`                                        bigint auto_increment comment '主键',
+    `promotion_refer_id`                        bigint                not null default 0 comment '活动id',
+    `applicable_user_types`                     json                  null comment '适用用户类型',
+    `is_invitee_promotion_on`                   tinyint               not null default 0 comment '是否开启被邀请人优惠',
+    `date_range_limit`                          integer               not null default 0 comment '时间限制',
+    `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '优惠流水倍数',
+    `extra`                                     json                  null comment '扩展字段',
+    `create_time`                               bigint                not null default 0 comment '创建时间',
+    `update_time`                               bigint                not null default 0 comment '修改时间',
+    `delete_time`                               bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     index `idx_promotion_refer_id` (`promotion_refer_id`)
 ) engine = InnoDB
@@ -157,18 +157,18 @@ create table `invite_promotion_custom`
 drop table if exists `user_invitation_stat`;
 create table `user_invitation_stat`
 (
-    `id`                                        bigint auto_increment,
-    `invitee_id`                                bigint                not null default 0,
-    `inviter_id`                                bigint                not null default 0,
-    `company_id`                                bigint                not null default 0,
-    `invitee_register_time`                     bigint                not null default 0,
-    `inviter_user_type`                         tinyint               not null default 0,
-    `disbursed`                                 bool                  not null default 0,
-    `invitee_disbursed`                         bool                  not null default 0,
-    `extra`                                     json                  null,
-    `create_time`                               bigint                not null default 0,
-    `update_time`                               bigint                not null default 0,
-    `delete_time`                               bigint                not null default 0,
+    `id`                                        bigint auto_increment comment '主键',
+    `invitee_id`                                bigint                not null default 0 comment '被邀请人id',
+    `inviter_id`                                bigint                not null default 0 comment '邀请人id',
+    `company_id`                                bigint                not null default 0 comment '公司id',
+    `invitee_register_time`                     bigint                not null default 0 comment '被邀请人注册时间',
+    `inviter_user_type`                         tinyint               not null default 0 comment '邀请人用户类型',
+    `disbursed`                                 bool                  not null default 0 comment '邀请人已发放',
+    `invitee_disbursed`                         bool                  not null default 0 comment '被邀请人已发放',
+    `extra`                                     json                  null comment '扩展字段',
+    `create_time`                               bigint                not null default 0 comment '创建时间',
+    `update_time`                               bigint                not null default 0 comment '修改时间',
+    `delete_time`                               bigint                not null default 0 comment '删除时间',
     primary key (`id`),
     unique `idx_invitee_id` (`invitee_id`)
 ) engine = InnoDB
@@ -180,16 +180,16 @@ create table `user_invitation_stat`
 drop table if exists `lucky_wheel_prize`;
 create table `lucky_wheel_prize`
 (
-    `id`                          bigint auto_increment,
+    `id`                          bigint auto_increment comment '主键',
     `promotion_refer_id`          bigint                not null default 0 comment '活动id',
     `bonus`                       bigint                not null default 0 comment '奖金',
     `amount_limit`                bigint                not null default 0 comment '奖励上限',
     `amount_awarded`              bigint                not null default 0 comment '已发放奖励',
     `probability`                 int                   not null default 0 comment '概率',
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '流水倍数',
-    `extra`                       json                  null,
-    `create_time`                 bigint                not null default 0,
-    `update_time`                 bigint                not null default 0,
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '修改时间',
     primary key (`id`),
     index `idx_promotion_refer_id` (`promotion_refer_id`)
 ) engine = InnoDB
@@ -200,13 +200,13 @@ create table `lucky_wheel_prize`
 drop table if exists `user_spins`;
 create table `user_spins`
 (
-    `id`                          bigint auto_increment,
+    `id`                          bigint auto_increment comment '主键',
     `user_id`                     bigint                not null default 0 comment '用户id',
     `promotion_id`                bigint                not null default 0 comment '活动id',
     `bonus`                       bigint                not null default 0 comment '实际抽中奖励',
     `prize_id`                    bigint                not null default 0 comment '奖品id',
-    `extra`                       json                  null,
-    `create_time`                 bigint                not null default 0,
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
     primary key (`id`),
     index `idx_user_id_promotion_id` (`user_id`, `promotion_id`),
     index `idx_create_time` (`create_time`)
@@ -217,7 +217,7 @@ create table `user_spins`
 DROP TABLE IF EXISTS promotion_condition_currency;
 CREATE TABLE promotion_condition_currency
 (
-    `id`          bigint auto_increment,
+    `id`          bigint auto_increment comment '主键',
     `condition_id` bigint not null comment '推广条件ID',
     `currency`     varchar(16) not null comment '币种',
     `total_amount_require` decimal(20,6) not null default 0 comment '累计充值要求',
@@ -225,7 +225,7 @@ CREATE TABLE promotion_condition_currency
     `amount_require` decimal(20,6) not null default 0 comment '金额要求',
     `promotion_stable` decimal(20,6) not null default 0 comment '单笔固定奖励',
     `promotion_max_limit` decimal(20,6) not null default 0 comment '活动奖励上限',
-    `extra`                       json                  null,
+    `extra`                       json                  null comment '扩展字段',
     `create_time`  bigint not null comment '创建时间',
     `update_time`  bigint not null comment '修改时间',
     `delete_time`  bigint not null comment '删除时间',
@@ -238,13 +238,13 @@ CREATE TABLE promotion_condition_currency
 DROP TABLE IF EXISTS invite_promotion_condition_currency;
 CREATE TABLE invite_promotion_condition_currency
 (
-    `id`          bigint auto_increment,
+    `id`          bigint auto_increment comment '主键',
     `invite_promotion_condition_id` bigint not null comment '邀请条件ID',
     `currency`     varchar(16) not null comment '币种',
     `deposit_amount_threshold` decimal(20,6) not null comment '累计充值要求',
     `bet_amount_threshold` decimal(20,6) not null comment '累计下注要求',
     `reward_amount_per_invitee` decimal(20,6) not null comment '奖励金额',
-    `extra`                       json                  null,
+    `extra`                       json                  null comment '扩展字段',
     `create_time`  bigint not null comment '创建时间',
     `update_time`  bigint not null comment '修改时间',
     `delete_time`  bigint not null comment '删除时间',
@@ -257,13 +257,13 @@ CREATE TABLE invite_promotion_condition_currency
 DROP TABLE IF EXISTS invite_promotion_custom_currency;
 CREATE TABLE invite_promotion_custom_currency
 (
-    `id`          bigint auto_increment,
+    `id`          bigint auto_increment comment '主键',
     `invite_promotion_custom_id` bigint not null comment '邀请条件ID',
     `currency`     varchar(16) not null comment '币种',
     `deposit_amount_threshold` decimal(20,6) not null comment '累计充值要求',
     `bet_amount_threshold` decimal(20,6) not null comment '累计下注要求',
     `reward_amount` decimal(20,6) not null comment '奖励金额',
-    `extra`                       json                  null,
+    `extra`                       json                  null comment '扩展字段',
     `create_time`  bigint not null comment '创建时间',
     `update_time`  bigint not null comment '修改时间',
     `delete_time`  bigint not null comment '删除时间',

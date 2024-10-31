@@ -178,7 +178,7 @@ message ListPromotionRequest {
   int32 type = 2;
   Pagination pagination = 1;
   int64 companyId = 3;
-  int64 subType = 4; //0全部 1有效期内
+  bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
 }
 
 message ListPromotionResponse {
@@ -742,6 +742,7 @@ message UserInfo {
   string name = 2;
   string account = 3;
   int64 id = 4;
+  int32  agentLevel = 5;
 }
 
 message UserInfoFull {
