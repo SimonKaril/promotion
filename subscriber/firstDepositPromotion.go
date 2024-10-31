@@ -118,6 +118,7 @@ func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context,
 
 	for _, condition := range firstDepositProm.FirstDepositPromotionConditionList {
 		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		logx.Infof("lookupFirstDepositPromotionCondition conditionCurrency: %+v", conditionCurrency)
 		if order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
 			return &condition, conditionCurrency, nil
 		}
@@ -183,18 +184,6 @@ func (p *MQSubHandler) firstDepositPromotion(ctx context.Context, user *users.Us
 	if conditionCurrency.PromotionMaxLimit.GreaterThan(decimal.Zero) && promAmount.GreaterThan(conditionCurrency.PromotionMaxLimit) {
 		promAmount = conditionCurrency.PromotionMaxLimit
 	}
-
-	// 不能超过当日优惠最大限
-	//if firstDepositProm.Promotion.DailyPromotionLimit > 0 {
-	//	sum, err := p.sumPromotionDailyAmount(ctx, order.CreateTime, firstDepositProm.PromotionId)
-	//	if err != nil {
-	//		return err
-	//	}
-	//	if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(firstDepositProm.Promotion.DailyPromotionLimit)) {
-	//		logx.Infof("Exceed the daily promotion limit, orderId: %v, firstDepositPromotionId: %v", order.MerchantUniqueOrderId, firstDepositProm.Id)
-	//		return nil
-	//	}
-	//}
 
 	promTrans := &model.PromotionTransaction{
 		TransactionId:       order.MerchantUniqueOrderId,
