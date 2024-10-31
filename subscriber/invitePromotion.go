@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -18,9 +19,10 @@ import (
 )
 
 func (p *MQSubHandler) InvitePromotionHandler(event broker.Event) (err error) {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 	defer func() {
 		if err != nil {
-			logx.Errorf("InvitePromotionHandler err(%+v)", err)
+			logx.WithContext(ctx).WithContext(ctx).Errorf("InvitePromotionHandler err(%+v)", err)
 			go func() {
 				p.retry(TopicInvitePromotion, TopicInvitePromotionDied, event, err)
 			}()
@@ -28,11 +30,11 @@ func (p *MQSubHandler) InvitePromotionHandler(event broker.Event) (err error) {
 		_ = event.Ack()
 	}()
 
-	ctx := context.Background()
 	return p.processUserRegistration(ctx, event)
 }
 
 func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (err error) {
+
 	defer func() {
 		if err != nil {
 			go func() {
@@ -42,29 +44,30 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 		_ = event.Ack()
 	}()
 
-	ctx := context.Background()
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
 	var receiveData PromotionDisbursementSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
-	logx.Infof("InvitePromotionDisbursementHandler receive promotion disbursement(%+v)", receiveData)
+	logx.WithContext(ctx).Infof("InvitePromotionDisbursementHandler receive promotion disbursement(%+v)", receiveData)
 
 	txn, err := p.svcCtx.Dao.PromotionTransactionDao().Get(ctx, receiveData.TransactionId)
 	if err != nil {
-		logx.Errorf("get promotion transaction err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get promotion transaction err(%+v)", err)
 		return
 	}
 
 	//invitePromotion, err := p.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(ctx, txn.PromotionId)
 	//if err != nil {
-	//	logx.Errorf("get promotion err(%+v)", err)
+	//	logx.WithContext(ctx).Errorf("get promotion err(%+v)", err)
 	//	return
 	//}
 	invitePromotion := txn.Extra.Data().InvitePromotionSnapshot
 	if invitePromotion == nil {
-		logx.Errorf("get promotion err(%+v)", errors.New("invite promotion is nil"))
+		logx.WithContext(ctx).Errorf("get promotion err(%+v)", errors.New("invite promotion is nil"))
 		return
 	}
 
@@ -95,7 +98,7 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 	}
 
 	if requireAmountFlowMultiplier == nil || currency == "" {
-		logx.Errorf("requireAmountFlowMultiplier currency is undefined promotion(%+v) transaction (%+v)", invitePromotion, txn)
+		logx.WithContext(ctx).Errorf("requireAmountFlowMultiplier currency is undefined promotion(%+v) transaction (%+v)", invitePromotion, txn)
 		return
 	}
 
@@ -135,20 +138,20 @@ func (p *MQSubHandler) findInviterRequireAmountFlowMultiplierAndCurrency(inviteP
 func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker.Event) (err error) {
 	var receiveData mqMsg.UserRegisterSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
-	logx.Infof("InvitePromotionHandler receive user register(%+v)", receiveData)
+	logx.WithContext(ctx).Infof("InvitePromotionHandler receive user register(%+v)", receiveData)
 
 	userClient := users.NewUsersClient(p.svcCtx.UsersCli.Conn())
 	inviteResp, err := userClient.GetUserInvitationDetail(ctx, &users.GetUserInvitationDetailRequest{UserId: receiveData.UserId})
 	if err != nil {
-		logx.Errorf("get user invitation detail err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get user invitation detail err(%+v)", err)
 		return err
 	}
 	if inviteResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user invitation detail err(%+v)", inviteResp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user invitation detail err(%+v)", inviteResp.BaseResp)
 		return errors.Errorf("get user invitation detail err(%+v)", inviteResp.BaseResp)
 	}
 
@@ -165,11 +168,11 @@ func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker
 	// 获取邀请人信息
 	inviterInfo, err := userClient.GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: inviteResp.InvitationInfo.InviterId})
 	if err != nil {
-		logx.Errorf("get user info err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
 		return err
 	}
 	if inviterInfo.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user info err(%+v)", inviteResp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", inviteResp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", inviteResp.BaseResp)
 	}
 

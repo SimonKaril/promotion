@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
 func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err error) {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
 	defer func() {
 		if err != nil {
 			go func() {
@@ -21,23 +24,21 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 
 	var receiveData PromotionDisbursementSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
-	logx.Infof("LuckyWheelDisbursementHandler receive promotion disbursement(%+v)", receiveData)
-
-	ctx := context.Background()
+	logx.WithContext(ctx).Infof("LuckyWheelDisbursementHandler receive promotion disbursement(%+v)", receiveData)
 
 	txn, err := p.svcCtx.Dao.PromotionTransactionDao().Get(ctx, receiveData.TransactionId)
 	if err != nil {
-		logx.Errorf("get promotion transaction err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get promotion transaction err(%+v)", err)
 		return
 	}
 
 	luckyWheelPromotion, err := p.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, txn.PromotionId)
 	if err != nil {
-		logx.Errorf("get promotion err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get promotion err(%+v)", err)
 		return
 	}
 
@@ -49,7 +50,7 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 		}
 	}
 	if reward == nil {
-		logx.Errorf("lucky wheel prize not found (%+v)", txn)
+		logx.WithContext(ctx).Errorf("lucky wheel prize not found (%+v)", txn)
 		return
 	}
 

@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -21,9 +22,11 @@ import (
 
 // DepositPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
 func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
 	defer func() {
 		if err != nil {
-			logx.Errorf("DepositPromotionHandler err(%+v)", err)
+			logx.WithContext(ctx).Errorf("DepositPromotionHandler err(%+v)", err)
 			go func() {
 				p.retry(TopicDepositPromotion, TopicDepositPromotionDied, event, err)
 			}()
@@ -33,15 +36,13 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 
 	var receiveData mqMsg.CashFlowDepositOrderSync
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
 
 	order := receiveData.Model
 
-	logx.Infof("DepositPromotionHandler receive deposit order(%+v)", order.Id)
-
-	ctx := context.Background()
+	logx.WithContext(ctx).Infof("DepositPromotionHandler receive deposit order(%+v)", order.Id)
 
 	// 只关注用户自行发起的充值订单
 	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
@@ -55,27 +56,27 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 
 	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
 	if err != nil {
-		logx.Errorf("get user info err(%+v)", err)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
 		return err
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user info err(%+v)", resp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", resp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
 	}
 
 	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(context.Background(), &users.GetCompanyDetailsRequest{Id: resp.User.CompanyId})
 	if err != nil {
-		logx.Errorf("GetCompanyDetails err(%+v)", err)
+		logx.WithContext(ctx).Errorf("GetCompanyDetails err(%+v)", err)
 		return err
 	}
 	if companyResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("get user info err(%+v)", companyResp.BaseResp)
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", companyResp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", companyResp.BaseResp)
 	}
 
 	err = p.depositPromotion(ctx, resp.User, &order, companyResp.Element.Company.CompanyExtra.Timezone)
 	if err != nil {
-		logx.Errorf("depositPromotion err(%+v)", err)
+		logx.WithContext(ctx).Errorf("depositPromotion err(%+v)", err)
 		return err
 	}
 
@@ -125,7 +126,7 @@ func (p *MQSubHandler) lookupDepositPromotionCondition(ctx context.Context, orde
 		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
 		ok, err := p.checkDepositPromotionConditionIsOk(ctx, order, depositProm, &condition, conditionCurrency, timezone)
 		if err != nil {
-			logx.Errorf("checkDepositPromotionConditionIsOk err(%+v)", err)
+			logx.WithContext(ctx).Errorf("checkDepositPromotionConditionIsOk err(%+v)", err)
 			return nil, nil, errors.Wrapf(err, "checkDepositPromotionConditionIsOk err")
 		}
 		if ok {
@@ -171,7 +172,7 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	if err != nil {
 		return false, errors.Wrapf(err, "list promotion transaction err")
 	}
-	logx.Infof("checkDepositPromotionTimesLimit transactionList(%+v) condition(%+v)", transactionList, condition)
+	logx.WithContext(ctx).Infof("checkDepositPromotionTimesLimit transactionList(%+v) condition(%+v)", transactionList, condition)
 
 	return len(transactionList) < int(condition.PromotionTimesLimit), nil
 }
@@ -182,7 +183,7 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 
 	// 判断是否满足单笔满的条件
 	if isAmountRequire {
-		logx.Infof("checkDepositAmountConditionIsOk isAmountRequire order.Amount(%v) conditionCurrency(%+v)", order.Amount, conditionCurrency)
+		logx.WithContext(ctx).Infof("checkDepositAmountConditionIsOk isAmountRequire order.Amount(%v) conditionCurrency(%+v)", order.Amount, conditionCurrency)
 		return order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire), nil
 	}
 
@@ -221,19 +222,19 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 		CreateTimeEnd:       end.UnixMilli(),
 	})
 	if err != nil {
-		logx.Errorf("SumAmountForUserDeposit err(%+v)", err)
+		logx.WithContext(ctx).Errorf("SumAmountForUserDeposit err(%+v)", err)
 		return false, err
 	}
 	if sumResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("SumAmountForUserDeposit err(%+v)", sumResp.BaseResp)
+		logx.WithContext(ctx).Errorf("SumAmountForUserDeposit err(%+v)", sumResp.BaseResp)
 		return false, errors.Errorf("SumAmountForUserDeposit err(%+v)", sumResp.BaseResp)
 	}
 	sum, err := decimal.NewFromString(sumResp.Sum)
 	if err != nil {
-		logx.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
+		logx.WithContext(ctx).Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 		return false, errors.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
 	}
-	logx.Infof("checkDepositAmountConditionIsOk totalAmountRequire sum(%v) conditionCurrency(%+v)", sum, conditionCurrency)
+	logx.WithContext(ctx).Infof("checkDepositAmountConditionIsOk totalAmountRequire sum(%v) conditionCurrency(%+v)", sum, conditionCurrency)
 	return sum.GreaterThanOrEqual(conditionCurrency.TotalAmountRequire), nil
 }
 
@@ -279,18 +280,18 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 	// 找出符合该笔订单情况的充值活动
 	depositProm, err := p.getDepositPromotionForOrder(ctx, order)
 	if err != nil {
-		logx.Errorf("getDepositPromotionForOrder err(%+v)", err)
+		logx.WithContext(ctx).Errorf("getDepositPromotionForOrder err(%+v)", err)
 		return err
 	}
 	// 没有符合的充值活动，则略过
 	if depositProm == nil {
-		logx.Infof("no matching deposit promotion found, orderId: %v", order.MerchantUniqueOrderId)
+		logx.WithContext(ctx).Infof("no matching deposit promotion found, orderId: %v", order.MerchantUniqueOrderId)
 		return nil
 	}
 
 	// 确定用户创建时间在活动设置区间内，由于优惠活动的设置可能已经发生变更，这里必须要每次进行判断
 	if user.CreateTime < depositProm.Promotion.MemberCreateStart || user.CreateTime > depositProm.Promotion.MemberCreateEnd {
-		logx.Infof("user create time not between deposit promotion config, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
+		logx.WithContext(ctx).Infof("user create time not between deposit promotion config, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
 		return nil
 	}
 
@@ -300,7 +301,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 		return err
 	}
 	if condition == nil {
-		logx.Infof("no matching deposit promotion condition found, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
+		logx.WithContext(ctx).Infof("no matching deposit promotion condition found, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
 		return nil
 	}
 
@@ -319,7 +320,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 			return err
 		}
 		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
-			logx.Infof("Exceed the daily promotion limit, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
+			logx.WithContext(ctx).Infof("Exceed the daily promotion limit, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
 			return nil
 		}
 	}
@@ -337,10 +338,10 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 
 	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
 	if err != nil && !utils.IsDuplicateKeyError(err) {
-		logx.Errorf("depositPromotion SavePromotionTransaction err(%+v)", err)
+		logx.WithContext(ctx).Errorf("depositPromotion SavePromotionTransaction err(%+v)", err)
 		return err
 	}
-	logx.Infof("depositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
+	logx.WithContext(ctx).Infof("depositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            promTrans,
