@@ -177,7 +177,7 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		for _, invite := range invites {
 			fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
 			for _, currency := range prom.Promotion.CurrencyCode {
-				target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String())
+				target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String(), conditionCurrencyMap[currency].BetAmountThreshold.String())
 				// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
 				// 如果目标没有完成， FulfillTime 为 0
 				if err != nil {
@@ -316,7 +316,7 @@ type FulfilledTarget struct {
 	Currency      string
 }
 
-func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, userId, start, end int64, currencyCode, targetAmount string) (*FulfilledTarget, error) {
+func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, userId, start, end int64, currencyCode, depositTarget, betTarget string) (*FulfilledTarget, error) {
 	cashFlowClient := cashFlow.NewCashFlowClient(t.svcCtx.CashFlowCli.Conn())
 	financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
 
@@ -330,7 +330,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			req := &cashFlow.GetFirstFulfilledDepositTimeRequest{
 				UserId:          userId,
 				CurrencyCode:    currencyCode,
-				TargetAmount:    targetAmount,
+				TargetAmount:    depositTarget,
 				CreateTimeStart: start,
 				CreateTimeEnd:   end,
 			}
@@ -349,7 +349,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			req := &finance.GetFirstFulfilledBetTimeRequest{
 				UserId:          userId,
 				CurrencyCode:    currencyCode,
-				TargetAmount:    targetAmount,
+				TargetAmount:    betTarget,
 				CreateTimeStart: start,
 				CreateTimeEnd:   end,
 			}
