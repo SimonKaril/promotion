@@ -111,8 +111,8 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 
 func (l *UpdateInvitationPromotionLogic) getConditionUpdateDetails(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) ([]model.InvitePromotionCondition, []model.InvitePromotionCondition, []model.InviteConditionCurrency) {
 	prevConditionMap := make(map[int64]model.InvitePromotionCondition)
-	for _, currencyInfo := range promo.InvitationPromotionConditionList {
-		prevConditionMap[currencyInfo.Id] = currencyInfo
+	for _, cond := range promo.InvitationPromotionConditionList {
+		prevConditionMap[cond.Id] = cond
 	}
 	//要增改的条件
 	upsertConditions := make([]model.InvitePromotionCondition, 0)
@@ -122,13 +122,13 @@ func (l *UpdateInvitationPromotionLogic) getConditionUpdateDetails(in *promotion
 	deleteCondCurrencies := make([]model.InviteConditionCurrency, 0)
 	for _, cond := range in.InvitePromotionConditionList {
 		prevCondCurrencyMap := make(map[int64]model.InviteConditionCurrency)
-		if prevCondition, ok := prevConditionMap[cond.Id]; ok {
-			for _, currencyInfo := range prevCondition.CurrencyAmountInfoList {
-				prevCondCurrencyMap[currencyInfo.Id] = currencyInfo
+		if prevCondition, ok := prevConditionMap[cond.Id]; ok { // 条件id存在之前的conditionList中，说明是更新该条件。 cond.Id只有0(ok: false），或者之前id(ok: true)
+			for _, currencyInfo := range prevCondition.CurrencyAmountInfoList { // 遍历该条件的货币信息
+				prevCondCurrencyMap[currencyInfo.Id] = currencyInfo // 保存之前的货币信息， key为货币信息id. 用于后续判断是否删除
 			}
-			delete(prevConditionMap, prevCondition.Id)
+			delete(prevConditionMap, prevCondition.Id) // 需要更新的条件已经记录完毕，删除
 		}
-		// 要增改的条件货币信息
+		// 保存要增改的条件货币信息
 		upsertCondCurrencies := make([]model.InviteConditionCurrency, 0)
 
 		for _, currencyInfo := range cond.InvitePromotionConditionCurrencyList {
