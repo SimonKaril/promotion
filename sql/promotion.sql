@@ -161,6 +161,7 @@ create table `user_invitation_stat`
     `invitee_id`                                bigint                not null default 0 comment '被邀请人id',
     `inviter_id`                                bigint                not null default 0 comment '邀请人id',
     `company_id`                                bigint                not null default 0 comment '公司id',
+    `agent_id`                                  bigint                not null default 0 comment '代理ID',
     `invitee_register_time`                     bigint                not null default 0 comment '被邀请人注册时间',
     `inviter_user_type`                         tinyint               not null default 0 comment '邀请人用户类型',
     `disbursed`                                 bool                  not null default 0 comment '邀请人已发放',
