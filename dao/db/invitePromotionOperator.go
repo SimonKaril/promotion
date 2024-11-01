@@ -79,7 +79,7 @@ func (o *InvitePromotionOperator) BulkUpdates(ctx context.Context, args *BulkUpd
 		}
 
 		if len(args.DeleteConditionCurrencies) > 0 {
-			if err := tx.Table(model.TableNameInvitePromotionCondition).Delete(args.DeleteConditionCurrencies).Error; err != nil {
+			if err := tx.Table(model.TableNameInvitePromotionConditionCurrency).Delete(args.DeleteConditionCurrencies).Error; err != nil {
 				return err
 			}
 		}
