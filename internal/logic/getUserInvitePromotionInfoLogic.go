@@ -54,14 +54,23 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		return nil, err
 	}
 
-	userInfoFull, err := getUserInfoFromUserId(l, in.UserId)
+	userInfo, err := getUserInfoFromUserIdNoCache(l, in.UserId)
 	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo getUserInfoFromUserId err: %v", err)
+		logx.Errorf("getUserInfoFromUserIdNoCache failed, err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return nil, err
 	}
+	//获取公司的currency，因为用户的currency可能是空
+	companyInfo, err := getUserInfoFromUserIdNoCache(l, userInfo.CompanyId)
+	if err != nil {
+		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+		return nil, err
+	}
+	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
+	currencies := companyInfo.OpenCurrency
 
-	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(userInfoFull.Currencies))}
+	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(currencies))}
 	if total >= 1 {
 		promotionIds := make([]int64, 0)
 		for _, prom := range promotions {
@@ -90,7 +99,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		for _, item := range lists {
 			currencyMap[item.Currency] += item.Amount.IntPart()
 		}
-		for _, currency := range userInfoFull.Currencies {
+		for _, currency := range currencies {
 			if v, ok := currencyMap[currency]; ok {
 				inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: v})
 				continue
@@ -99,7 +108,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 			inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: 0})
 		}
 	} else {
-		for _, currency := range userInfoFull.Currencies {
+		for _, currency := range currencies {
 			inviteUserInfo.Items = append(inviteUserInfo.Items, &promotion.CashItem{Currency: currency, Amount: 0})
 		}
 	}
