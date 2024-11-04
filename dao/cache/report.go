@@ -31,7 +31,7 @@ func (r *ReportOperator) SetUser(ctx context.Context, userInfo *promotion.UserIn
 	if err != nil {
 		return err
 	}
-	err = r.Redis.SetexCtx(ctx, getUserCacheKey(userInfo.User.Id), string(bytes), 600)
+	err = r.Redis.SetexCtx(ctx, getUserCacheKey(userInfo.User.Id), string(bytes), 60)
 	if err != nil {
 		return err
 	}

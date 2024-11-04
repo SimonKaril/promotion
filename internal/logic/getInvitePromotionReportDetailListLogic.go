@@ -132,15 +132,14 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		uidToUInfo[v.User.Id] = v
 	}
 	//获取公司的currency，因为用户的currency可能是空
-	companyUserInfo, err := getUserInfoFromUserId(l, stats[0].CompanyId)
+	companyInfo, err := getUserInfoFromUserIdNoCache(l, stats[0].CompanyId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserId failed, err:%v", err)
+		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return nil, err
 	}
-	logx.Infof("getUserInfoFromUserId:%d, companyUserInfo: %+v", stats[0].CompanyId, companyUserInfo)
-	currencies := companyUserInfo.Currencies
-
+	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
+	currencies := companyInfo.OpenCurrency
 	//获取 被邀请人下注的信息
 	clear(uIdSet)
 	for _, stat := range stats {
