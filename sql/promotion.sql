@@ -57,6 +57,7 @@ create table `promotion_transaction`
     `id`                          bigint auto_increment comment '主键',
     `transaction_id`              varchar(64)           not null default '' comment '交易id',
     `promotion_id`                bigint                not null default 0 comment '优惠id',
+    `key`                         tinyint               not null default 0 comment '优惠key',
     `condition_id`                bigint                not null default 0 comment '条件id',
     `user_id`                     bigint                not null default 0 comment '用户id',
     `condition_currency_id`       bigint                not null comment '币种金额条件id',
