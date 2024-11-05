@@ -252,11 +252,12 @@ func (p *MQSubHandler) checkDepositPromotionConditionIsOk(ctx context.Context, o
 	return p.checkDepositPromotionTimesLimit(ctx, order, depositProm, condition, timezone)
 }
 
-func (p *MQSubHandler) getDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder) (*model.DepositPromotion, error) {
+func (p *MQSubHandler) getDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder, companyId int64) (*model.DepositPromotion, error) {
 	// todo: 确保某个时间点上对于特定的deposit config最多只有一个充值满活动
 	proms, _, err := p.svcCtx.Dao.DepositPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(order.CreateTime),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
+		db.PromotionCompanyScope(companyId),
 		db.DisabledScope(false),
 	))
 	if err != nil {
@@ -279,7 +280,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 	}
 
 	// 找出符合该笔订单情况的充值活动
-	depositProm, err := p.getDepositPromotionForOrder(ctx, order)
+	depositProm, err := p.getDepositPromotionForOrder(ctx, order, user.CompanyId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getDepositPromotionForOrder err(%+v)", err)
 		return err
