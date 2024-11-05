@@ -58,6 +58,7 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 	proms, _, err := p.svcCtx.Dao.RegisterPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(user.CreateTime),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
+		db.PromotionCompanyScope(user.CompanyId),
 		db.DisabledScope(false),
 	))
 	if err != nil {

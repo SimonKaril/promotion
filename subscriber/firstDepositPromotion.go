@@ -71,10 +71,11 @@ func (p *MQSubHandler) FirstDepositPromotionHandler(event broker.Event) (err err
 	return nil
 }
 
-func (p *MQSubHandler) getFirstDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder) (*model.FirstDepositPromotion, error) {
+func (p *MQSubHandler) getFirstDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder, companyId int64) (*model.FirstDepositPromotion, error) {
 	proms, _, err := p.svcCtx.Dao.FirstDepositPromotionDao().List(ctx, db.PromotionFilterScope(
 		db.EventTimeScope(order.CreateTime),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
+		db.PromotionCompanyScope(companyId),
 		db.DisabledScope(false),
 	))
 	if err != nil {
@@ -134,7 +135,7 @@ func (p *MQSubHandler) firstDepositPromotion(ctx context.Context, user *users.Us
 	}
 
 	// 找出符合该笔订单情况的首存活动
-	firstDepositProm, err := p.getFirstDepositPromotionForOrder(ctx, order)
+	firstDepositProm, err := p.getFirstDepositPromotionForOrder(ctx, order, user.CompanyId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getFirstDepositPromtionForOrder err(%+v)", err)
 		return err
