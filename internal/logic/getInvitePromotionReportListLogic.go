@@ -85,8 +85,8 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			inviterIdToStatsMap[stat.InviterId] = append(inviterIdToStatsMap[stat.InviterId], stat)
 		}
 
-		//获取 邀请人 所对应的transaction
-		transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds))
+		//获取 邀请人 所对应的 邀请活动的 transaction
+		transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
 		if err != nil {
 			logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -191,6 +191,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	scopes = append(scopes)
 	transactionExts, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx,
 		db.UserIdsInScope(inviterIds),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.Selects("currency", "SUM(amount) as total_amount"),
 		db.Groups("currency"))
 	if err != nil {

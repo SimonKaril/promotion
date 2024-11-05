@@ -33,6 +33,7 @@ type PromotionTransaction struct {
 	UserId              int64           `gorm:"<-:create"`
 	Amount              decimal.Decimal `gorm:"<-:create"` // 优惠金额
 	Currency            string          `gorm:"<-:create"`
+	Key                 int32           `gorm:"<-:create"` // 活动类型
 	Extra               datatypes.JSONType[PromotionTransactionExtra]
 
 	CreateTime int64 `gorm:"autoCreateTime:milli"`

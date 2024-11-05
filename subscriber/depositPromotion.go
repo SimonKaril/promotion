@@ -209,7 +209,7 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 	// 第一个周期开始的时间为活动开始时间，之后的周期开始的时间为活动开始自然日00：00+周期限制
 	// 周期的截止时间为自然日的24：00+周期限制
 	start := eventStartTime
-	end := eventStartMidnight.Add(time.Hour * 24 * time.Duration(condition.PromotionDateRangeLimit))
+	end := eventStartMidnight.Add(time.Hour * 24 * time.Duration(condition.TotalAmountRequireDateRangeLimit))
 	if n > 0 {
 		start = eventStartMidnight.Add(time.Hour * 24 * time.Duration(n*condition.TotalAmountRequireDateRangeLimit))
 		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*condition.TotalAmountRequireDateRangeLimit))
@@ -335,6 +335,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 		Amount:              promAmount,
 		Currency:            conditionCurrency.Currency,
 		CreateTime:          order.CreateTime,
+		Key:                 int32(promotion.PromotionType_PromotionTypeDeposit),
 	}
 
 	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)

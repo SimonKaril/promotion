@@ -121,6 +121,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	//获取 用户的信息
 	userInfoFulls, err := getUserInfoFromUserIds(l, uIdSet)
 	if err != nil {
+		logx.Errorf("getUserInfoFromUserIds failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return nil, err
 	}
@@ -130,9 +131,15 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		v := v
 		uidToUInfo[v.User.Id] = v
 	}
-	//获取currency
-	currencies := uidToUInfo[stats[0].InviteeId].Currencies
-
+	//获取公司的currency，因为用户的currency可能是空
+	companyInfo, err := getUserInfoFromUserIdNoCache(l, stats[0].CompanyId)
+	if err != nil {
+		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+		return nil, err
+	}
+	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
+	currencies := companyInfo.OpenCurrency
 	//获取 被邀请人下注的信息
 	clear(uIdSet)
 	for _, stat := range stats {

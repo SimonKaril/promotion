@@ -121,6 +121,15 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
+func getUserInfoFromUserIdNoCache(l Logic, userId int64) (*users.User, error) {
+	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
+		return nil, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
+	}
+
+	return rpcUser.User, err
+}
+
 func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
 	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
 	if err != nil {
