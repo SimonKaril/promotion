@@ -4,6 +4,7 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -62,6 +63,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 				ConditionCurrencyId: 0, // conditionCurrencyId为0因为转盘活动奖励金不依赖条件，conditionCurrency只决定抽奖次数
 				Amount:              decimal.NewFromInt(prize.Bonus),
 				Currency:            currency,
+				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err

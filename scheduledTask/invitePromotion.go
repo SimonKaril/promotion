@@ -287,6 +287,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		Amount:              param.RewardAmount,
 		Currency:            param.CurrencyCode,
 		Extra:               datatypes.NewJSONType(snapshot),
+		Key:                 int32(promotion.PromotionType_PromotionTypeInvite),
 	}
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {

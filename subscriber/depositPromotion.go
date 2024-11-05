@@ -335,6 +335,7 @@ func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, o
 		Amount:              promAmount,
 		Currency:            conditionCurrency.Currency,
 		CreateTime:          order.CreateTime,
+		Key:                 int32(promotion.PromotionType_PromotionTypeDeposit),
 	}
 
 	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)

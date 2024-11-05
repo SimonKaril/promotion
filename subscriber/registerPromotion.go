@@ -108,6 +108,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 				Amount:              promAmount,
 				Currency:            currencyInfo.Currency,
 				CreateTime:          user.CreateTime,
+				Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
 			}
 
 			err := p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)

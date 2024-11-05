@@ -191,6 +191,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	scopes = append(scopes)
 	transactionExts, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx,
 		db.UserIdsInScope(inviterIds),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.Selects("currency", "SUM(amount) as total_amount"),
 		db.Groups("currency"))
 	if err != nil {
