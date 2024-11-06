@@ -66,7 +66,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats InviterIdListGroupInviterOrderTime err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 
 	result := make([]*promotion.InvitePromotionReportItem, 0, 10)
@@ -76,7 +76,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		if err != nil {
 			logx.Errorf("GetUserInvitationStats PageList err:%v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return res, err
+			return res, nil
 		}
 		//获取 邀请人 所对应的被邀请人 map
 		inviterIdToStatsMap := make(map[int64][]model.UserInvitationStat)
@@ -90,7 +90,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		if err != nil {
 			logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return res, err
+			return res, nil
 		}
 
 		//获取 邀请人 所对应的 transaction map
@@ -117,7 +117,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		if err != nil {
 			logx.Errorf("GetUserInvitationStats getUserInfoFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-			return nil, err
+			return res, nil
 		}
 
 		uidToUInfo := make(map[int64]*promotion.UserInfoFull)
@@ -169,7 +169,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 
 	scopes = append(scopes, db.InviteStatDisbursedScope(true)) //达标人数
@@ -177,7 +177,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 	//统计 总数据条数
 	scopes = scopes[:len(scopes)-1] //去掉上面的scope
@@ -185,7 +185,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao CountInviterIdListGroupInviterOrderTime err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 	//统计 总的获取奖金
 	scopes = append(scopes)
@@ -197,7 +197,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return nil, err
+		return res, nil
 	}
 
 	res.Bonus = make([]*promotion.CashItem, 0)

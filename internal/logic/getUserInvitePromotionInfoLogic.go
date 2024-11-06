@@ -33,25 +33,25 @@ func NewGetUserInvitePromotionInfoLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promotion.GetInvitePromotionUserInfoRequest) (*promotion.GetInvitePromotionUserInfoResponse, error) {
-	res := promotion.GetInvitePromotionUserInfoResponse{}
+	res := &promotion.GetInvitePromotionUserInfoResponse{}
 
 	if in.UserId <= 0 {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		return &res, nil
+		return res, nil
 	}
 
 	userInfo, err := getUserInfoFromUserIdNoCache(l, in.UserId)
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 	//获取公司的currency，因为用户的currency可能是空
 	companyInfo, err := getUserInfoFromUserIdNoCache(l, userInfo.CompanyId)
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
@@ -61,7 +61,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 	if err != nil {
 		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return nil, err
+		return res, nil
 	}
 
 	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(currencies))}
@@ -86,7 +86,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		if err != nil {
 			logx.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return &res, err
+			return res, nil
 		}
 
 		currencyMap := make(map[string]int64)
@@ -109,5 +109,5 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 
 	res.BaseResp = successResp()
 	res.InviteUserInfo = &inviteUserInfo
-	return &res, nil
+	return res, nil
 }
