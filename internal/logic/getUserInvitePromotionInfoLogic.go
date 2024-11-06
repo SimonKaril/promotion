@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
+	"time"
 )
 
 type GetUserInvitePromotionInfoLogic struct {
@@ -32,43 +33,36 @@ func NewGetUserInvitePromotionInfoLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promotion.GetInvitePromotionUserInfoRequest) (*promotion.GetInvitePromotionUserInfoResponse, error) {
-	res := promotion.GetInvitePromotionUserInfoResponse{}
+	res := &promotion.GetInvitePromotionUserInfoResponse{}
 
 	if in.UserId <= 0 {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		return &res, nil
-	}
-
-	//找到用户参加过的所有活动
-	promIds, err := l.svcCtx.Dao.PromotionTransactionDao().DistinctIntRow(l.ctx, "promotion_id", db.UserIdScope(in.UserId))
-	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo DistinctStringRow fail: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return &res, nil
-	}
-	//找到所有的 邀请活动
-	promotions, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.IdsScope(promIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
-	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return nil, err
+		return res, nil
 	}
 
 	userInfo, err := getUserInfoFromUserIdNoCache(l, in.UserId)
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 	//获取公司的currency，因为用户的currency可能是空
 	companyInfo, err := getUserInfoFromUserIdNoCache(l, userInfo.CompanyId)
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
+
+	//找到用户可能参与过的邀请活动
+	promotions, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	if err != nil {
+		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
 
 	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(currencies))}
 	if total >= 1 {
@@ -92,7 +86,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		if err != nil {
 			logx.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return &res, err
+			return res, nil
 		}
 
 		currencyMap := make(map[string]int64)
@@ -115,5 +109,5 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 
 	res.BaseResp = successResp()
 	res.InviteUserInfo = &inviteUserInfo
-	return &res, nil
+	return res, nil
 }

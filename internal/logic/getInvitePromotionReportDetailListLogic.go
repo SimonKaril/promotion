@@ -81,7 +81,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats PageList err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 
 	finalResult := make([]*promotion.InvitePromotionReportDetail, 0)
@@ -92,7 +92,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, err
+		return res, nil
 	}
 
 	if len(stats) == 0 {
@@ -123,7 +123,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIds failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 
 	uidToUInfo := make(map[int64]*promotion.UserInfoFull)
@@ -136,7 +136,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return nil, err
+		return res, nil
 	}
 	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
