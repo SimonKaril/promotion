@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
+	"time"
 )
 
 type GetUserInvitePromotionInfoLogic struct {
@@ -39,21 +40,6 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		return &res, nil
 	}
 
-	//找到用户参加过的所有活动
-	promIds, err := l.svcCtx.Dao.PromotionTransactionDao().DistinctIntRow(l.ctx, "promotion_id", db.UserIdScope(in.UserId))
-	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo DistinctStringRow fail: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return &res, nil
-	}
-	//找到所有的 邀请活动
-	promotions, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.IdsScope(promIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
-	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return nil, err
-	}
-
 	userInfo, err := getUserInfoFromUserIdNoCache(l, in.UserId)
 	if err != nil {
 		logx.Errorf("getUserInfoFromUserIdNoCache failed, err: %v", err)
@@ -69,6 +55,14 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 	}
 	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
+
+	//找到用户可能参与过的邀请活动
+	promotions, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	if err != nil {
+		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return nil, err
+	}
 
 	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(currencies))}
 	if total >= 1 {
