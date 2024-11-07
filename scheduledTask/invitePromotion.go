@@ -93,7 +93,7 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 
 	for _, invite := range inviteList {
 		registerDay := time.UnixMilli(invite.InviteeRegisterTime).In(loc)
-		registerDayMidnight := registerDay.Truncate(24 * time.Hour)
+		registerDayMidnight := utils.TruncateToDayByTimezone(registerDay)
 		duration := time.Hour * 24 * time.Duration(prom.InvitePromotionCustom.DateRangeLimit)
 		var hasError bool
 		end := registerDayMidnight.Add(duration)
