@@ -64,7 +64,8 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
 	}
 
-	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(context.Background(), &users.GetCompanyDetailsRequest{Id: resp.User.CompanyId})
+	logx.WithContext(ctx).Infof("DepositPromotionHandler GetCompanyDetails %d", resp.User.CompanyId)
+	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: resp.User.CompanyId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("GetCompanyDetails err(%+v)", err)
 		return err
@@ -74,6 +75,7 @@ func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
 		return errors.Errorf("get user info err(%+v)", companyResp.BaseResp)
 	}
 
+	logx.WithContext(ctx).Infof("DepositPromotionHandler GetCompanyDetails resp(%+v)", companyResp)
 	err = p.depositPromotion(ctx, resp.User, &order, companyResp.Element.Company.CompanyExtra.Timezone)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("depositPromotion err(%+v)", err)
@@ -187,10 +189,12 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 		return order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire), nil
 	}
 
+	logx.WithContext(ctx).Infof("checkDepositAmountConditionIsOk LoadLocation %s", timezone)
 	loc, err := time.LoadLocation(timezone)
 	if err != nil {
 		loc = time.UTC
 	}
+	logx.WithContext(ctx).Infof("checkDepositAmountConditionIsOk location %+v", loc)
 
 	eventStartTime := time.UnixMilli(depositProm.Promotion.EventStart).In(loc)
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
@@ -215,13 +219,15 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*condition.TotalAmountRequireDateRangeLimit))
 	}
 
-	sumResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, &cashFlow.SumAmountForUserDepositRequest{
+	req := &cashFlow.SumAmountForUserDepositRequest{
 		UserId:              order.UserId,
 		Currency:            conditionCurrency.Currency,
 		DepositConfigIdList: depositProm.DepositConfigIdList,
 		CreateTimeStart:     start.UnixMilli(),
 		CreateTimeEnd:       end.UnixMilli(),
-	})
+	}
+	logx.Infof("checkDepositAmountConditionIsOk SumAmountForUserDeposit req(%+v)", req)
+	sumResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, req)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SumAmountForUserDeposit err(%+v)", err)
 		return false, err
