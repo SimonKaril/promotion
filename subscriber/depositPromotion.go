@@ -147,8 +147,8 @@ func (p *MQSubHandler) checkDepositPromotionTimesLimit(ctx context.Context, orde
 	eventStartTime := time.UnixMilli(depositProm.Promotion.EventStart).In(loc)
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
-	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+	eventStartMidnight := utils.TruncateToDayByTimezone(eventStartTime)
+	orderCreateMidnight := utils.TruncateToDayByTimezone(orderCreateTime)
 
 	daysGap := int32(orderCreateMidnight.Sub(eventStartMidnight).Hours() / 24)
 
@@ -199,8 +199,8 @@ func (p *MQSubHandler) checkDepositAmountConditionIsOk(ctx context.Context, orde
 	eventStartTime := time.UnixMilli(depositProm.Promotion.EventStart).In(loc)
 	orderCreateTime := time.UnixMilli(order.CreateTime).In(loc)
 
-	eventStartMidnight := eventStartTime.Truncate(24 * time.Hour)
-	orderCreateMidnight := orderCreateTime.Truncate(24 * time.Hour)
+	eventStartMidnight := utils.TruncateToDayByTimezone(eventStartTime)
+	orderCreateMidnight := utils.TruncateToDayByTimezone(orderCreateTime)
 	//PS: 因为找活动的条件就是订单时间在活动时间范围内，所以不需要判断订单时间
 
 	// 判断是否满足充值满的条件
