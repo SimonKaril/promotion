@@ -79,85 +79,139 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			inviterIdToInviteesMap[stat.InviterId] = append(inviterIdToInviteesMap[stat.InviterId], stat)
 		}
 
-		//获取 邀请人 所对应的 邀请活动的 transaction
-		transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
-		if err != nil {
-			logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
-			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return res, nil
-		}
-
-		//获取 邀请人 所对应的 transaction map
-		inviterIdToTransactionMap := make(map[int64][]model.PromotionTransactionExt)
-		for _, transaction := range transactions {
-			inviterIdToTransactionMap[transaction.UserId] = append(inviterIdToTransactionMap[transaction.UserId], transaction)
-		}
-
-		uIdSet := make(map[int64]struct{})
-		for _, stat := range stats {
-			uIdSet[stat.InviteeId] = struct{}{}
-			if _, ok := uIdSet[stat.InviterId]; !ok {
-				uIdSet[stat.InviterId] = struct{}{}
-			}
-			if _, ok := uIdSet[stat.AgentId]; !ok {
-				uIdSet[stat.AgentId] = struct{}{}
-			}
-		}
-		//获取所有用户信息
-		userList, err := getUsersFromUserIds(l, uIdSet)
+		//获取 uId set
+		uIdSet := getUIdSet(&stats)
+		//获取 userInfo map
+		uIdToUInfo, err := l.getUIdToUInfo(uIdSet)
 		if err != nil {
 			logx.Errorf("GetUserInvitationStats getUsersFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, nil
 		}
-
-		uidToUInfo := make(map[int64]*promotion.UserInfo)
-		for _, v := range userList {
-			v := v
-			uidToUInfo[v.Id] = &promotion.UserInfo{
-				Name:       v.NickName,
-				Account:    v.Account,
-				Id:         v.Id,
-				AgentLevel: v.AgentLevel,
-			}
-		}
-
-		for _, v := range relationResp.List {
-			v := v
-			item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
-			if v, ok := uidToUInfo[v.InviterId]; ok {
-				item.InviterUser = v
-			}
-
-			if v, ok := uidToUInfo[v.AgentId]; ok {
-				item.AgentUser = v
-			}
-
-			//统计每个inviter的达标人数，如果没有找到inviterId对应的invitee，证明不是活动期间产生的数据
-			if stats, ok := inviterIdToInviteesMap[v.InviterId]; ok {
-				for _, stat := range stats {
-					if stat.Disbursed {
-						item.AchieveUsers++
-					}
-				}
-			}
-			//统计 邀请人的总邀请人数，也就是 注册人数
-			item.RegisterUsers = v.InviteeNum
-			//统计 邀请人获取的总奖金
-			if transactions, ok := inviterIdToTransactionMap[v.InviterId]; ok {
-				for _, transaction := range transactions {
-					transaction := transaction
-					item.Items = append(item.Items, &promotion.CashItem{
-						Currency: transaction.Currency,
-						Amount:   transaction.TotalAmount.IntPart(),
-					})
-				}
-			}
-
-			result = append(result, item)
+		//组装数据
+		result, err = l.getResultItems(inviterIds, relationResp.List, uIdToUInfo, inviterIdToInviteesMap)
+		if err != nil {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
 		}
 	}
 
+	achieveCount, err := l.getTotalAchieveUsersCount(in)
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	res.Bonus, err = l.getTotalBonus(inviterIds)
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	res.TotalRegisterUsers = relationResp.TotalInvitee
+	res.TotalAchieveUsers = achieveCount
+
+	res.BaseResp = successResp()
+	res.Items = result
+
+	in.Pagination.Total = relationResp.TotalInviter
+	res.Pagination = in.Pagination
+
+	return res, nil
+}
+
+func getUIdSet(stats *[]model.UserInvitationStat) map[int64]struct{} {
+	uIdSet := make(map[int64]struct{})
+	for _, stat := range *stats {
+		uIdSet[stat.InviteeId] = struct{}{}
+		if _, ok := uIdSet[stat.InviterId]; !ok {
+			uIdSet[stat.InviterId] = struct{}{}
+		}
+		if _, ok := uIdSet[stat.AgentId]; !ok {
+			uIdSet[stat.AgentId] = struct{}{}
+		}
+	}
+
+	return uIdSet
+}
+
+func (l *GetInvitePromotionReportListLogic) getUIdToUInfo(uIdSet map[int64]struct{}) (map[int64]*promotion.UserInfo, error) {
+	//获取所有用户信息
+	userList, err := getUsersFromUserIds(l, uIdSet)
+	if err != nil {
+		return nil, err
+	}
+
+	uidToUInfo := make(map[int64]*promotion.UserInfo)
+	for _, v := range userList {
+		v := v
+		uidToUInfo[v.Id] = &promotion.UserInfo{
+			Name:       v.NickName,
+			Account:    v.Account,
+			Id:         v.Id,
+			AgentLevel: v.AgentLevel,
+		}
+	}
+
+	return uidToUInfo, err
+}
+
+func (l *GetInvitePromotionReportListLogic) getResultItems(inviterIds []int64, list []*users.InvitationRelation, uIdToUInfo map[int64]*promotion.UserInfo, uIdToInviteesMap map[int64][]model.UserInvitationStat) ([]*promotion.InvitePromotionReportItem, error) {
+	//获取 邀请人 所对应的 邀请活动的 transaction
+	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
+		return nil, err
+	}
+
+	//获取 邀请人 所对应的 transaction map
+	uIdToTransactionMap := make(map[int64][]model.PromotionTransactionExt)
+	for _, transaction := range transactions {
+		uIdToTransactionMap[transaction.UserId] = append(uIdToTransactionMap[transaction.UserId], transaction)
+	}
+
+	result := make([]*promotion.InvitePromotionReportItem, 0, len(uIdToUInfo))
+	for _, v := range list {
+		v := v
+		item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
+		if v, ok := uIdToUInfo[v.InviterId]; ok {
+			item.InviterUser = v
+		}
+
+		if v, ok := uIdToUInfo[v.AgentId]; ok {
+			item.AgentUser = v
+		}
+
+		//统计每个inviter的达标人数，如果没有找到inviterId对应的invitee，证明不是活动期间产生的数据
+		if stats, ok := uIdToInviteesMap[v.InviterId]; ok {
+			for _, stat := range stats {
+				if stat.Disbursed {
+					item.AchieveUsers++
+				}
+			}
+		}
+		//统计 邀请人的总邀请人数，也就是 注册人数
+		item.RegisterUsers = v.InviteeNum
+		//统计 邀请人获取的总奖金
+		if transactions, ok := uIdToTransactionMap[v.InviterId]; ok {
+			for _, transaction := range transactions {
+				transaction := transaction
+				item.Items = append(item.Items, &promotion.CashItem{
+					Currency: transaction.Currency,
+					Amount:   transaction.TotalAmount.IntPart(),
+				})
+			}
+		}
+
+		result = append(result, item)
+	}
+
+	return result, nil
+}
+
+func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promotion.GetInvitePromotionReportListRequest) (int64, error) {
 	scopes := make([]db.Scopef, 0)
 	if in.CompanyId > 0 {
 		scopes = append(scopes, db.InviteStatCompanyScope(in.CompanyId))
@@ -181,40 +235,28 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	//统计所有的达标人数，注册人数由users统计，总邀请人数也就是数据的total也由users统计
 	scopes = append(scopes, db.InviteStatDisbursedScope(true))
 	achieveCount, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, scopes...)
-	if err != nil {
-		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
+
+	return achieveCount, err
+}
+
+func (l *GetInvitePromotionReportListLogic) getTotalBonus(inviterIds []int64) ([]*promotion.CashItem, error) {
 	//统计 总的获取奖金，总奖金只和inviterIds有关，和别的查询条件无关
-	scopes = append(scopes)
 	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx,
 		db.UserIdsInScope(inviterIds),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
 		db.Selects("currency", "SUM(amount) as total_amount"),
 		db.Groups("currency"))
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
+		return nil, err
 	}
 
-	res.Bonus = make([]*promotion.CashItem, 0)
+	bonus := make([]*promotion.CashItem, 0)
 	for _, t := range transactions {
-		res.Bonus = append(res.Bonus, &promotion.CashItem{
+		bonus = append(bonus, &promotion.CashItem{
 			Currency: t.Currency,
 			Amount:   t.TotalAmount.IntPart(),
 		})
 	}
 
-	res.TotalRegisterUsers = relationResp.TotalInvitee
-	res.TotalAchieveUsers = achieveCount
-
-	res.BaseResp = successResp()
-	res.Items = result
-
-	in.Pagination.Total = relationResp.TotalInviter
-	res.Pagination = in.Pagination
-
-	return res, nil
+	return bonus, nil
 }
