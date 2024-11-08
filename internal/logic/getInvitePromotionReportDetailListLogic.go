@@ -209,21 +209,26 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	if in.EndTimeStamp > 0 {
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
-	if in.Type == Achieve { //达标人数，其他是注册人数不进行任何过滤
-		scopes = append(scopes, db.InviteStatDisbursedScope(true))
-	}
 
-	scopes = append(scopes, db.DescOrder("invitee_register_time"))
+	scopes = append(scopes, db.InviteStatDisbursedScope(true))
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
 
 	//找到所有符合条件的被邀请人的用户Id
-	allInviteeIds, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().DistinctIntRow(l.GetCtx(), "invitee_id", scopes...)
+	stats, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().PageList(l.GetCtx(), scopes...)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao PageList err:%v", err)
 		return UsefulIds{}, err
 	}
+	ids := UsefulIds{}
+	for i, v := range stats {
+		ids.InviteeIds = append(ids.InviteeIds, v.InviteeId)
+		if i == 0 {
+			ids.AgentId = v.AgentId
+			ids.InviterId = v.InviterId
+		}
+	}
 
-	return UsefulIds{InviteeIds: allInviteeIds, InviterId: in.InviterId, AgentId: 0}, nil
+	return ids, nil
 }
 
 func getUIdToInviterDetailMap(l Logic, uIdSet map[int64]struct{}, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
