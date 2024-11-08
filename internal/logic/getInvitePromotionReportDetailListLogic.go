@@ -152,7 +152,6 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 
 				return nil
 			})
-
 			funcs = append(funcs, func() error {
 				sum, err := getUserTopUpSum(l, uid, currency)
 				if err != nil {
@@ -180,30 +179,8 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	reducerFunc := func(pipe <-chan map[int64]map[string]CashItem, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
 		uidToDetail := make(map[int64]*promotion.InvitePromotionReportDetail)
 		for cashItemMap := range pipe {
-			cashItemMap := cashItemMap
 			for uid, itemMap := range cashItemMap {
-				for _, currency := range currencies {
-					for _, cashCategory := range []string{CashTypeTopUp, CashTypeBet} {
-						if item, ok := itemMap[currency+cashCategory]; ok {
-							//fmt.Println("uid ---- ", uid, currency, cashCategory, item)
-							if _, ok := uidToDetail[uid]; !ok {
-								uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
-									BetList:   make([]*promotion.CashItem, 0),
-									TopUpList: make([]*promotion.CashItem, 0),
-								}
-							}
-							pItem := &promotion.CashItem{
-								Currency: item.Currency,
-								Amount:   item.Amount,
-							}
-							if cashCategory == CashTypeBet {
-								uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
-							} else {
-								uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
-							}
-						}
-					}
-				}
+				fillUserCashItemToResult(currencies, itemMap, uidToDetail, uid)
 			}
 		}
 		writer.Write(uidToDetail)
@@ -267,6 +244,30 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	res.Items = finalResult
 
 	return res, nil
+}
+
+func fillUserCashItemToResult(currencies []string, itemMap map[string]CashItem, uidToDetail map[int64]*promotion.InvitePromotionReportDetail, uid int64) {
+	for _, currency := range currencies {
+		for _, cashCategory := range []string{CashTypeTopUp, CashTypeBet} {
+			if item, ok := itemMap[currency+cashCategory]; ok {
+				if _, ok := uidToDetail[uid]; !ok {
+					uidToDetail[uid] = &promotion.InvitePromotionReportDetail{
+						BetList:   make([]*promotion.CashItem, 0),
+						TopUpList: make([]*promotion.CashItem, 0),
+					}
+				}
+				pItem := &promotion.CashItem{
+					Currency: item.Currency,
+					Amount:   item.Amount,
+				}
+				if cashCategory == CashTypeBet {
+					uidToDetail[uid].BetList = append(uidToDetail[uid].BetList, pItem)
+				} else {
+					uidToDetail[uid].TopUpList = append(uidToDetail[uid].TopUpList, pItem)
+				}
+			}
+		}
+	}
 }
 
 func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetailListBackup(in *promotion.GetInvitePromotionReportDetailListRequest) (*promotion.InvitePromotionReportDetailResponse, error) {
