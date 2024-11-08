@@ -136,21 +136,7 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
-func getUserInviteRelation(l Logic, userId int64) (map[int64]*users.InvitationRelationList, error) {
-	rpcUser, err := getUserInfoFromUserIdNoCache(l, userId)
-	if err != nil {
-		return nil, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
-	}
-
-	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListInviteRelation(l.GetCtx(), &users.ListInviteRelationRequest{InviterId: []int64{rpcUser.Id}, CompanyId: rpcUser.CompanyId})
-	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
-		return nil, fmt.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, rpcUser)
-	}
-
-	return rpcUsers.RelationMap, err
-}
-
-func getUserInfoFromUserIdNoCache(l Logic, userId int64) (*users.User, error) {
+func getUserInfoFromUserId(l Logic, userId int64) (*users.User, error) {
 	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
 		return nil, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
@@ -282,4 +268,13 @@ func fetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
 		return nil, nil, err
 	}
 	return o, u, nil
+}
+
+func getEmptyResponseForInvitePromotionReportDetailListRequest(in *promotion.GetInvitePromotionReportDetailListRequest, res *promotion.InvitePromotionReportDetailResponse) {
+	in.Pagination.Total = 0
+	res.Items = make([]*promotion.InvitePromotionReportDetail, 0)
+	res.TotalBetItems = make([]*promotion.CashItem, 0)
+	res.TotalTopUpItems = make([]*promotion.CashItem, 0)
+	res.Pagination = in.Pagination
+	res.BaseResp = successResp()
 }
