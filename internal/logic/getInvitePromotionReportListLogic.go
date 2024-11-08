@@ -113,31 +113,36 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			}
 		}
 
-		userInfoFulls, err := getUserInfoFromUserIds(l, uIdSet)
+		userList, err := getUsersFromUserIds(l, uIdSet)
 		if err != nil {
-			logx.Errorf("GetUserInvitationStats getUserInfoFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
+			logx.Errorf("GetUserInvitationStats getUsersFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, nil
 		}
 
-		uidToUInfo := make(map[int64]*promotion.UserInfoFull)
-		for _, v := range userInfoFulls {
+		uidToUInfo := make(map[int64]*promotion.UserInfo)
+		for _, v := range userList {
 			v := v
-			uidToUInfo[v.User.Id] = v
+			uidToUInfo[v.Id] = &promotion.UserInfo{
+				Name:       v.NickName,
+				Account:    v.Account,
+				Id:         v.Id,
+				AgentLevel: v.AgentLevel,
+			}
 		}
 
 		for _, inviterId := range inviterIds {
 			inviterId := inviterId
 			item := &promotion.InvitePromotionReportItem{Items: make([]*promotion.CashItem, 0)}
 			if v, ok := uidToUInfo[inviterId]; ok {
-				item.InviterUser = v.User
+				item.InviterUser = v
 			}
 
 			item.AgentUser = &promotion.UserInfo{}
 			if stats, ok := inviterIdToStatsMap[inviterId]; ok {
 				if stats[0].AgentId > 0 {
 					if v, ok := uidToUInfo[stats[0].AgentId]; ok {
-						item.AgentUser = v.User
+						item.AgentUser = v
 					}
 				}
 

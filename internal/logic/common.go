@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"fmt"
+	"github.com/shopspring/decimal"
 	"math/rand"
 	"time"
 
@@ -55,6 +56,20 @@ func pageTo(pg *promotion.Pagination) (offset, limit int) {
 	limit = int(pg.PageSize)
 	offset = limit * int(pg.Page-1)
 	return
+}
+
+func paginate[T any](slice []T, page, size int) []T {
+	start := (page - 1) * size
+	if start >= len(slice) {
+		return []T{} // 超出范围，返回空切片
+	}
+
+	end := start + size
+	if end > len(slice) {
+		end = len(slice) // 防止超出 slice 长度
+	}
+
+	return slice[start:end]
 }
 
 func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
@@ -121,6 +136,20 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
+func getUserInviteRelation(l Logic, userId int64) (map[int64]*users.InvitationRelationList, error) {
+	rpcUser, err := getUserInfoFromUserIdNoCache(l, userId)
+	if err != nil {
+		return nil, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
+	}
+
+	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListInviteRelation(l.GetCtx(), &users.ListInviteRelationRequest{InviterId: []int64{rpcUser.Id}, CompanyId: rpcUser.CompanyId})
+	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
+		return nil, fmt.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, rpcUser)
+	}
+
+	return rpcUsers.RelationMap, err
+}
+
 func getUserInfoFromUserIdNoCache(l Logic, userId int64) (*users.User, error) {
 	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
@@ -130,94 +159,29 @@ func getUserInfoFromUserIdNoCache(l Logic, userId int64) (*users.User, error) {
 	return rpcUser.User, err
 }
 
-func getUserInfoFromUserId(l Logic, userId int64) (*promotion.UserInfoFull, error) {
-	tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), userId)
-	if err != nil {
-		logx.Errorf("getUserInfoFromUserId redis.GetUser err(%+v)", err)
-	}
-	if tempUser != nil {
-		return tempUser, nil
+func getUsersFromUserIds(l Logic, userIdsSet map[int64]struct{}) ([]*users.User, error) {
+	userIds := make([]int64, 0)
+	for id := range userIdsSet {
+		userIds = append(userIds, id)
 	}
 
-	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
-		return &promotion.UserInfoFull{}, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
-	}
-	userInfo := &promotion.UserInfoFull{
-		User: &promotion.UserInfo{
-			Name:    rpcUser.User.NickName,
-			Account: rpcUser.User.Account,
-			Id:      rpcUser.User.Id,
-		},
-		Currencies: rpcUser.User.OpenCurrency,
-	}
-
-	err = l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), userInfo)
-	if err != nil {
-		return nil, err
-	}
-
-	return userInfo, err
-}
-
-func getUserInfoFromUserIds(l Logic, userIds map[int64]struct{}) ([]*promotion.UserInfoFull, error) {
-	userInfoFulls := make([]*promotion.UserInfoFull, 0, len(userIds))
-	needRequestUserIds := make([]int64, 0)
-	for id := range userIds {
-		tempUser, err := l.GetSvcCtx().Cache.ReportCache().GetUser(l.GetCtx(), id)
-		if err != nil {
-			logx.Errorf("getUserInfoFromUserIds redis.GetUser err(%+v)", err)
-		}
-		if tempUser != nil {
-			userInfoFulls = append(userInfoFulls, tempUser)
-		} else {
-			needRequestUserIds = append(needRequestUserIds, id)
-		}
-	}
-
-	if len(needRequestUserIds) == 0 {
-		return userInfoFulls, nil
-	}
-
-	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListUser(l.GetCtx(), &users.ListUserRequest{UserId: needRequestUserIds})
+	rpcUsers, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListUser(l.GetCtx(), &users.ListUserRequest{UserId: userIds})
 	if err != nil || rpcUsers.BaseResp.Code != svcErr.Success {
-		return userInfoFulls, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUsers)
+		return make([]*users.User, 0), fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUsers)
 	}
 
-	for _, u := range rpcUsers.UserList {
-		userInfo := promotion.UserInfoFull{
-			User: &promotion.UserInfo{
-				Name:       u.NickName,
-				Account:    u.Account,
-				Id:         u.Id,
-				AgentLevel: u.AgentLevel,
-			},
-			Currencies: u.OpenCurrency,
-		}
-		userInfoFulls = append(userInfoFulls, &userInfo)
-		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), &userInfo)
-		if err != nil {
-			logx.Errorf("getUserInfoFromUserIds redis.SetUser err(%+v)", err)
-		}
-	}
-
-	return userInfoFulls, err
+	return rpcUsers.UserList, err
 }
 
-func makeUsersInfo(l Logic, userIds []int64) ([]*promotion.UserInfoFull, error) {
-	userInfos := make([]*promotion.UserInfoFull, 0, len(userIds))
+func makeUsersInfo(l Logic, userIds []int64) ([]*users.User, error) {
+	userInfos := make([]*users.User, 0, len(userIds))
 	for _, userId := range userIds {
-		u := &promotion.UserInfoFull{
-			User: &promotion.UserInfo{
-				Name:    getRandomValue(userId, "name"),
-				Account: getRandomValue(userId, "account"),
-				Id:      userId,
-			},
-			Currencies: []string{"USD", "RMY"},
-		}
-		err := l.GetSvcCtx().Cache.ReportCache().SetUser(l.GetCtx(), u)
-		if err != nil {
-			return userInfos, err
+		u := &users.User{
+			Id:           userId,
+			NickName:     getRandomValue(userId, "name"),
+			Account:      getRandomValue(userId, "account"),
+			OpenCurrency: []string{"USD", "RMY"},
+			AgentId:      rand.Int63()%100 + 100,
 		}
 		userInfos = append(userInfos, u)
 	}
@@ -283,6 +247,26 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 	}
 
 	return depositResp.Sum, nil
+}
+
+func storeCashItem(cashCategory, currency, betSum string, uid int64, m map[int64]map[string]CashItem) error {
+	betNum, err := decimal.NewFromString(betSum)
+	if err != nil {
+		logx.Errorf("storeCashItem NewFromString:%s, err:%v", betSum, err)
+		return err
+	}
+	item := CashItem{
+		Currency: currency,
+		Amount:   betNum.IntPart(),
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if _, ok := m[uid]; !ok {
+		m[uid] = make(map[string]CashItem)
+	}
+	m[uid][currency+cashCategory] = item
+
+	return nil
 }
 
 func getRandomValue(uid int64, typ string) string {
