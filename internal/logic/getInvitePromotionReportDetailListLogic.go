@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	Register = iota
+	Register = iota + 1
 	Achieve
 )
 
@@ -74,7 +74,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, err
 		}
-	} else {
+	} else if in.Type == Achieve {
 		usefulIds, err = getUserIdsForAchieveUser(l, in)
 		if err != nil {
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -211,6 +211,7 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	}
 
 	scopes = append(scopes, db.InviteStatDisbursedScope(true))
+	scopes = append(scopes, db.DescOrder("invitee_id"))
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
 
 	//找到所有符合条件的被邀请人的用户Id

@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"fmt"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -55,12 +54,19 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		},
 	})
 	if err != nil || relationResp.BaseResp.Code != svcErr.Success {
-		return nil, fmt.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, relationResp)
+		logx.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, relationResp)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+		return res, nil
 	}
 
 	inviterIds := make([]int64, 0)
-	for _, v := range relationResp.List {
+	uIdSet := make(map[int64]struct{})
+	for i, v := range relationResp.List {
 		inviterIds = append(inviterIds, v.InviterId)
+		uIdSet[v.InviterId] = struct{}{}
+		if i == 0 {
+			uIdSet[v.AgentId] = struct{}{}
+		}
 	}
 
 	result := make([]*promotion.InvitePromotionReportItem, 0, in.Pagination.PageSize)
@@ -79,12 +85,10 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			inviterIdToInviteesMap[stat.InviterId] = append(inviterIdToInviteesMap[stat.InviterId], stat)
 		}
 
-		//获取 uId set
-		uIdSet := getUIdSet(&stats)
 		//获取 userInfo map
 		uIdToUInfo, err := l.getUIdToUInfo(uIdSet)
 		if err != nil {
-			logx.Errorf("GetUserInvitationStats getUsersFromUserIds uidSet:(+%v) err:(+%v)", uIdSet, err)
+			logx.Errorf("getUIdToUInfo uidSet:(+%v) err:(+%v)", uIdSet, err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, nil
 		}
