@@ -52,10 +52,11 @@ type CashItem struct {
 	Currency string
 }
 
-type UsefulIds struct {
+type RelationDetailRes struct {
 	InviteeIds []int64
 	InviterId  int64
 	AgentId    int64
+	Total      int64
 }
 
 func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetailList(in *promotion.GetInvitePromotionReportDetailListRequest) (*promotion.InvitePromotionReportDetailResponse, error) {
@@ -65,31 +66,31 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		return res, nil
 	}
 
-	usefulIds := UsefulIds{}
+	detailRes := RelationDetailRes{}
 	var err error
 	//只有查询的是 注册人数 才需要去users拿到邀请人的全部邀请记录，查询 达标人数 必须从本服务的数据库分页
 	if in.Type == Register {
-		usefulIds, err = getUserIdsForRegisterUser(l, in)
+		detailRes, err = getUserIdsForRegisterUser(l, in)
 		if err != nil {
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, err
 		}
 	} else if in.Type == Achieve {
-		usefulIds, err = getUserIdsForAchieveUser(l, in)
+		detailRes, err = getUserIdsForAchieveUser(l, in)
 		if err != nil {
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, err
 		}
 	}
-	in.Pagination.Total = int64(len(usefulIds.InviteeIds))
+	in.Pagination.Total = detailRes.Total
 	res.Pagination = in.Pagination
 
-	if len(usefulIds.InviteeIds) == 0 {
+	if len(detailRes.InviteeIds) == 0 {
 		getEmptyResponseForInvitePromotionReportDetailListRequest(in, res)
 		return res, nil
 	}
 
-	allInviteeIds, inviterId, agentId := usefulIds.InviteeIds, usefulIds.InviterId, usefulIds.AgentId
+	allInviteeIds, inviterId, agentId := detailRes.InviteeIds, detailRes.InviterId, detailRes.AgentId
 	//先找到所有的用户信息，找到所有不重复的uid
 	uIdSet := make(map[int64]struct{})
 	for _, id := range allInviteeIds {
@@ -173,7 +174,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	return res, nil
 }
 
-func getUserIdsForRegisterUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (UsefulIds, error) {
+func getUserIdsForRegisterUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
 	detailResp, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListInvitationDetail(l.GetCtx(), &users.ListInvitationDetailRequest{
 		InviterId: in.InviterId,
 		StartTime: in.StartTimeStamp,
@@ -186,18 +187,13 @@ func getUserIdsForRegisterUser(l Logic, in *promotion.GetInvitePromotionReportDe
 	})
 	if err != nil || detailResp.BaseResp.Code != svcErr.Success {
 		logx.Errorf("userClient.ListInvitationDetail error! err(%+v) resp(%+v)", err, detailResp)
-		return UsefulIds{}, err
-	}
-	//找到这个邀请人的 所有被邀请人id
-	allInviteeIds := make([]int64, 0, len(detailResp.InviteeIds))
-	for _, v := range detailResp.InviteeIds {
-		allInviteeIds = append(allInviteeIds, v)
+		return RelationDetailRes{}, err
 	}
 
-	return UsefulIds{InviteeIds: allInviteeIds, InviterId: detailResp.InviterId, AgentId: detailResp.AgentId}, nil
+	return RelationDetailRes{InviteeIds: detailResp.InviteeIds, InviterId: detailResp.InviterId, AgentId: detailResp.AgentId, Total: detailResp.Pagination.Total}, nil
 }
 
-func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (UsefulIds, error) {
+func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
 	scopes := make([]db.Scopef, 0)
 	scopes = append(scopes, db.InviteStatInviter(in.InviterId))
 	if len(in.InviteeIds) > 0 {
@@ -218,9 +214,9 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	stats, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().PageList(l.GetCtx(), scopes...)
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao PageList err:%v", err)
-		return UsefulIds{}, err
+		return RelationDetailRes{}, err
 	}
-	ids := UsefulIds{}
+	ids := RelationDetailRes{}
 	for i, v := range stats {
 		ids.InviteeIds = append(ids.InviteeIds, v.InviteeId)
 		if i == 0 {
@@ -228,6 +224,14 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 			ids.InviterId = v.InviterId
 		}
 	}
+	//统计总数据条数
+	scopes = scopes[:len(scopes)-1]
+	total, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().Count(l.GetCtx(), scopes...)
+	if err != nil {
+		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+		return RelationDetailRes{}, err
+	}
+	ids.Total = total
 
 	return ids, nil
 }
