@@ -130,14 +130,14 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		//todo: 这里的数据结构并不好
 		uidToCreateTime[v.Id] = v.CreateTime
 	}
-	//获取 被邀请人下注和充值 数据，不需要代理和邀请人的
+	//获取 被邀请人下注和充值 数据，不需要代理和邀请人的，但需要所有被邀请人的
 	delete(uIdSet, inviterId)
 	delete(uIdSet, agentId)
 
-	//获取 邀请人下注和充值 的情况
-	uIdToInviterDetail, err := getUIdToInviterDetailMap(l, uIdSet, currencies)
+	//获取 被邀请人下注和充值 的情况
+	uIdToInviterDetail, err := getUIdToInviterDetailMap(l, inviterId, currencies)
 	if err != nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return res, nil
 	}
 
@@ -236,7 +236,19 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	return ids, nil
 }
 
-func getUIdToInviterDetailMap(l Logic, uIdSet map[int64]struct{}, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
+func getUIdToInviterDetailMap(l Logic, inviterId int64, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
+	stats, _, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().List(l.GetCtx(), db.InviteStatInviter(inviterId))
+	if err != nil {
+		logx.Errorf("UserInvitationStatsDao List err:%v", err)
+		return nil, err
+	}
+
+	uIdSet := make(map[int64]struct{})
+	//统计的是该邀请人的所有被邀请用户的数据 todo: 性能影响？
+	for _, v := range stats {
+		uIdSet[v.InviterId] = struct{}{}
+	}
+
 	generateFunc := func(source chan<- int64) {
 		for uid := range uIdSet {
 			source <- uid

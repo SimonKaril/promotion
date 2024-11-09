@@ -105,7 +105,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		return res, nil
 	}
 
-	res.Bonus, err = l.getTotalBonus(inviterIds)
+	res.Bonus, err = l.getTotalBonus(in.InviterIds)
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -242,12 +242,16 @@ func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promot
 }
 
 func (l *GetInvitePromotionReportListLogic) getTotalBonus(inviterIds []int64) ([]*promotion.CashItem, error) {
+	scopes := make([]db.Scopef, 0)
+	if len(inviterIds) > 0 {
+		scopes = append(scopes, db.UserIdsInScope(inviterIds))
+	}
+	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	scopes = append(scopes, db.Selects("currency", "SUM(amount) as total_amount"))
+	scopes = append(scopes, db.Groups("currency"))
+
 	//统计 总的获取奖金，总奖金只和inviterIds有关，和别的查询条件无关
-	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx,
-		db.UserIdsInScope(inviterIds),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
-		db.Selects("currency", "SUM(amount) as total_amount"),
-		db.Groups("currency"))
+	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx, scopes...)
 	if err != nil {
 		return nil, err
 	}
