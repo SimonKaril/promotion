@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	Register = iota + 1
-	Achieve
+	Achieve = iota + 1
+	Register
 )
 
 const (

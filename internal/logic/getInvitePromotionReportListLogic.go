@@ -61,12 +61,10 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 
 	inviterIds := make([]int64, 0)
 	uIdSet := make(map[int64]struct{})
-	for i, v := range relationResp.List {
+	for _, v := range relationResp.List {
 		inviterIds = append(inviterIds, v.InviterId)
 		uIdSet[v.InviterId] = struct{}{}
-		if i == 0 {
-			uIdSet[v.AgentId] = struct{}{}
-		}
+		uIdSet[v.AgentId] = struct{}{}
 	}
 
 	result := make([]*promotion.InvitePromotionReportItem, 0, in.Pagination.PageSize)
