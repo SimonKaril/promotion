@@ -40,20 +40,20 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		return res, nil
 	}
 
-	userInfo, err := getUserInfoFromUserIdNoCache(l, in.UserId)
+	userInfo, err := getUserInfoFromUserId(l, in.UserId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserIdNoCache failed, err: %v", err)
+		logx.Errorf("getUserInfoFromUserId failed, err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
 	//获取公司的currency，因为用户的currency可能是空
-	companyInfo, err := getUserInfoFromUserIdNoCache(l, userInfo.CompanyId)
+	companyInfo, err := getUserInfoFromUserId(l, userInfo.CompanyId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserIdNoCache failed, err:%v", err)
+		logx.Errorf("getUserInfoFromUserId failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
-	logx.Infof("getUserInfoFromUserIdNoCache:%d, user: %+v", companyInfo.CompanyId, companyInfo)
+	logx.Infof("getUserInfoFromUserId:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
 
 	//找到用户可能参与过的邀请活动
@@ -77,7 +77,8 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 			if stat.Disbursed {
 				inviteUserInfo.AchieveUsers++
 			}
-			inviteUserInfo.RegisterUsers++
+			//注册人数移动到 gateway 去统计了
+			//inviteUserInfo.RegisterUsers++
 		}
 
 		lists, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(l.ctx,
