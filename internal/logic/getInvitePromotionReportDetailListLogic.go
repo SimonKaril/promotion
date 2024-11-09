@@ -246,7 +246,7 @@ func getUIdToInviterDetailMap(l Logic, inviterId int64, currencies []string) (ma
 	uIdSet := make(map[int64]struct{})
 	//统计的是该邀请人的所有被邀请用户的数据 todo: 性能影响？
 	for _, v := range stats {
-		uIdSet[v.InviterId] = struct{}{}
+		uIdSet[v.InviteeId] = struct{}{}
 	}
 
 	generateFunc := func(source chan<- int64) {
