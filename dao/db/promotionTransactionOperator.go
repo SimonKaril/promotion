@@ -63,9 +63,9 @@ func (o *PromotionTransactionOperator) FindTransactions(ctx context.Context, sco
 	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error
 }
 
-func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Context, companyId int64, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
+func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var transactions []model.PromotionTransactionExt
-	return transactions, o.GetSessionContext(ctx).Scopes(scope...).InnerJoins("JOIN user_invitation_stat AS uis ON promotion_transaction.user_id = uis.inviter_id").Where("uis.company_id = ? AND  uis.disbursed = true", companyId).Find(&transactions).Error
+	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {

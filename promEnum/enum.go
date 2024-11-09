@@ -12,3 +12,8 @@ const (
 	DirectMember = iota + 1
 	AgentMember
 )
+
+const (
+	PromotionAwardSourceInviter = iota + 1
+	PromotionAwardSourceInvitee
+)

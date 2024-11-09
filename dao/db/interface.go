@@ -118,7 +118,7 @@ type PromotionTransactionDao interface {
 	ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
 	FindTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
-	FindInviterTransactions(ctx context.Context, companyId int64, scope ...Scopef) ([]model.PromotionTransactionExt, error)
+	FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 }
 
 type PromotionReferDao interface {
