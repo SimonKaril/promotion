@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
@@ -112,6 +113,8 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				ConditionId:            0,
 				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
 				InvitePromotion:        prom,
+				CompanyId:              prom.Promotion.CompanyId,
+				Source:                 promEnum.PromotionAwardSourceInvitee,
 			}
 			if err = t.validateUserInviteCondition(ctx, param); err != nil {
 				logx.WithContext(ctx).Errorf("invitePromotion validateUserInviteCondition error! err(%+v)", err)
@@ -219,6 +222,8 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 				ConditionId:            condition.Id,
 				ConditionCurrencyId:    conditionCurrencyMap[fulfilledTargets[0].Currency].Id,
 				InvitePromotion:        prom,
+				CompanyId:              prom.Promotion.CompanyId,
+				Source:                 promEnum.PromotionAwardSourceInviter,
 			}
 
 			toSave := &model.UserInvitationStat{
@@ -252,6 +257,8 @@ type inviteConditionParam struct {
 	ConditionId            int64
 	ConditionCurrencyId    int64
 	InvitePromotion        *model.InvitePromotion
+	CompanyId              int64
+	Source                 int
 }
 
 func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param *inviteConditionParam) error {
@@ -288,6 +295,8 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		Currency:            param.CurrencyCode,
 		Extra:               datatypes.NewJSONType(snapshot),
 		Key:                 int32(promotion.PromotionType_PromotionTypeInvite),
+		Source:              param.Source,
+		CompanyId:           param.CompanyId,
 	}
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {

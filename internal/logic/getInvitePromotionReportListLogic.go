@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -105,9 +106,9 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		return res, nil
 	}
 
-	res.Bonus, err = l.getTotalBonus(in.InviterIds)
+	res.Bonus, err = l.getTotalBonus(in)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats PromotionTransactionDao FindTransactions err:%v", err)
+		logx.Errorf("GetUserInvitationStats getTotalBonus err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
@@ -241,17 +242,41 @@ func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promot
 	return achieveCount, err
 }
 
-func (l *GetInvitePromotionReportListLogic) getTotalBonus(inviterIds []int64) ([]*promotion.CashItem, error) {
+func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvitePromotionReportListRequest) ([]*promotion.CashItem, error) {
 	scopes := make([]db.Scopef, 0)
-	if len(inviterIds) > 0 {
-		scopes = append(scopes, db.UserIdsInScope(inviterIds))
+
+	//通过下面三个条件找到 邀请人ids
+	if len(in.InviteeIds) > 0 {
+		scopes = append(scopes, db.InviteStatInInviteeIds(in.InviteeIds))
 	}
-	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	if in.StartTimeStamp > 0 {
+		scopes = append(scopes, db.InviteStatRegisterTimeAboveScope(in.StartTimeStamp))
+	}
+	if in.EndTimeStamp > 0 {
+		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
+	}
+	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
+	inviterIds := make([]int64, 0)
+	if len(scopes) > 1 {
+		ids, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
+		if err != nil {
+			return nil, err
+		}
+		inviterIds = ids
+	}
+
+	scopes = scopes[:0]
+	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
+	scopes = append(scopes, db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
+	inviterIds = append(inviterIds, in.InviterIds...)
+	if len(inviterIds) > 0 {
+		scopes = append(scopes, db.UserIdsInScope(in.InviterIds))
+	}
 	scopes = append(scopes, db.Selects("currency", "SUM(amount) as total_amount"))
 	scopes = append(scopes, db.Groups("currency"))
 
-	//统计 总的获取奖金，总奖金只和inviterIds有关，和别的查询条件无关
-	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindTransactions(l.ctx, scopes...)
+	//统计 总的获取奖金
+	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindInviterTransactions(l.ctx, scopes...)
 	if err != nil {
 		return nil, err
 	}

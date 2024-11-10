@@ -116,6 +116,12 @@ func PromotionCompanyScope(companyId int64) Scopef {
 	}
 }
 
+func PromotionSourceScope(source int) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`source` = ?", 1)
+	}
+}
+
 // invite promotion stat scopes
 func InviteStatRegisterTimeRangeScope(start, end int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
