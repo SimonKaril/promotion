@@ -118,7 +118,7 @@ func PromotionCompanyScope(companyId int64) Scopef {
 
 func PromotionSourceScope(source int) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("`source` = ?", 1)
+		return db.Where("`source` = ?", source)
 	}
 }
 

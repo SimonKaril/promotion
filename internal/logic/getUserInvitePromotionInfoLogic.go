@@ -58,7 +58,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 	currencies := companyInfo.OpenCurrency
 
 	//找到用户可能参与过的邀请活动
-	total, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx, db.PromotionCompanyScope(userInfo.CompanyId), db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter), db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime))
+	total, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx, db.PromotionCompanyScope(userInfo.CompanyId), db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime))
 	if err != nil {
 		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
