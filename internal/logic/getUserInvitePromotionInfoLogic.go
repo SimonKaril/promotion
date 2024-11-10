@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 	"time"
@@ -57,7 +58,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 	currencies := companyInfo.OpenCurrency
 
 	//找到用户可能参与过的邀请活动
-	promotions, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	total, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx, db.PromotionCompanyScope(userInfo.CompanyId), db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter), db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime))
 	if err != nil {
 		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -66,11 +67,6 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 
 	inviteUserInfo := promotion.InvitePromotionUserInfo{Items: make([]*promotion.CashItem, 0, len(currencies))}
 	if total >= 1 {
-		promotionIds := make([]int64, 0)
-		for _, prom := range promotions {
-			promotionIds = append(promotionIds, prom.Id)
-		}
-
 		inviteStatList, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx,
 			db.InviteStatInviter(in.UserId))
 		for _, stat := range inviteStatList {
@@ -83,7 +79,9 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 
 		lists, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(l.ctx,
 			db.UserIdScope(in.UserId),
-			db.PromotionIdsInScope(promotionIds))
+			db.PromotionCompanyScope(userInfo.CompanyId),
+			db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
+
 		if err != nil {
 			logx.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
