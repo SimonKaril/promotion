@@ -274,6 +274,13 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 
 	deposit, _ := decimal.NewFromString(totalDeposit)
 	bet, _ := decimal.NewFromString(totalBet)
+	//边界条件的考虑和邀请人差不多，这里我们只要关注都为0的情况即可，主要是考虑有没有触发条件，假设至少有一个不为0，那么就肯定会有一笔充值或下注才能满足条件
+	logx.Infof("invitePromotion validateUserInvite condition deposit(%s) bet(%s) targetDeposit(%s) targetBet(%s)", deposit, bet, param.DepositAmountThreshold, param.BetAmountThreshold)
+	if param.DepositAmountThreshold.IsZero() && param.BetAmountThreshold.IsZero() {
+		if deposit.IsPositive() || bet.IsPositive() { //作为触发条件的判断
+			return nil
+		}
+	}
 
 	if deposit.LessThan(param.DepositAmountThreshold) || bet.LessThan(param.BetAmountThreshold) {
 		return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
@@ -376,13 +383,33 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 		return nil, err
 	}
 
-	if depositTime < betTime {
-		fulfilledTarget.FulfilledTime = depositTime
-	} else {
-		fulfilledTarget.FulfilledTime = betTime
+	depositTargetNum, err := decimal.NewFromString(depositTarget)
+	if err != nil {
+		return nil, fmt.Errorf("getFulfilledTargetAmountTime.depositTarget value error! err(%+v) value(%+v)", err, depositTarget)
 	}
+	betTargetNum, err := decimal.NewFromString(betTarget)
+	if err != nil {
+		return nil, fmt.Errorf("getFulfilledTargetAmountTime.depositTarget value error! err(%+v) value(%+v)", err, depositTarget)
+	}
+
+	logx.Infof("invitePromotion getFulfilledTargetAmountTime depositTime(%d) betTime(%d) targetDeposit(%s) targetBet(%s)", depositTime, betTime, depositTarget, betTarget)
 	fulfilledTarget.Currency = currencyCode
-	return &fulfilledTarget, err
+	if !depositTargetNum.IsZero() && !betTargetNum.IsZero() {
+		//如果两个target都为非0，那必须都满足条件，既完成时间都为非0
+		if depositTime != 0 && betTime != 0 {
+			fulfilledTarget.FulfilledTime = max(betTime, depositTime)
+		}
+		return &fulfilledTarget, nil
+	} else if depositTargetNum.IsZero() || betTargetNum.IsZero() {
+		//如果两个target都为0，则必须充值或下注过才能发奖励，上面两个查询必定有一个是满足条件的会返回非0的时间，我们取两者之间最大的即可
+		//如果只有一个target为0，我们只需要关注另一个target的完成时间是否为非0，如果大于0就是可以发放奖励的触发条件，我们也取两者之间的最大的即可
+		if depositTime != 0 || betTime != 0 {
+			fulfilledTarget.FulfilledTime = max(betTime, depositTime)
+		}
+		return &fulfilledTarget, nil
+	}
+
+	return &fulfilledTarget, nil
 }
 
 func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId, start, end int64, currencyCode string) (deposit, bet string, err error) {
