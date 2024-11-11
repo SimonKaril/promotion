@@ -337,16 +337,13 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 	)
 	err := mr.Finish(
 		func() error {
+			// 如果充值要求为0，也需要判断是否有充值触发作为对应货币发放的依据
 			req := &cashFlow.GetFirstFulfilledDepositTimeRequest{
 				UserId:          userId,
 				CurrencyCode:    currencyCode,
 				TargetAmount:    depositTarget,
 				CreateTimeStart: start,
 				CreateTimeEnd:   end,
-			}
-			if start > 0 {
-				req.CreateTimeStart = start
-				req.CreateTimeEnd = end
 			}
 			depositResp, err := cashFlowClient.GetFirstFulfilledDepositTime(ctx, req)
 			if err != nil || depositResp.BaseResp.Code != svcErr.Success {
@@ -356,6 +353,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			depositTime = depositResp.FirstFulfilledDepositTime
 			return nil
 		}, func() error {
+			// 如果下注要求为0，也需要判断是否有下注触发作为对应货币发放的依据
 			req := &finance.GetFirstFulfilledBetTimeRequest{
 				UserId:          userId,
 				CurrencyCode:    currencyCode,
@@ -375,11 +373,11 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 	if err != nil {
 		return nil, err
 	}
-
+	//保证fulfilledTime为充值和下注中较晚完成的时间
 	if depositTime < betTime {
-		fulfilledTarget.FulfilledTime = depositTime
-	} else {
 		fulfilledTarget.FulfilledTime = betTime
+	} else {
+		fulfilledTarget.FulfilledTime = depositTime
 	}
 	fulfilledTarget.Currency = currencyCode
 	return &fulfilledTarget, err
