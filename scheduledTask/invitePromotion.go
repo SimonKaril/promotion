@@ -390,7 +390,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 		return nil, fmt.Errorf("getFulfilledTargetAmountTime.depositTarget value error! err(%+v) value(%+v)", err, depositTarget)
 	}
 
-	logx.Infof("invitePromotion getFulfilledTargetAmountTime depositTime(%d) betTime(%d) targetDeposit(%s) targetBet(%s)", depositTime, betTime, depositTarget, betTarget)
+	logx.Infof("invitePromotion getFulfilledTargetAmountTime userId(%d) currency(%s) depositTime(%d) betTime(%d) targetDeposit(%s) targetBet(%s)", userId, currencyCode, depositTime, betTime, depositTarget, betTarget)
 	fulfilledTarget.Currency = currencyCode
 	if !depositTargetNum.IsZero() && !betTargetNum.IsZero() {
 		//如果两个target都为非0，那必须都满足条件，既完成时间都为非0
