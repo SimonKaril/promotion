@@ -9,7 +9,15 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/mr"
+	"sort"
+)
+
+const (
+	SPLIT_IN_SIZE         = 1000
+	CONCURRNT_WORKER_SIZE = 20
 )
 
 type GetInvitePromotionReportListLogic struct {
@@ -43,7 +51,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		return res, nil
 	}
 
-	relationResp, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListInviteRelation(l.GetCtx(), &users.ListInviteRelationRequest{
+	relationResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListInviteRelation(l.ctx, &users.ListInviteRelationRequest{
 		CompanyId: in.CompanyId,
 		InviterId: in.InviterIds,
 		StartTime: in.StartTimeStamp,
@@ -85,9 +93,8 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		}
 
 		//获取 userInfo map
-		uIdToUInfo, err := l.getUIdToUInfo(uIdSet)
+		uIdToUInfo, err := l.getUIdToUInfoMap(uIdSet)
 		if err != nil {
-			logx.Errorf("getUIdToUInfo uidSet:(+%v) err:(+%v)", uIdSet, err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, nil
 		}
@@ -125,25 +132,11 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 	return res, nil
 }
 
-func getUIdSet(stats *[]model.UserInvitationStat) map[int64]struct{} {
-	uIdSet := make(map[int64]struct{})
-	for _, stat := range *stats {
-		uIdSet[stat.InviteeId] = struct{}{}
-		if _, ok := uIdSet[stat.InviterId]; !ok {
-			uIdSet[stat.InviterId] = struct{}{}
-		}
-		if _, ok := uIdSet[stat.AgentId]; !ok {
-			uIdSet[stat.AgentId] = struct{}{}
-		}
-	}
-
-	return uIdSet
-}
-
-func (l *GetInvitePromotionReportListLogic) getUIdToUInfo(uIdSet map[int64]struct{}) (map[int64]*promotion.UserInfo, error) {
+func (l *GetInvitePromotionReportListLogic) getUIdToUInfoMap(uIdSet map[int64]struct{}) (map[int64]*promotion.UserInfo, error) {
 	//获取所有用户信息
 	userList, err := getUsersFromUserIds(l, uIdSet)
 	if err != nil {
+		logx.Errorf("getUIdToUInfoMap uidSet:(+%v) err:(+%v)", uIdSet, err)
 		return nil, err
 	}
 
@@ -268,25 +261,67 @@ func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvit
 	scopes = scopes[:0]
 	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
 	scopes = append(scopes, db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
-	inviterIds = append(inviterIds, in.InviterIds...)
-	if len(inviterIds) > 0 {
-		scopes = append(scopes, db.UserIdsInScope(in.InviterIds))
-	}
 	scopes = append(scopes, db.Selects("currency", "SUM(amount) as total_amount"))
 	scopes = append(scopes, db.Groups("currency"))
 
-	//统计 总的获取奖金
-	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindInviterTransactions(l.ctx, scopes...)
-	if err != nil {
-		return nil, err
+	if in.InviterIds != nil {
+		inviterIds = IntersectionList(&in.InviterIds, &inviterIds)
+	}
+	//todo: 如果数组很大，这里IN性能会很差，先通过拆分数组多次查询来解决
+	currencyToAmount := make(map[string]decimal.Decimal)
+	scopesList := make([][]db.Scopef, 0, len(inviterIds)/SPLIT_IN_SIZE+1)
+	for start := 0; start < len(inviterIds); start += SPLIT_IN_SIZE {
+		end := start + SPLIT_IN_SIZE
+		if end > len(inviterIds) {
+			end = len(inviterIds)
+		}
+		copyScopes := make([]db.Scopef, len(scopes))
+		copy(copyScopes, scopes)
+		copyScopes = append(copyScopes, db.UserIdsInScope(inviterIds[start:end]))
+		scopesList = append(scopesList, copyScopes)
 	}
 
-	bonus := make([]*promotion.CashItem, 0)
-	for _, t := range transactions {
-		bonus = append(bonus, &promotion.CashItem{
-			Currency: t.Currency,
-			Amount:   t.TotalAmount.IntPart(),
+	bonus, err := mr.MapReduce(func(source chan<- []db.Scopef) {
+		for _, scopes := range scopesList {
+			source <- scopes
+		}
+	}, func(scopes []db.Scopef, writer mr.Writer[[]model.PromotionTransactionExt], cancel func(error)) {
+		//统计 总的获取奖金
+		transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindInviterTransactions(l.ctx, scopes...)
+		if err != nil {
+			logx.Errorf("getTotalBonus FindInviterTransactions error:+%v", err)
+			cancel(err)
+		}
+
+		writer.Write(transactions)
+	}, func(pipe <-chan []model.PromotionTransactionExt, writer mr.Writer[[]*promotion.CashItem], cancel func(error)) {
+		for transactions := range pipe {
+			for _, transaction := range transactions {
+				if v, ok := currencyToAmount[transaction.Currency]; ok {
+					v.Add(transaction.TotalAmount)
+					currencyToAmount[transaction.Currency] = v
+				} else {
+					currencyToAmount[transaction.Currency] = transaction.TotalAmount
+				}
+			}
+		}
+
+		bonus := make([]*promotion.CashItem, 0)
+		for k, v := range currencyToAmount {
+			bonus = append(bonus, &promotion.CashItem{
+				Currency: k,
+				Amount:   v.IntPart(),
+			})
+		}
+		sort.Slice(bonus, func(i, j int) bool {
+			return bonus[i].Currency < bonus[j].Currency
 		})
+
+		writer.Write(bonus)
+	}, mr.WithWorkers(CONCURRNT_WORKER_SIZE))
+
+	if err != nil {
+		return nil, err
 	}
 
 	return bonus, nil

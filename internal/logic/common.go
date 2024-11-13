@@ -245,8 +245,8 @@ func storeCashItem(cashCategory, currency, betSum string, uid int64, m map[int64
 		Currency: currency,
 		Amount:   betNum.IntPart(),
 	}
-	mu.Lock()
-	defer mu.Unlock()
+	detailMu.Lock()
+	defer detailMu.Unlock()
 	if _, ok := m[uid]; !ok {
 		m[uid] = make(map[string]CashItem)
 	}
@@ -270,11 +270,55 @@ func fetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
 	return o, u, nil
 }
 
-func getEmptyResponseForInvitePromotionReportDetailListRequest(in *promotion.GetInvitePromotionReportDetailListRequest, res *promotion.InvitePromotionReportDetailResponse) {
+func emptyResponseForInvitePromotionReportDetailListRequest(in *promotion.GetInvitePromotionReportDetailListRequest, res *promotion.InvitePromotionReportDetailResponse) (*promotion.InvitePromotionReportDetailResponse, error) {
 	in.Pagination.Total = 0
 	res.Items = make([]*promotion.InvitePromotionReportDetail, 0)
 	res.TotalBetItems = make([]*promotion.CashItem, 0)
 	res.TotalTopUpItems = make([]*promotion.CashItem, 0)
 	res.Pagination = in.Pagination
 	res.BaseResp = successResp()
+
+	return res, nil
+}
+
+func UniqueSet[T comparable](list []T) map[T]struct{} {
+	set := make(map[T]struct{})
+
+	for _, elem := range list {
+		if _, exists := set[elem]; !exists {
+			set[elem] = struct{}{}
+		}
+	}
+	return set
+}
+
+func IntersectionList[T comparable](listA, listB *[]T) []T {
+	set := make(map[T]struct{})
+	for _, item := range *listA {
+		set[item] = struct{}{}
+	}
+
+	var result []T
+	for _, item := range *listB {
+		if _, exists := set[item]; exists {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
+func UnionList[T comparable](lists ...*[]T) []T {
+	set := make(map[T]struct{})
+	result := make([]T, 0, len(*lists[0]))
+
+	for _, list := range lists {
+		for _, elem := range *list {
+			if _, exists := set[elem]; !exists {
+				set[elem] = struct{}{}
+				result = append(result, elem)
+			}
+		}
+	}
+
+	return result
 }
