@@ -275,10 +275,12 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 	deposit, _ := decimal.NewFromString(totalDeposit)
 	bet, _ := decimal.NewFromString(totalBet)
 	//边界条件的考虑和邀请人差不多，这里我们只要关注都为0的情况即可，主要是考虑有没有触发条件，假设至少有一个不为0，那么就肯定会有一笔充值或下注才能满足条件
-	logx.Infof("invitePromotion validateUserInvite condition deposit(%s) bet(%s) targetDeposit(%s) targetBet(%s)", deposit, bet, param.DepositAmountThreshold, param.BetAmountThreshold)
+	logx.Infof("invitePromotion validateUserInvite condition param(%+v) deposit(%s) bet(%s) targetDeposit(%s) targetBet(%s)", param, deposit, bet, param.DepositAmountThreshold, param.BetAmountThreshold)
 	if param.DepositAmountThreshold.IsZero() && param.BetAmountThreshold.IsZero() {
 		if deposit.IsPositive() || bet.IsPositive() { //作为触发条件的判断
 			return nil
+		} else { //0, 0的情况下面的LessThan条件判断不能正确返回error
+			return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
 		}
 	}
 
