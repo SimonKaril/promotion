@@ -22,7 +22,7 @@ const (
 	CashTypeTopUp = "top_up"
 )
 
-var mu sync.Mutex
+var detailMu sync.Mutex
 
 type GetInvitePromotionReportDetailListLogic struct {
 	ctx    context.Context
@@ -66,36 +66,17 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		return res, nil
 	}
 
-	detailRes := RelationDetailRes{}
-	var err error
-	//只有查询的是 注册人数 才需要去users拿到邀请人的全部邀请记录，查询 达标人数 必须从本服务的数据库分页
-	if in.Type == Register {
-		detailRes, err = getUserIdsForRegisterUser(l, in)
-		if err != nil {
-			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-			return res, err
-		}
-	} else if in.Type == Achieve {
-		detailRes, err = getUserIdsForAchieveUser(l, in)
-		if err != nil {
-			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return res, err
-		}
-	}
-	in.Pagination.Total = detailRes.Total
-	res.Pagination = in.Pagination
-
-	if len(detailRes.InviteeIds) == 0 {
-		getEmptyResponseForInvitePromotionReportDetailListRequest(in, res)
+	detailRes, err := l.getUserIdsRelatedInvitee(in, res)
+	if err != nil {
 		return res, nil
+	}
+	if len(detailRes.InviteeIds) == 0 {
+		return emptyResponseForInvitePromotionReportDetailListRequest(in, res)
 	}
 
 	allInviteeIds, inviterId, agentId := detailRes.InviteeIds, detailRes.InviterId, detailRes.AgentId
 	//先找到所有的用户信息，找到所有不重复的uid
-	uIdSet := make(map[int64]struct{})
-	for _, id := range allInviteeIds {
-		uIdSet[id] = struct{}{}
-	}
+	uIdSet := UniqueSet(allInviteeIds)
 	uIdSet[inviterId] = struct{}{}
 	uIdSet[agentId] = struct{}{}
 
@@ -117,25 +98,21 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	logx.Infof("getUserInfoFromUserId:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
 
-	uidToUInfo := make(map[int64]*promotion.UserInfo)
-	uidToCreateTime := make(map[int64]int64)
+	uIdToUInfo := make(map[int64]*promotion.UserInfo)
+	uIdToCreateTime := make(map[int64]int64)
 	for _, v := range userList {
 		v := v
-		uidToUInfo[v.Id] = &promotion.UserInfo{
+		uIdToUInfo[v.Id] = &promotion.UserInfo{
 			Name:       v.NickName,
 			Account:    v.Account,
 			Id:         v.Id,
 			AgentLevel: v.AgentLevel,
 		}
-		//todo: 这里的数据结构并不好
-		uidToCreateTime[v.Id] = v.CreateTime
+		uIdToCreateTime[v.Id] = v.CreateTime
 	}
-	//获取 被邀请人下注和充值 数据，不需要代理和邀请人的，但需要所有被邀请人的
-	delete(uIdSet, inviterId)
-	delete(uIdSet, agentId)
 
 	//获取 被邀请人下注和充值 的情况
-	uIdToInviterDetail, err := getUIdToInviterDetailMap(l, inviterId, currencies)
+	uIdToInviterDetail, err := l.getUIdToInviterDetailMap(inviterId, currencies)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return res, nil
@@ -149,15 +126,15 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		if v, ok := uIdToInviterDetail[uid]; ok {
 			detail = v
 		}
-		if v, ok := uidToUInfo[inviterId]; ok {
+		if v, ok := uIdToUInfo[inviterId]; ok {
 			detail.InviterUser = v
 		}
-		if v, ok := uidToUInfo[uid]; ok {
+		if v, ok := uIdToUInfo[uid]; ok {
 			detail.InviteeUser = v
-			detail.RegisterTime = uidToCreateTime[uid]
+			detail.RegisterTime = uIdToCreateTime[uid]
 		}
 
-		if v, ok := uidToUInfo[agentId]; ok {
+		if v, ok := uIdToUInfo[agentId]; ok {
 			detail.AgentUser = v
 		}
 
@@ -174,8 +151,33 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	return res, nil
 }
 
-func getUserIdsForRegisterUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
-	detailResp, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).ListInvitationDetail(l.GetCtx(), &users.ListInvitationDetailRequest{
+func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInvitee(in *promotion.GetInvitePromotionReportDetailListRequest, res *promotion.InvitePromotionReportDetailResponse) (RelationDetailRes, error) {
+	//只有查询的是 注册人数 才需要去users拿到邀请人的全部邀请记录，查询 达标人数 必须从本服务的数据库分页
+	detailRes := RelationDetailRes{}
+	var err error
+	if in.Type == Register {
+		detailRes, err = l.getUserIdsRelatedInviteeForRegisterUser(in)
+		if err != nil {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+			return detailRes, err
+		}
+	} else if in.Type == Achieve {
+		detailRes, err = l.getUserIdsRelatedInviteeForAchieveUser(in)
+		if err != nil {
+			logx.Errorf("getUserIdsRelatedInviteeForAchieveUser err:%+v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return detailRes, err
+		}
+	}
+
+	in.Pagination.Total = detailRes.Total
+	res.Pagination = in.Pagination
+
+	return detailRes, nil
+}
+
+func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInviteeForRegisterUser(in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
+	detailResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListInvitationDetail(l.ctx, &users.ListInvitationDetailRequest{
 		InviterId: in.InviterId,
 		StartTime: in.StartTimeStamp,
 		EndTime:   in.EndTimeStamp,
@@ -186,14 +188,14 @@ func getUserIdsForRegisterUser(l Logic, in *promotion.GetInvitePromotionReportDe
 		},
 	})
 	if err != nil || detailResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("userClient.ListInvitationDetail error! err(%+v) resp(%+v)", err, detailResp)
+		logx.Errorf("getUserIdsRelatedInviteeForRegisterUser err:%+v response:%+v", err, detailResp)
 		return RelationDetailRes{}, err
 	}
 
 	return RelationDetailRes{InviteeIds: detailResp.InviteeIds, InviterId: detailResp.InviterId, AgentId: detailResp.AgentId, Total: detailResp.Pagination.Total}, nil
 }
 
-func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
+func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInviteeForAchieveUser(in *promotion.GetInvitePromotionReportDetailListRequest) (RelationDetailRes, error) {
 	scopes := make([]db.Scopef, 0)
 	scopes = append(scopes, db.InviteStatInviter(in.InviterId))
 	if len(in.InviteeIds) > 0 {
@@ -211,9 +213,8 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	scopes = append(scopes, db.PaginationScope(pageTo(in.Pagination)))
 
 	//找到所有符合条件的被邀请人的用户Id
-	stats, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().PageList(l.GetCtx(), scopes...)
+	stats, err := l.svcCtx.Dao.UserInvitationStatsDao().PageList(l.ctx, scopes...)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao PageList err:%v", err)
 		return RelationDetailRes{}, err
 	}
 	ids := RelationDetailRes{}
@@ -226,9 +227,8 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	}
 	//统计总数据条数
 	scopes = scopes[:len(scopes)-1]
-	total, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().Count(l.GetCtx(), scopes...)
+	total, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, scopes...)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
 		return RelationDetailRes{}, err
 	}
 	ids.Total = total
@@ -236,8 +236,8 @@ func getUserIdsForAchieveUser(l Logic, in *promotion.GetInvitePromotionReportDet
 	return ids, nil
 }
 
-func getUIdToInviterDetailMap(l Logic, inviterId int64, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
-	stats, _, err := l.GetSvcCtx().Dao.UserInvitationStatsDao().List(l.GetCtx(), db.InviteStatInviter(inviterId))
+func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(inviterId int64, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
+	stats, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx, db.InviteStatInviter(inviterId))
 	if err != nil {
 		logx.Errorf("UserInvitationStatsDao List err:%v", err)
 		return nil, err
@@ -255,7 +255,7 @@ func getUIdToInviterDetailMap(l Logic, inviterId int64, currencies []string) (ma
 		}
 	}
 	//获取每个用户每种货币的下注和充值金额
-	mapperFunc := getUserCashItemMapFunc(l, uIdSet, currencies)
+	mapperFunc := l.getUserCashItemMapFunc(uIdSet, currencies)
 	//处理数据，按uid构建InvitePromotionReportDetail
 	reducerFunc := func(pipe <-chan map[int64]map[string]CashItem, writer mr.Writer[map[int64]*promotion.InvitePromotionReportDetail], cancel func(error)) {
 		uIdToDetail := make(map[int64]*promotion.InvitePromotionReportDetail)
@@ -268,11 +268,11 @@ func getUIdToInviterDetailMap(l Logic, inviterId int64, currencies []string) (ma
 	}
 
 	//获取 邀请人下注和充值 的情况
-	uIdToDetail, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.GetCtx()), mr.WithWorkers(10))
+	uIdToDetail, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.GetCtx()), mr.WithWorkers(CONCURRNT_WORKER_SIZE))
 	return uIdToDetail, err
 }
 
-func getUserCashItemMapFunc(l Logic, uIdSet map[int64]struct{}, currencies []string) func(uid int64, writer mr.Writer[map[int64]map[string]CashItem], cancel func(error)) {
+func (l *GetInvitePromotionReportDetailListLogic) getUserCashItemMapFunc(uIdSet map[int64]struct{}, currencies []string) func(uid int64, writer mr.Writer[map[int64]map[string]CashItem], cancel func(error)) {
 
 	return func(uid int64, writer mr.Writer[map[int64]map[string]CashItem], cancel func(error)) {
 		m := make(map[int64]map[string]CashItem, len(uIdSet))
@@ -341,7 +341,7 @@ func fillUserCashItemToResult(currencies []string, itemMap map[string]CashItem, 
 	}
 }
 
-func getTotalCashItem(currencies []string, uidToDetail map[int64]*promotion.InvitePromotionReportDetail) ([]*promotion.CashItem, []*promotion.CashItem) {
+func getTotalCashItem(currencies []string, uIdToDetail map[int64]*promotion.InvitePromotionReportDetail) ([]*promotion.CashItem, []*promotion.CashItem) {
 	totalBetCashItems := make([]*promotion.CashItem, 0)
 	totalTopUpCashItems := make([]*promotion.CashItem, 0)
 	for _, c := range currencies {
@@ -356,7 +356,7 @@ func getTotalCashItem(currencies []string, uidToDetail map[int64]*promotion.Invi
 		})
 	}
 
-	for _, v := range uidToDetail {
+	for _, v := range uIdToDetail {
 		for i, item := range v.BetList {
 			totalBetCashItems[i].Amount += item.Amount
 		}
