@@ -249,13 +249,19 @@ func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvit
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
 	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
-	inviterIds := make([]int64, 0)
+
+	inviterIds := in.InviterIds
 	if len(scopes) > 1 {
 		ids, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
 		if err != nil {
 			return nil, err
 		}
-		inviterIds = ids
+		//这里的长度为0只有一层意思，就是没有邀请人的筛选项，如果有但没查询到会在gateway直接return
+		if len(inviterIds) == 0 {
+			inviterIds = ids
+		} else {
+			inviterIds = IntersectionList(&in.InviterIds, &ids)
+		}
 	}
 
 	scopes = scopes[:0]
@@ -264,12 +270,13 @@ func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvit
 	scopes = append(scopes, db.Selects("currency", "SUM(amount) as total_amount"))
 	scopes = append(scopes, db.Groups("currency"))
 
-	if in.InviterIds != nil {
-		inviterIds = IntersectionList(&in.InviterIds, &inviterIds)
-	}
 	//todo: 如果数组很大，这里IN性能会很差，先通过拆分数组多次查询来解决
 	currencyToAmount := make(map[string]decimal.Decimal)
 	scopesList := make([][]db.Scopef, 0, len(inviterIds)/SPLIT_IN_SIZE+1)
+	if len(inviterIds) == 0 {
+		scopesList = append(scopesList, scopes)
+	}
+
 	for start := 0; start < len(inviterIds); start += SPLIT_IN_SIZE {
 		end := start + SPLIT_IN_SIZE
 		if end > len(inviterIds) {
