@@ -156,7 +156,7 @@ func (l *GetInvitePromotionReportListLogic) getUIdToUInfoMap(uIdSet map[int64]st
 
 func (l *GetInvitePromotionReportListLogic) getResultItems(inviterIds []int64, list []*users.InvitationRelation, uIdToUInfo map[int64]*promotion.UserInfo, uIdToInviteesMap map[int64][]model.UserInvitationStat) ([]*promotion.InvitePromotionReportItem, error) {
 	//获取 邀请人 所对应的 邀请活动的 transaction
-	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)))
+	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)), db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
 	if err != nil {
 		logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
 		return nil, err
