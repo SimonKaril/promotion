@@ -71,7 +71,14 @@ func (d *PromotionTransaction) GetUniqueKey() string {
 
 	md5 := md5.New()
 	md5.Write([]byte(fmt.Sprintf("%s_%d_%d", d.TransactionId, d.PromotionId, d.ConditionId)))
-	return hex.EncodeToString(md5.Sum(nil))
+	hash := hex.EncodeToString(md5.Sum(nil))
+	return fmt.Sprintf("%s-%s-%s-%s-%s",
+		hash[0:8],
+		hash[8:12],
+		hash[12:16],
+		hash[16:20],
+		hash[20:32],
+	)
 }
 
 func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
