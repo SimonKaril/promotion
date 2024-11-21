@@ -30,6 +30,15 @@ func (l *ListPromotionByTransactionIdsLogic) ListPromotionByTransactionIds(in *p
 	tranIdMapPromId := make(map[string]int64)
 	for _, tranId := range in.TransactionIds {
 		// 理论上tranId都是由promotionTransaction.GetUniqueKey()生成的，并不是promotionTransaction的transactionId
+
+		// ParseUniqueKey用于兼容老数据，新的uniqueKey都是根据md5生成的不可逆
+		_, promotionId, _, err := model.ParseUniqueKey(tranId)
+		if err == nil {
+			promIdMapProm[promotionId] = nil
+			tranIdMapPromId[tranId] = promotionId
+			continue
+		}
+
 		trans, err := l.svcCtx.Dao.PromotionTransactionDao().GetByUniqueKey(l.ctx, tranId)
 		if err != nil {
 			l.Errorf("get promotion transaction err: %+v", err)
