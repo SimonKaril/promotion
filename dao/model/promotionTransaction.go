@@ -7,6 +7,8 @@ import (
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"strconv"
+	"strings"
 )
 
 const (
@@ -70,6 +72,24 @@ func (d *PromotionTransaction) GetUniqueKey() string {
 	md5 := md5.New()
 	md5.Write([]byte(fmt.Sprintf("%s_%d_%d", d.TransactionId, d.PromotionId, d.ConditionId)))
 	return hex.EncodeToString(md5.Sum(nil))
+}
+
+func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
+	parts := strings.Split(uniqueKey, "_")
+	if len(parts) != 3 {
+		err = fmt.Errorf("invalid uniqueKey: %s", uniqueKey)
+		return
+	}
+	transactionId = parts[0]
+	promotionId, err = strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return
+	}
+	conditionId, err = strconv.ParseInt(parts[2], 10, 64)
+	if err != nil {
+		return
+	}
+	return
 }
 
 type PromotionTransactionExt struct {

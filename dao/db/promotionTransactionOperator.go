@@ -17,6 +17,11 @@ func (d *PromotionTransactionOperator) Get(ctx context.Context, transactionId st
 	return &m, d.GetSessionContext(ctx).Where("transaction_id = ?", transactionId).First(&m).Error
 }
 
+func (d *PromotionTransactionOperator) GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error) {
+	var m model.PromotionTransaction
+	return &m, d.GetSessionContext(ctx).Where(&where).First(&m).Error
+}
+
 func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error) {
 	var m model.PromotionTransaction
 	return &m, d.GetSessionContext(ctx).Where("unique_key = ?", uniqueKey).First(&m).Error
