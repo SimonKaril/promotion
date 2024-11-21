@@ -3,7 +3,6 @@ package logic
 import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -28,12 +27,7 @@ func NewGetPromotionByTransactionUniqueKeyLogic(ctx context.Context, svcCtx *svc
 func (l *GetPromotionByTransactionUniqueKeyLogic) GetPromotionByTransactionUniqueKey(in *promotion.GetPromotionByTransactionUniqueKeyRequest) (*promotion.GetPromotionByTransactionUniqueKeyResponse, error) {
 	res := promotion.GetPromotionByTransactionUniqueKeyResponse{}
 
-	transactionId, promId, condId, err := model.ParseUniqueKey(in.TransactionUniqueKey)
-	if err != nil {
-		return &promotion.GetPromotionByTransactionUniqueKeyResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
-	}
-
-	info, err := l.svcCtx.Dao.PromotionTransactionDao().GetByUniqueKey(l.ctx, transactionId, promId, condId)
+	info, err := l.svcCtx.Dao.PromotionTransactionDao().GetByUniqueKey(l.ctx, in.TransactionUniqueKey)
 	if err != nil {
 		logx.Errorf("get promotion transaction failed. err: %+v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

@@ -110,7 +110,7 @@ type PromotionDao interface {
 type PromotionTransactionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
-	GetByUniqueKey(ctx context.Context, transactionId string, promotionId, conditionId int64) (*model.PromotionTransaction, error)
+	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction *model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)

@@ -17,9 +17,9 @@ func (d *PromotionTransactionOperator) Get(ctx context.Context, transactionId st
 	return &m, d.GetSessionContext(ctx).Where("transaction_id = ?", transactionId).First(&m).Error
 }
 
-func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, transactionId string, promotionId, conditionId int64) (*model.PromotionTransaction, error) {
+func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error) {
 	var m model.PromotionTransaction
-	return &m, d.GetSessionContext(ctx).Where("transaction_id = ? AND promotion_id = ? AND condition_id = ?", transactionId, promotionId, conditionId).First(&m).Error
+	return &m, d.GetSessionContext(ctx).Where("unique_key = ?", uniqueKey).First(&m).Error
 }
 
 func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction *model.PromotionTransaction) error {
