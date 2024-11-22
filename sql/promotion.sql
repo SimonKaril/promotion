@@ -61,6 +61,7 @@ create table `promotion_transaction`
     `source`                      tinyint               not null default 0 comment '奖金来源',
     `company_id`                  bigint                not null default 0 comment '公司Id',
     `condition_id`                bigint                not null default 0 comment '条件id',
+    `unique_key`                  varchar(64)           not null default '' comment '唯一标识',
     `user_id`                     bigint                not null default 0 comment '用户id',
     `condition_currency_id`       bigint                not null comment '币种金额条件id',
     `amount`                      decimal(20,6)         not null default 0 comment '金额',
@@ -70,6 +71,7 @@ create table `promotion_transaction`
     primary key (`id`),
     unique `idx_transaction_id_promotion_id_condition_id` (`transaction_id`, `promotion_id`, `condition_id`),
     index `idx_promotion_id_condition_id` (`promotion_id`, `condition_id`),
+    index `idx_unique_key` (`unique_key`),
     index `idx_user_id` (`user_id`),
     index `idx_create_time` (`create_time`)
 ) engine = InnoDB

@@ -1,11 +1,12 @@
 package model
 
 import (
+	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
-
 	"strconv"
 	"strings"
 )
@@ -29,6 +30,7 @@ type PromotionTransaction struct {
 	TransactionId       string          `gorm:"<-:create"` // 与订单uniqueOrderId对应，表示该笔订单触发了优惠
 	PromotionId         int64           `gorm:"<-:create"`
 	ConditionId         int64           `gorm:"<-:create"` // 不同的优惠条件共用的ConditionId，与PromotionId合起来可以定位到具体某一个优惠条件
+	UniqueKey           string          `gorm:"<-:create"` // 由 TransactionId + PromotionId + ConditionId 经过hash得到的唯一标识
 	ConditionCurrencyId int64           `gorm:"<-:create"` // 与ConditionCurrency.Id对应，表示该优惠条件的币种限制
 	UserId              int64           `gorm:"<-:create"`
 	Amount              decimal.Decimal `gorm:"<-:create"` // 优惠金额
@@ -56,11 +58,27 @@ func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
 			d.Extra = datatypes.NewJSONType(data)
 		}
 	}
+
+	d.UniqueKey = d.GetUniqueKey()
+
 	return nil
 }
 
 func (d *PromotionTransaction) GetUniqueKey() string {
-	return fmt.Sprintf("%s_%d_%d", d.TransactionId, d.PromotionId, d.ConditionId)
+	if d.UniqueKey != "" {
+		return d.UniqueKey
+	}
+
+	md5 := md5.New()
+	md5.Write([]byte(fmt.Sprintf("%s_%d_%d", d.TransactionId, d.PromotionId, d.ConditionId)))
+	hash := hex.EncodeToString(md5.Sum(nil))
+	return fmt.Sprintf("%s-%s-%s-%s-%s",
+		hash[0:8],
+		hash[8:12],
+		hash[12:16],
+		hash[16:20],
+		hash[20:32],
+	)
 }
 
 func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
