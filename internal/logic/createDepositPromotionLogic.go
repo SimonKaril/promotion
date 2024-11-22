@@ -131,6 +131,15 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
+	// 如果 currency 是单笔送 但 condition 中的条件却表示的是 充满送
+	if in[0].TotalAmountRequireDateRangeLimit > 0 && isAmountRequire {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	// 如果 currency 是充满送 但 condition 中的条件却表示的是 单笔送
+	if in[0].TotalAmountRequireDateRangeLimit == 0 && isTotalAmountRequire {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	// 对其他货币信息进行一致性判断
 	for i := 1; i < len(currencies); i++ {
 		currencyInfo = currencyInfoMap[currencies[i]]
@@ -201,6 +210,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 	for _, condition := range in.DepositPromotionConditionList {
 		// todo 金额相关的字段重构成PromotionConditionCurrency
 		conditionCurrencies := make([]model.DepositConditionCurrency, 0, len(condition.DepositPromotionConditionCurrencyList))
+
 		for _, currencyInfo := range condition.DepositPromotionConditionCurrencyList {
 			conditionCurrencies = append(conditionCurrencies, model.DepositConditionCurrency{
 				Currency:           currencyInfo.Currency,
