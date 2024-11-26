@@ -196,6 +196,10 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
+	if checkPromotionIsLegal(in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),

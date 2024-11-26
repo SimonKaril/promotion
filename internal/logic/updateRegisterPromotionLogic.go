@@ -36,6 +36,11 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
+	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+		logx.Errorf("register promotion must be default involvement. update(%+v)", in)
+		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
+	}
+
 	registerPromo, err := l.svcCtx.Dao.RegisterPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -160,6 +165,10 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 
 	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if checkPromotionIsLegal(in.RegisterPromotionConditionList[0], in.Promotion) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

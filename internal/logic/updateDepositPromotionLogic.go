@@ -75,8 +75,12 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		}
 	}
 
-	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode, in.Promotion); resp != nil {
 		return resp
+	}
+
+	if checkPromotionIsLegal(in.DepositPromotionConditionList[0], in.Promotion) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
@@ -106,7 +110,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	return nil
 }
 
-func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string) *promotion.BaseResponse {
+func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, p *promotion.PromotionUpdate) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -141,6 +145,9 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if isTotalAmountRequire && p.Modality == promotion.PromotionModality_PromotionModalityGame { //作为游戏活动时只支持单笔送
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	// 对其他货币信息进行一致性判断
 	for i := 1; i < len(currencies); i++ {
 		currencyInfo = currencyInfoMap[currencies[i]]

@@ -36,7 +36,7 @@ func NewUpdateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
 	// 未提供promotionReferId，无法更新
 	if in.Id <= 0 {
-		l.Logger.Infof("promotion id empty. update(%+v)", in)
+		logx.Errorf("promotion id empty. update(%+v)", in)
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 	invitePromo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
@@ -195,6 +195,12 @@ func (l *UpdateInvitationPromotionLogic) getCustomCurrencyAmountUpdateDetails(in
 }
 
 func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) *promotion.BaseResponse {
+	//注册送和邀请送都必须是默认参与
+	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+		logx.Errorf("invitation promotion must be default involvement. update(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -218,6 +224,10 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 
 	if resp := l.validatePromoteCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if checkPromotionIsLegal(in.InvitePromotionCustom, in.Promotion) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {

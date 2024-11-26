@@ -15,6 +15,17 @@ enum PromotionType {
   PromotionTypeLuckyWheel = 5;
 }
 
+enum PromotionInvolvementType {
+  PromotionInvolvementTypeUnknown = 0;
+  PromotionInvolvementTypeDefault = 1;
+  PromotionInvolvementTypeManual = 2;
+}
+
+enum PromotionModality {
+  PromotionModalityUnknown = 0;
+  PromotionModalityGame = 1;
+  PromotionModalityCash = 2;
+}
 
 message BaseResponse {
   int32 code = 1;
@@ -47,6 +58,8 @@ message PromotionCreate {
   string title = 13;
   string description = 10;
   repeated GameTypeCreate gameTypes = 11;
+  PromotionModality modality = 14;// 活动形式 1.现金活动 2.游戏活动
+  PromotionInvolvementType involvementType = 15;// 参与方式 1.主动参与 2.默认参与
 }
 
 message DepositPromotionConditionCreate {
@@ -570,6 +583,8 @@ message PromotionUpdate {
   string title = 12;
   string description = 13;
   repeated GameTypeUpdate gameTypes = 14;
+  PromotionModality modality = 15;// 活动形式 1.现金活动 2.游戏活动
+  PromotionInvolvementType involvementType = 16;// 参与方式 1.主动参与 2.默认参与
 }
 
 message GameTypeUpdate {
@@ -776,6 +791,17 @@ message InvitePromotionReportDetail {
   int64 registerTime = 6;
 }
 
+message GetPromotionInvolvementStatusRequest {
+  int64 userId = 1;
+}
+
+message GetPromotionInvolvementStatusResponse {
+  BaseResponse baseResp = 1;
+  bool canExit = 2; //能否退出
+  int64 promotionId = 3; //已参与的活动id
+  string promotionTitle = 4;//已参与的活动title
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -798,4 +824,5 @@ service promotion {
   rpc GetUserInvitePromotionInfo(GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
   rpc GetInvitePromotionReportList(GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
   rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
+  rpc GetPromotionInvolvementStatus(GetPromotionInvolvementStatusRequest) returns (GetPromotionInvolvementStatusResponse);
 }

@@ -18,6 +18,7 @@ const (
 	TableNamePromotionConditionCurrency       = "promotion_condition_currency"
 	TableNameInvitePromotionConditionCurrency = "invite_promotion_condition_currency"
 	TableNameInvitePromotionCustomCurrency    = "invite_promotion_custom_currency"
+	TableNameUserInvolvementStat              = "user_involvement_stat"
 )
 
 type AutoTimeStamp struct {
@@ -45,6 +46,8 @@ type Promotion struct {
 	Title               string                      // 活动标题
 	Description         string                      // 活动内容
 	Disabled            bool
+	Modality            int32 // 活动形式 1.现金活动 2.游戏活动
+	InvolvementType     int32 // 参与方式 1.主动参与 2.默认参与
 
 	Extra datatypes.JSONType[PromotionExtra]
 

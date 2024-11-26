@@ -120,6 +120,11 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 }
 
 func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.CreateInvitationPromotionRequest) *promotion.BaseResponse {
+	//注册送和邀请送都必须是默认参与
+	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
@@ -147,6 +152,10 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 
 	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if checkPromotionIsLegal(in.InvitePromotionConditionList[0], in.Promotion) {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

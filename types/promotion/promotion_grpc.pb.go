@@ -42,6 +42,7 @@ const (
 	Promotion_GetUserInvitePromotionInfo_FullMethodName         = "/promotion.promotion/GetUserInvitePromotionInfo"
 	Promotion_GetInvitePromotionReportList_FullMethodName       = "/promotion.promotion/GetInvitePromotionReportList"
 	Promotion_GetInvitePromotionReportDetailList_FullMethodName = "/promotion.promotion/GetInvitePromotionReportDetailList"
+	Promotion_GetPromotionInvolvementStatus_FullMethodName      = "/promotion.promotion/GetPromotionInvolvementStatus"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -69,6 +70,7 @@ type PromotionClient interface {
 	GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error)
 	GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error)
 	GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
+	GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error)
 }
 
 type promotionClient struct {
@@ -268,6 +270,15 @@ func (c *promotionClient) GetInvitePromotionReportDetailList(ctx context.Context
 	return out, nil
 }
 
+func (c *promotionClient) GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error) {
+	out := new(GetPromotionInvolvementStatusResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetPromotionInvolvementStatus_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -293,6 +304,7 @@ type PromotionServer interface {
 	GetUserInvitePromotionInfo(context.Context, *GetInvitePromotionUserInfoRequest) (*GetInvitePromotionUserInfoResponse, error)
 	GetInvitePromotionReportList(context.Context, *GetInvitePromotionReportListRequest) (*InvitePromotionReportListResponse, error)
 	GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error)
+	GetPromotionInvolvementStatus(context.Context, *GetPromotionInvolvementStatusRequest) (*GetPromotionInvolvementStatusResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -362,6 +374,9 @@ func (UnimplementedPromotionServer) GetInvitePromotionReportList(context.Context
 }
 func (UnimplementedPromotionServer) GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetInvitePromotionReportDetailList not implemented")
+}
+func (UnimplementedPromotionServer) GetPromotionInvolvementStatus(context.Context, *GetPromotionInvolvementStatusRequest) (*GetPromotionInvolvementStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionInvolvementStatus not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -754,6 +769,24 @@ func _Promotion_GetInvitePromotionReportDetailList_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetPromotionInvolvementStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPromotionInvolvementStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetPromotionInvolvementStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetPromotionInvolvementStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetPromotionInvolvementStatus(ctx, req.(*GetPromotionInvolvementStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -844,6 +877,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInvitePromotionReportDetailList",
 			Handler:    _Promotion_GetInvitePromotionReportDetailList_Handler,
+		},
+		{
+			MethodName: "GetPromotionInvolvementStatus",
+			Handler:    _Promotion_GetPromotionInvolvementStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

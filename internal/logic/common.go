@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"fmt"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"math/rand"
 	"time"
@@ -321,4 +323,63 @@ func UnionList[T comparable](lists ...*[]T) []T {
 	}
 
 	return result
+}
+
+func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionModality) bool {
+	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
+	if (promM.GetInvolvementType() == promotion.PromotionInvolvementType_PromotionInvolvementTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetModality() == promotion.PromotionModality_PromotionModalityGame {
+		return false
+	}
+
+	return true
+}
+
+func checkPromotionStatus(l Logic, prom *model.Promotion, userId int64) (int64, error) {
+	//检查活动是否结束
+	if prom.EventEnd <= time.Now().UnixMilli() {
+		return promEnum.PromotionStat_TimeOut, nil
+	}
+	//检查是否已完成
+	transaction, err := l.GetSvcCtx().Dao.PromotionTransactionDao().GetByModel(l.GetCtx(), model.PromotionTransaction{PromotionId: prom.Id, UserId: userId, Key: prom.Key})
+	if err != nil {
+		l.Errorf("PromotionTransactionDao GetByModel err(%+v), promotionId: %d, userId: %d key: %d", err, prom.Id, userId, prom.Key)
+		return promEnum.PromotionStat_UnKnown, err
+	}
+
+	if transaction != nil {
+		return promEnum.PromotionStat_Compeleted, nil
+	}
+
+	//检查是否不可完成，只有首充需要检查
+	if prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
+		// TODO: 该笔订单必须是用户自注册以来该币种的第一笔充值订单, 这个接口需要改
+		orderResp, err := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(l.GetCtx(), &cashFlow.GetFirstDepositOrderRequest{
+			UserId: userId,
+		})
+		if err != nil {
+			l.Errorf("GetFirstDepositOrder err(%+v)", err)
+			return promEnum.PromotionStat_UnKnown, err
+		}
+		if orderResp.BaseResp.Code != svcErr.Success {
+			l.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
+			return promEnum.PromotionStat_UnKnown, errors.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
+		}
+		// 理论上如果有了首充订单，但本服务没有优惠订单就表明没法完成这个活动了，考虑到充值和发奖励是异步的，所以这里需要检查一下
+		// 拿到currency和订单去检查首充的数值是否小于活动要求，如果小于则无法完成
+		firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
+		if err != nil {
+			l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d", err, prom.Id)
+			return promEnum.PromotionStat_UnKnown, err
+		}
+
+		for _, cond := range firstDepositPromotion.FirstDepositPromotionConditionList {
+			for _, currencyCond := range cond.CurrencyAmountInfoList {
+				orderAmount, _ := decimal.NewFromString(orderResp.DepositOrder.Amount)
+				if currencyCond.Currency == orderResp.DepositOrder.Currency && orderAmount.LessThan(currencyCond.AmountRequire) {
+					return promEnum.PromotionStat_Interrupt, nil
+				}
+			}
+		}
+	}
+	return promEnum.PromotionStat_Processing, nil
 }

@@ -55,6 +55,8 @@ type (
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
 	GetPromotionByTransactionUniqueKeyRequest    = promotion.GetPromotionByTransactionUniqueKeyRequest
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
+	GetPromotionInvolvementStatusRequest         = promotion.GetPromotionInvolvementStatusRequest
+	GetPromotionInvolvementStatusResponse        = promotion.GetPromotionInvolvementStatusResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
 	InvitationPromotion                          = promotion.InvitationPromotion
@@ -135,6 +137,7 @@ type (
 		GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error)
 		GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error)
 		GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
+		GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -251,4 +254,9 @@ func (m *defaultPromotionZrpcClient) GetInvitePromotionReportList(ctx context.Co
 func (m *defaultPromotionZrpcClient) GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetInvitePromotionReportDetailList(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetPromotionInvolvementStatus(ctx, in, opts...)
 }

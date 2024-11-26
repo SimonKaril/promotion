@@ -127,3 +127,8 @@ func (s *PromotionServer) GetInvitePromotionReportDetailList(ctx context.Context
 	l := logic.NewGetInvitePromotionReportDetailListLogic(ctx, s.svcCtx)
 	return l.GetInvitePromotionReportDetailList(in)
 }
+
+func (s *PromotionServer) GetPromotionInvolvementStatus(ctx context.Context, in *promotion.GetPromotionInvolvementStatusRequest) (*promotion.GetPromotionInvolvementStatusResponse, error) {
+	l := logic.NewGetPromotionInvolvementStatusLogic(ctx, s.svcCtx)
+	return l.GetPromotionInvolvementStatus(in)
+}

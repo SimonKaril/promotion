@@ -56,6 +56,10 @@ func (d *DaoManager) UserSpinsDao() UserSpinsDao {
 	return newUserSpinsOpr(d.conn)
 }
 
+func (d *DaoManager) UserInvolvementStatDao() UserInvolvementStatDao {
+	return newUserInvolvementStatOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -161,4 +165,10 @@ type UserSpinsDao interface {
 	mixin.SessionMixinInterface
 	Count(ctx context.Context, scopes ...Scopef) (int64, error)
 	List(ctx context.Context, scopes ...Scopef) ([]model.UserSpins, error)
+}
+
+type UserInvolvementStatDao interface {
+	mixin.SessionMixinInterface
+	GetUserInvolvement(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserInvolvementStat, error)
+	Delete(ctx context.Context, userId, promotionId int64) (bool, error)
 }
