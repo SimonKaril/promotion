@@ -182,6 +182,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			CurrencyAmountInfoList:               conditionCurrencies,
+			RequireEveryCurrency:                 condition.RequireEveryCurrency,
 		})
 		if condition.Id != 0 {
 			existConditionIds[condition.Id] = struct{}{}

@@ -37,7 +37,7 @@ func NewCreateRegisterPromotionLogic(ctx context.Context, svcCtx *svc.ServiceCon
 
 func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.CreateRegisterPromotionRequest) *promotion.BaseResponse {
 	//注册送和邀请送都必须是默认参与
-	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+	if in.Promotion.JoinType != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

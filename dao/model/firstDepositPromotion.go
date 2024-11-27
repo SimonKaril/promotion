@@ -39,6 +39,7 @@ type FirstDepositPromotionCondition struct {
 	PromotionPercent decimal.Decimal // 比例优惠，充xxx即送额外12.5%
 	//PromotionMaxLimit decimal.Decimal `gorm:"<-:create"` // 单次触发优惠上限
 	// 流水倍数
+	RequireEveryCurrency                 bool
 	CashRequireAmountFlowMultiplier      decimal.Decimal                 // 本金流水倍数
 	PromotionRequireAmountFlowMultiplier decimal.Decimal                 // 优惠金额流水倍数
 	CurrencyAmountInfoList               []FirstDepositConditionCurrency `gorm:"foreignkey:ConditionId"`

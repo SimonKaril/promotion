@@ -145,7 +145,7 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	if isTotalAmountRequire && p.Modality == promotion.PromotionModality_PromotionModalityGame { //作为游戏活动时只支持单笔送
+	if isTotalAmountRequire && p.Mode == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	// 对其他货币信息进行一致性判断

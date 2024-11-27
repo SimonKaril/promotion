@@ -36,7 +36,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
-	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+	if in.Promotion.JoinType != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		logx.Errorf("register promotion must be default involvement. update(%+v)", in)
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}

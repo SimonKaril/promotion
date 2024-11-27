@@ -55,10 +55,10 @@ type (
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
 	GetPromotionByTransactionUniqueKeyRequest    = promotion.GetPromotionByTransactionUniqueKeyRequest
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
-	GetPromotionInvolvementStatusRequest         = promotion.GetPromotionInvolvementStatusRequest
-	GetPromotionInvolvementStatusResponse        = promotion.GetPromotionInvolvementStatusResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
+	GetUserPromotionStatusRequest                = promotion.GetUserPromotionStatusRequest
+	GetUserPromotionStatusResponse               = promotion.GetUserPromotionStatusResponse
 	InvitationPromotion                          = promotion.InvitationPromotion
 	InvitePromotionCondition                     = promotion.InvitePromotionCondition
 	InvitePromotionConditionCreate               = promotion.InvitePromotionConditionCreate
@@ -77,6 +77,7 @@ type (
 	InvitePromotionReportItem                    = promotion.InvitePromotionReportItem
 	InvitePromotionReportListResponse            = promotion.InvitePromotionReportListResponse
 	InvitePromotionUserInfo                      = promotion.InvitePromotionUserInfo
+	JoinPromotionRequest                         = promotion.JoinPromotionRequest
 	ListInteractivePromotionResponse             = promotion.ListInteractivePromotionResponse
 	ListInteractivePromotionsRequest             = promotion.ListInteractivePromotionsRequest
 	ListPromotionByTransactionIdsRequest         = promotion.ListPromotionByTransactionIdsRequest
@@ -97,6 +98,7 @@ type (
 	Promotion                                    = promotion.Promotion
 	PromotionCreate                              = promotion.PromotionCreate
 	PromotionUpdate                              = promotion.PromotionUpdate
+	QuitPromotionRequest                         = promotion.QuitPromotionRequest
 	RegisterPromotion                            = promotion.RegisterPromotion
 	RegisterPromotionCondition                   = promotion.RegisterPromotionCondition
 	RegisterPromotionConditionCreate             = promotion.RegisterPromotionConditionCreate
@@ -114,6 +116,7 @@ type (
 	UpdateRegisterPromotionResponse              = promotion.UpdateRegisterPromotionResponse
 	UserInfo                                     = promotion.UserInfo
 	UserInfoFull                                 = promotion.UserInfoFull
+	UserPromotionStat                            = promotion.UserPromotionStat
 
 	PromotionZrpcClient interface {
 		CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
@@ -137,7 +140,9 @@ type (
 		GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error)
 		GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error)
 		GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
-		GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error)
+		GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
+		JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -256,7 +261,17 @@ func (m *defaultPromotionZrpcClient) GetInvitePromotionReportDetailList(ctx cont
 	return client.GetInvitePromotionReportDetailList(ctx, in, opts...)
 }
 
-func (m *defaultPromotionZrpcClient) GetPromotionInvolvementStatus(ctx context.Context, in *GetPromotionInvolvementStatusRequest, opts ...grpc.CallOption) (*GetPromotionInvolvementStatusResponse, error) {
+func (m *defaultPromotionZrpcClient) GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
-	return client.GetPromotionInvolvementStatus(ctx, in, opts...)
+	return client.GetUserPromotionStatus(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.JoinPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.QuitPromotion(ctx, in, opts...)
 }

@@ -16,7 +16,7 @@ type PromotionRequireFlowMultiplier interface {
 	GetPromotionRequireAmountFlowMultiplier() int32
 }
 
-type PromotionModality interface {
-	GetModality() promotion.PromotionModality
-	GetInvolvementType() promotion.PromotionInvolvementType
+type PromotionMode interface {
+	GetMode() promotion.PromotionMode
+	GetJoinType() promotion.PromotionJoinType
 }

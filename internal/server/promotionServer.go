@@ -128,7 +128,17 @@ func (s *PromotionServer) GetInvitePromotionReportDetailList(ctx context.Context
 	return l.GetInvitePromotionReportDetailList(in)
 }
 
-func (s *PromotionServer) GetPromotionInvolvementStatus(ctx context.Context, in *promotion.GetPromotionInvolvementStatusRequest) (*promotion.GetPromotionInvolvementStatusResponse, error) {
-	l := logic.NewGetPromotionInvolvementStatusLogic(ctx, s.svcCtx)
-	return l.GetPromotionInvolvementStatus(in)
+func (s *PromotionServer) GetUserPromotionStatus(ctx context.Context, in *promotion.GetUserPromotionStatusRequest) (*promotion.GetUserPromotionStatusResponse, error) {
+	l := logic.NewGetUserPromotionStatusLogic(ctx, s.svcCtx)
+	return l.GetUserPromotionStatus(in)
+}
+
+func (s *PromotionServer) JoinPromotion(ctx context.Context, in *promotion.JoinPromotionRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewJoinPromotionLogic(ctx, s.svcCtx)
+	return l.JoinPromotion(in)
+}
+
+func (s *PromotionServer) QuitPromotion(ctx context.Context, in *promotion.QuitPromotionRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewQuitPromotionLogic(ctx, s.svcCtx)
+	return l.QuitPromotion(in)
 }

@@ -46,6 +46,8 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		GameTypeList:        gameTypeListDto(m.GameTypeList),
 		CreateTime:          m.CreateTime,
 		UpdateTime:          m.UpdateTime,
+		Mode:                promotion.PromotionMode(m.Mode),
+		JoinType:            promotion.PromotionJoinType(m.JoinType),
 	}
 }
 
@@ -147,6 +149,7 @@ func firstDepositPromotionConditionListDto(ms []model.FirstDepositPromotionCondi
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 			CreateTime:                           m.CreateTime,
 			UpdateTime:                           m.UpdateTime,
+			RequireEveryCurrency:                 m.RequireEveryCurrency,
 		})
 	}
 	return res

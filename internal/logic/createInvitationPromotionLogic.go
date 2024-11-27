@@ -121,7 +121,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.CreateInvitationPromotionRequest) *promotion.BaseResponse {
 	//注册送和邀请送都必须是默认参与
-	if in.Promotion.InvolvementType != promotion.PromotionInvolvementType_PromotionInvolvementTypeDefault {
+	if in.Promotion.JoinType != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

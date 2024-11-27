@@ -15,16 +15,25 @@ enum PromotionType {
   PromotionTypeLuckyWheel = 5;
 }
 
-enum PromotionInvolvementType {
-  PromotionInvolvementTypeUnknown = 0;
-  PromotionInvolvementTypeDefault = 1;
-  PromotionInvolvementTypeManual = 2;
+enum PromotionJoinType {
+  PromotionJoinTypeUnknown = 0;
+  PromotionJoinTypeDefault = 1;
+  PromotionJoinTypeManual = 2;
 }
 
-enum PromotionModality {
-  PromotionModalityUnknown = 0;
-  PromotionModalityGame = 1;
-  PromotionModalityCash = 2;
+enum PromotionMode {
+  PromotionModeUnknown = 0;
+  PromotionModeGame = 1;
+  PromotionModeCash = 2;
+}
+
+enum PromotionStatus {
+    PromotionStatusUnknown            = 0;
+    PromotionStatusUnJoin             = 1;// 未参加(需要主动参与的活动)， 以下都是已参加的状态
+    PromotionStatusCompleted          = 2;// 已完成 - 优惠领取状态未知，针对具体活动可能领取了优惠也可能没领取
+    PromotionStatusProcessingNoAward  = 3;// 进行中 - 未领取优惠
+    PromotionStatusProcessingOwnAward = 4;// 进行中 - 已领取优惠
+    PromotionStatusTimeout            = 5;// 活动结束
 }
 
 message BaseResponse {
@@ -58,8 +67,8 @@ message PromotionCreate {
   string title = 13;
   string description = 10;
   repeated GameTypeCreate gameTypes = 11;
-  PromotionModality modality = 14;// 活动形式 1.现金活动 2.游戏活动
-  PromotionInvolvementType involvementType = 15;// 参与方式 1.主动参与 2.默认参与
+  PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType joinType = 15;// 参与方式 1.主动参与 2.默认参与
 }
 
 message DepositPromotionConditionCreate {
@@ -144,6 +153,8 @@ message Promotion {
   int64 createTime = 18;
   int64 updateTime = 19;
   string title = 22;
+  PromotionMode mode = 23;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType joinType = 24;// 参与方式 1.主动参与 2.默认参与
 }
 
 message DepositPromotionConditionCurrency {
@@ -242,6 +253,7 @@ message FirstDepositPromotionConditionCreate {
   int32 cashRequireAmountFlowMultiplier = 2;
   int32 promotionRequireAmountFlowMultiplier = 3;
   repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
+  bool requireEveryCurrency = 5;
 }
 
 message FirstDepositPromotionConditionCurrencyCreate {
@@ -260,6 +272,7 @@ message FirstDepositPromotionCondition {
   int32 promotionRequireAmountFlowMultiplier = 6;
   int64 createTime = 7;
   int64 updateTime = 8;
+  bool requireEveryCurrency = 9;
 }
 
 message FirstDepositPromotionConditionCurrency {
@@ -284,6 +297,7 @@ message FirstDepositPromotionConditionUpdate {
   int32 promotionRequireAmountFlowMultiplier = 3;
   repeated FirstDepositPromotionConditionCurrencyUpdate firstDepositPromotionConditionCurrencyList = 4;
   int64 id = 5;
+  bool requireEveryCurrency = 6;
 }
 
 message FirstDepositPromotionConditionCurrencyUpdate {
@@ -583,8 +597,8 @@ message PromotionUpdate {
   string title = 12;
   string description = 13;
   repeated GameTypeUpdate gameTypes = 14;
-  PromotionModality modality = 15;// 活动形式 1.现金活动 2.游戏活动
-  PromotionInvolvementType involvementType = 16;// 参与方式 1.主动参与 2.默认参与
+  PromotionMode mode = 15;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType joinType = 16;// 参与方式 1.主动参与 2.默认参与
 }
 
 message GameTypeUpdate {
@@ -791,15 +805,30 @@ message InvitePromotionReportDetail {
   int64 registerTime = 6;
 }
 
-message GetPromotionInvolvementStatusRequest {
+message GetUserPromotionStatusRequest {
   int64 userId = 1;
+  repeated int64 promotionIds = 2;
 }
 
-message GetPromotionInvolvementStatusResponse {
+message UserPromotionStat {
+  PromotionStatus status = 1; //用户在活动中的当前状态
+  int64 promotionId = 2; //活动id
+  string promotionTitle = 3;//活动title
+}
+
+message GetUserPromotionStatusResponse {
   BaseResponse baseResp = 1;
-  bool canExit = 2; //能否退出
-  int64 promotionId = 3; //已参与的活动id
-  string promotionTitle = 4;//已参与的活动title
+  repeated UserPromotionStat items = 2;
+}
+
+message JoinPromotionRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
+}
+
+message QuitPromotionRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
 }
 
 service promotion {
@@ -824,5 +853,7 @@ service promotion {
   rpc GetUserInvitePromotionInfo(GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
   rpc GetInvitePromotionReportList(GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
   rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
-  rpc GetPromotionInvolvementStatus(GetPromotionInvolvementStatusRequest) returns (GetPromotionInvolvementStatusResponse);
+  rpc GetUserPromotionStatus(GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
+  rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
+  rpc QuitPromotion(QuitPromotionRequest) returns (BaseResponse);
 }

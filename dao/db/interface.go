@@ -56,7 +56,7 @@ func (d *DaoManager) UserSpinsDao() UserSpinsDao {
 	return newUserSpinsOpr(d.conn)
 }
 
-func (d *DaoManager) UserInvolvementStatDao() UserInvolvementStatDao {
+func (d *DaoManager) UserJoinRecordDao() UserJoinRecordDao {
 	return newUserInvolvementStatOpr(d.conn)
 }
 
@@ -167,8 +167,9 @@ type UserSpinsDao interface {
 	List(ctx context.Context, scopes ...Scopef) ([]model.UserSpins, error)
 }
 
-type UserInvolvementStatDao interface {
+type UserJoinRecordDao interface {
 	mixin.SessionMixinInterface
-	GetUserInvolvement(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserInvolvementStat, error)
+	List(ctx context.Context, userId int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
+	Records(ctx context.Context, userId int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
 	Delete(ctx context.Context, userId, promotionId int64) (bool, error)
 }

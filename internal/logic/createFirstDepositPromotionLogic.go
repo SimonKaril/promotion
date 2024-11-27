@@ -152,6 +152,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			CurrencyAmountInfoList:               conditionCurrencies,
+			RequireEveryCurrency:                 condition.RequireEveryCurrency,
 		})
 	}
 

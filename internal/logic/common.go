@@ -3,10 +3,11 @@ package logic
 import (
 	"context"
 	"fmt"
-	"git.168tzi.com/cash/promotion/promEnum"
-	"github.com/pkg/errors"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/mr"
 	"math/rand"
+	"sync"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -325,61 +326,134 @@ func UnionList[T comparable](lists ...*[]T) []T {
 	return result
 }
 
-func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionModality) bool {
+func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionMode) bool {
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
-	if (promM.GetInvolvementType() == promotion.PromotionInvolvementType_PromotionInvolvementTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetModality() == promotion.PromotionModality_PromotionModalityGame {
+	if (promM.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		return false
 	}
 
 	return true
 }
 
-func checkPromotionStatus(l Logic, prom *model.Promotion, userId int64) (int64, error) {
-	//检查活动是否结束
-	if prom.EventEnd <= time.Now().UnixMilli() {
-		return promEnum.PromotionStat_TimeOut, nil
-	}
-	//检查是否已完成
-	transaction, err := l.GetSvcCtx().Dao.PromotionTransactionDao().GetByModel(l.GetCtx(), model.PromotionTransaction{PromotionId: prom.Id, UserId: userId, Key: prom.Key})
+func checkPromotionsStatus(l Logic, promotionIds []int64, userId int64) ([]*promotion.UserPromotionStat, error) {
+	items := make([]*promotion.UserPromotionStat, len(promotionIds))
+	//获取要查询的活动
+	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(l.GetCtx(), db.IdsScope(promotionIds), db.DisabledScope(false))
 	if err != nil {
-		l.Errorf("PromotionTransactionDao GetByModel err(%+v), promotionId: %d, userId: %d key: %d", err, prom.Id, userId, prom.Key)
-		return promEnum.PromotionStat_UnKnown, err
+		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
+		return items, err
+	}
+	//获取用户已参加的有效的活动
+	joinedPromotions, err := l.GetSvcCtx().Dao.UserJoinRecordDao().Records(l.GetCtx(), userId, db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
+	if err != nil {
+		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
+		return items, err
+	}
+	joinedIds := make(map[int64]struct{})
+	for _, v := range joinedPromotions {
+		joinedIds[v.PromotionId] = struct{}{}
 	}
 
-	if transaction != nil {
-		return promEnum.PromotionStat_Compeleted, nil
-	}
-
-	//检查是否不可完成，只有首充需要检查
-	if prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
-		// TODO: 该笔订单必须是用户自注册以来该币种的第一笔充值订单, 这个接口需要改
-		orderResp, err := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(l.GetCtx(), &cashFlow.GetFirstDepositOrderRequest{
-			UserId: userId,
-		})
-		if err != nil {
-			l.Errorf("GetFirstDepositOrder err(%+v)", err)
-			return promEnum.PromotionStat_UnKnown, err
-		}
-		if orderResp.BaseResp.Code != svcErr.Success {
-			l.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
-			return promEnum.PromotionStat_UnKnown, errors.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
-		}
-		// 理论上如果有了首充订单，但本服务没有优惠订单就表明没法完成这个活动了，考虑到充值和发奖励是异步的，所以这里需要检查一下
-		// 拿到currency和订单去检查首充的数值是否小于活动要求，如果小于则无法完成
-		firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
-		if err != nil {
-			l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d", err, prom.Id)
-			return promEnum.PromotionStat_UnKnown, err
-		}
-
-		for _, cond := range firstDepositPromotion.FirstDepositPromotionConditionList {
-			for _, currencyCond := range cond.CurrencyAmountInfoList {
-				orderAmount, _ := decimal.NewFromString(orderResp.DepositOrder.Amount)
-				if currencyCond.Currency == orderResp.DepositOrder.Currency && orderAmount.LessThan(currencyCond.AmountRequire) {
-					return promEnum.PromotionStat_Interrupt, nil
-				}
+	for _, v := range promotions {
+		v := v
+		_, ok := joinedIds[v.Id]
+		stat := &promotion.UserPromotionStat{PromotionId: v.Id, PromotionTitle: v.Title}
+		if ok || v.JoinType == int32(promotion.PromotionJoinType_PromotionJoinTypeDefault) { //用户已参与的活动 或者是被动参与的活动都需要判断状态
+			// 注册送和邀请送都强制默认参与，只有充值送、首充送和转盘送可以主动参与和退出，在没有享受优惠的情况下可以主动退出（也可以直接通过主动参与退出这些活动）
+			status, err := checkJoinedPromotionStatus(l, &v, userId)
+			if err != nil {
+				l.Errorf("GetUserPromotionStatus checkJoinedPromotionStatus failed: %+v", err)
+				return items, err
 			}
+			stat.Status = status
+		} else { //没参与的 需要主动参与的活动都返回未参与
+			stat.Status = promotion.PromotionStatus_PromotionStatusUnJoin
+		}
+
+		items = append(items, stat)
+	}
+
+	return items, nil
+}
+
+func checkJoinedPromotionStatus(l Logic, prom *model.Promotion, userId int64) (promotion.PromotionStatus, error) {
+	//检查是否已完成
+	switch prom.Key {
+	case int32(promotion.PromotionType_PromotionTypeRegister):
+		return promotion.PromotionStatus_PromotionStatusCompleted, nil
+	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
+		//检查 是否有每笔订单
+		firstDepositPromotionStatus, err := checkFirstDepositPromotionStatus(l, prom.Id, userId)
+		if err != nil {
+			return promotion.PromotionStatus_PromotionStatusUnknown, err
+		}
+		return firstDepositPromotionStatus, nil
+	case int32(promotion.PromotionType_PromotionTypeInvite), int32(promotion.PromotionType_PromotionTypeDeposit):
+		//如果有任意一笔当前活动的优惠金记录，则已领取了奖励
+		transaction, err := l.GetSvcCtx().Dao.PromotionTransactionDao().GetByModel(l.GetCtx(), model.PromotionTransaction{PromotionId: prom.Id, UserId: userId})
+		if err != nil {
+			l.Errorf("PromotionTransactionDao GetByModel err(%+v), promotionId: %d, userId: %d key: %d", err, prom.Id, userId, prom.Key)
+			return promotion.PromotionStatus_PromotionStatusUnknown, err
+		}
+
+		if transaction != nil {
+			return promotion.PromotionStatus_PromotionStatusProcessingOwnAward, nil
+		}
+
+		return promotion.PromotionStatus_PromotionStatusProcessingNoAward, nil
+	}
+
+	return promotion.PromotionStatus_PromotionStatusCompleted, nil
+}
+
+var firstDepositMu sync.Mutex
+
+func checkFirstDepositPromotionStatus(l Logic, promotionId, userId int64) (promotion.PromotionStatus, error) {
+	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), promotionId)
+	if err != nil {
+		l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d", err, promotionId)
+		return promotion.PromotionStatus_PromotionStatusUnknown, err
+	}
+	for _, cond := range firstDepositPromotion.FirstDepositPromotionConditionList {
+		funcs := make([]func() error, 0)
+		count := 0
+		for _, currencyCond := range cond.CurrencyAmountInfoList {
+			//获取每种货币的充值订单
+			currency := currencyCond.Currency
+			funcs = append(funcs, func() error {
+				orderResp, err := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(l.GetCtx(), &cashFlow.GetFirstDepositOrderRequest{
+					UserId:   userId,
+					Currency: currency,
+				})
+				if err != nil {
+					l.Errorf("GetFirstDepositOrder err(%+v)", err)
+					return err
+				}
+				//用户没有首充记录也不报错，还需要继续统计其他货币
+				if orderResp.BaseResp.Code != svcErr.Success && orderResp.BaseResp.Code != svcErr.SvcErrorNoRecord {
+					l.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
+					return nil
+				}
+
+				if orderResp.DepositOrder != nil {
+					firstDepositMu.Lock()
+					defer firstDepositMu.Unlock()
+					count++
+				}
+
+				return nil
+			})
+		}
+
+		err := mr.Finish(funcs...)
+		if err != nil {
+			return promotion.PromotionStatus_PromotionStatusUnknown, err
+		}
+		//两种情况，判断活动是不是仍在进行中，1. 每笔订单 2.首笔订单
+		if (cond.RequireEveryCurrency && count != len(cond.CurrencyAmountInfoList)) || (!cond.RequireEveryCurrency && count != 0) {
+			return promotion.PromotionStatus_PromotionStatusProcessingNoAward, err
 		}
 	}
-	return promEnum.PromotionStat_Processing, nil
+
+	return promotion.PromotionStatus_PromotionStatusCompleted, err
 }
