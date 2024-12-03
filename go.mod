@@ -3,7 +3,7 @@ module git.168tzi.com/cash/promotion
 go 1.22.3
 
 require (
-	git.168tzi.com/cash/common v1.1.1-0.20241203115610-6cb9674e3e3a
+	git.168tzi.com/cash/common v1.1.1-0.20241203125058-64d884b95a67
 	github.com/pkg/errors v0.9.1
 	github.com/shopspring/decimal v1.4.0
 	github.com/stretchr/testify v1.9.0

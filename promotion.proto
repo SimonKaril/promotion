@@ -25,7 +25,6 @@ enum PromotionMode {
   PromotionModeUnknown = 0;
   PromotionModeCash = 1;
   PromotionModeGame = 2;
-  PromotionModeBonus = 3;
 }
 
 enum PromotionStatus {

@@ -92,7 +92,7 @@ func (p *MQSubHandler) isReadyNormalOrder(order *mqMsg.DepositOrder) bool {
 
 // todo 临时封装的对象 主要用于对接兼容cashflow的接口入参, promotionTransaction入参以及userJoinRecord入参
 type PromotionReward struct {
-	WalletType             int32
+	PromotionMode          promotion.PromotionMode
 	Amount                 decimal.Decimal
 	PromotionId            int64
 	BonusRequireAmountFlow decimal.Decimal
@@ -117,13 +117,24 @@ func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
 		})
 	}
 	return &cashFlow.PromotionInfo{
-		WalletType:                 cashFlow.WalletType(r.WalletType),
+		WalletType:                 r.PromotionModeToWalletType(),
 		Amount:                     r.Amount.String(),
 		PromotionId:                r.PromotionId,
 		RequireAmountFlow:          r.BonusRequireAmountFlow.String(),
 		GameTypeList:               gameTypes,
 		MergeDeposit:               r.MergeOrderAmount,
 		CashExtraRequireAmountFlow: r.ExtraRequireAmountFlow.String(),
+	}
+}
+
+func (r *PromotionReward) PromotionModeToWalletType() cashFlow.WalletType {
+	switch r.PromotionMode {
+	case promotion.PromotionMode_PromotionModeCash:
+		return cashFlow.WalletType_WalletTypeCash
+	case promotion.PromotionMode_PromotionModeGame:
+		return cashFlow.WalletType_WalletTypePromotion
+	default:
+		return cashFlow.WalletType_WalletTypeUnknown
 	}
 }
 
@@ -413,7 +424,7 @@ func (p *MQSubHandler) applyDepositPromotion(ctx context.Context, depositProm *m
 	}
 
 	reward := &PromotionReward{
-		WalletType:             int32(depositProm.Promotion.Mode),
+		PromotionMode:          depositProm.Promotion.Mode,
 		Amount:                 promAmount,
 		PromotionId:            depositProm.Promotion.Id,
 		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
@@ -483,7 +494,7 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 	}
 
 	reward := &PromotionReward{
-		WalletType:             int32(firstDepositProm.Promotion.Mode),
+		PromotionMode:          firstDepositProm.Promotion.Mode,
 		Amount:                 promAmount,
 		PromotionId:            firstDepositProm.Promotion.Id,
 		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
