@@ -1,7 +1,7 @@
 filippo.io/edwards25519 v1.1.0 h1:FNf4tywRC1HmFuKW5xopWpigGjJKiJSV0Cqo0cJWDaA=
 filippo.io/edwards25519 v1.1.0/go.mod h1:BxyFTGdWcka3PhytdK4V28tE5sGfRvvvRV7EaN4VDT4=
-git.168tzi.com/cash/common v1.0.236 h1:09o+Bb0QaMqe3XNzsoLe6UI6pT516G+Tc4xYuuBvqO8=
-git.168tzi.com/cash/common v1.0.236/go.mod h1:FoqTdhrZ+Y93X9nEBy0Atjs/pxCBoPO8Ev+/OmobJGQ=
+git.168tzi.com/cash/common v1.0.237 h1:YK9bq5jl4maCAQUWglbBv5uo+zXZ4v+bky7CGp5SRfE=
+git.168tzi.com/cash/common v1.0.237/go.mod h1:FoqTdhrZ+Y93X9nEBy0Atjs/pxCBoPO8Ev+/OmobJGQ=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2 h1:5IcZpTvzydCQeHzK4Ef/D5rrSqwxob0t8PQPMybUNFM=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2/go.mod h1:yDgFjdqOqDEKOvasDdhWNXYg9BVp4O+o5f6V/ehm6Oo=
 github.com/Shopify/sarama v1.38.1 h1:lqqPUPQZ7zPqYlWpTh+LQ9bhYNu2xJL6k1SJN4WVe2A=
