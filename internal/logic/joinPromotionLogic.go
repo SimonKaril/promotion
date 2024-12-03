@@ -17,6 +17,14 @@ type JoinPromotionLogic struct {
 	logx.Logger
 }
 
+func (l *JoinPromotionLogic) GetCtx() context.Context {
+	return l.ctx
+}
+
+func (l *JoinPromotionLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
+}
+
 func NewJoinPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *JoinPromotionLogic {
 	return &JoinPromotionLogic{
 		ctx:    ctx,
@@ -54,13 +62,17 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 
-	//Todo: 需要finance提供接口判断活动余额是否为0，为0并且该活动已完成的状态下可参加其他游戏活动
-	var promotionWalletAmount int64
-	//Todo: End !!
+	walletExist, err := checkPromotionWalletIsExisted(l, in.UserId)
+	if err != nil {
+		l.Errorf("checkPromotionWalletIsExisted failed: %+v, userId: %d", err, in.UserId)
+		res.Code = svcErr.SvcErrorRpcService
+		res.Message = svcErr.ErrorRpcServiceTxt
+		return res, err
+	}
 
 	for _, record := range records {
 		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-			if promotionWalletAmount > 0 {
+			if walletExist {
 				res.Code = svcErr.SvcErrorPromotionWalletIsNotZero
 				res.Message = svcErr.ErrorPromotionWalletIsNotZeroTxt
 				return res, nil
