@@ -1,6 +1,9 @@
 package logic
 
 import (
+	"fmt"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -30,9 +33,12 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		return items, err
 	}
 	joinedIdToRecord := make(map[int64]*model.UserJoinRecord)
-	//Todo: 需要finance提供接口判断活动余额是否为0，为0并且该活动已完成的状态下可参加其他游戏活动
-	var promotionWalletAmount int64
-	//Todo: End !!
+	walletExist, err := checkPromotionWalletIsExisted(l, userId)
+	if err != nil {
+		l.Errorf("checkPromotionWalletIsExisted failed: %+v, userId: %d", err, userId)
+		return items, err
+	}
+
 	promotionIds := make([]int64, 0)
 	for _, v := range joinedPromotions {
 		v := v
@@ -59,7 +65,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 			stat.Status = status
 		case promotion.PromotionJoinType_PromotionJoinTypeManual:
 			if record, ok := joinedIdToRecord[v.Id]; ok {
-				status, canQuit := checkManualJoinPromotionStatus(record, promotionWalletAmount, transactionCountsMap)
+				status, canQuit := checkManualJoinPromotionStatus(record, walletExist, transactionCountsMap)
 				stat.Status = status
 				stat.CanQuit = canQuit
 				if status == promotion.PromotionStatus_PromotionStatusProcessing {
@@ -67,7 +73,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 				}
 			} else { //未参与的
 				if v.Mode == promotion.PromotionMode_PromotionModeGame {
-					if promotionWalletAmount > 0 {
+					if walletExist {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 						stat.CanQuit = false
 					}
@@ -82,7 +88,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		items = append(items, stat)
 	}
 
-	if promotionWalletAmount == 0 {
+	if !walletExist {
 		for i, v := range promotions {
 			if v.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
 				continue
@@ -151,16 +157,25 @@ func checkDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int6
 	return status, nil
 }
 
-func getPromotionWalletAmount(l Logic, userId int64) (int64, error) {
-	return 0, nil
+func checkPromotionWalletIsExisted(l Logic, userId int64) (bool, error) {
+	wallets, err := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn()).ListUserWallet(l.GetCtx(), &finance.ListUserWalletRequest{UserId: userId, Type: 3})
+	if err != nil || wallets.BaseResp.Code != svcErr.Success {
+		return false, fmt.Errorf("financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)
+	}
+
+	if wallets.WalletList != nil {
+		return true, nil
+	}
+
+	return false, nil
 }
 
 func checkManualJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, userId int64) (status promotion.PromotionStatus, canQuit bool, err error) {
-	var promotionWalletAmount int64
+	var walletExist bool
 	if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-		promotionWalletAmount, err = getPromotionWalletAmount(l, userId)
+		walletExist, err = checkPromotionWalletIsExisted(l, userId)
 		if err != nil {
-			l.Errorf("GetPromotionWalletAmount failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
+			l.Errorf("GetWalletExist failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
 			return
 		}
 	}
@@ -170,11 +185,11 @@ func checkManualJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, u
 		return 0, false, err
 	}
 
-	status, canQuit = checkManualJoinPromotionStatus(record, promotionWalletAmount, promotionIdToCountMap)
+	status, canQuit = checkManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap)
 	return
 }
 
-func checkManualJoinPromotionStatus(record *model.UserJoinRecord, promotionWalletAmount int64, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
+func checkManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
 	canQuit = false
 	if record.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
@@ -193,7 +208,7 @@ func checkManualJoinPromotionStatus(record *model.UserJoinRecord, promotionWalle
 
 		switch record.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
-			if promotionWalletAmount > 0 {
+			if walletExist {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
 				status = promotion.PromotionStatus_PromotionStatusCanJoin
