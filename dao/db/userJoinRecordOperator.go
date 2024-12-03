@@ -46,11 +46,11 @@ func (u *UserJoinRecordOperator) Create(ctx context.Context, userId int64, promo
 	return u.GetSessionContext(ctx).Create(&model.UserJoinRecord{UserId: userId, PromotionId: promotionId}).Error
 }
 
-func (u *UserJoinRecordOperator) Update(ctx context.Context, record *model.UserJoinRecord) error {
+func (u *UserJoinRecordOperator) Save(ctx context.Context, record ...*model.UserJoinRecord) error {
 	return u.GetSessionContext(ctx).Save(record).Error
 }
 
-func newUserInvolvementStatOpr(conn gorm.DB) *UserJoinRecordOperator {
+func newUserJoinRecordOperator(conn gorm.DB) *UserJoinRecordOperator {
 	opr := &UserJoinRecordOperator{}
 	opr.SetTable(model.TableNameUserJoinRecord)
 	opr.SetConnection(conn)

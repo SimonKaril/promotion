@@ -57,7 +57,11 @@ func (d *DaoManager) UserSpinsDao() UserSpinsDao {
 }
 
 func (d *DaoManager) UserJoinRecordDao() UserJoinRecordDao {
-	return newUserInvolvementStatOpr(d.conn)
+	return newUserJoinRecordOperator(d.conn)
+}
+
+func (d *DaoManager) TransactionDao() TransactionDao {
+	return newTransactionOperator(d.conn)
 }
 
 func NewDaoManager(conn gorm.DB) DaoManager {
@@ -116,7 +120,7 @@ type PromotionTransactionDao interface {
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
 	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error)
-	Create(ctx context.Context, transaction *model.PromotionTransaction) error
+	Create(ctx context.Context, transaction ...*model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
@@ -175,5 +179,9 @@ type UserJoinRecordDao interface {
 	Delete(ctx context.Context, userId, promotionId int64) (bool, error)
 	Count(ctx context.Context, userId int64, scopes ...Scopef) (int64, error)
 	Get(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserJoinRecord, error)
-	Update(ctx context.Context, record *model.UserJoinRecord) error
+	Save(ctx context.Context, record ...*model.UserJoinRecord) error
+}
+
+type TransactionDao interface {
+	TransactionWithSessionForward(ctx context.Context, fs []func() error, operators ...mixin.SessionMixinInterface) error
 }
