@@ -23,8 +23,9 @@ enum PromotionJoinType {
 
 enum PromotionMode {
   PromotionModeUnknown = 0;
-  PromotionModeGame = 1;
-  PromotionModeCash = 2;
+  PromotionModeCash = 1;
+  PromotionModeBonus = 2;
+  PromotionModeGame = 3;
 }
 
 enum PromotionStatus {

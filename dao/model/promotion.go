@@ -47,7 +47,7 @@ type Promotion struct {
 	Title                string                      // 活动标题
 	Description          string                      // 活动内容
 	Disabled             bool
-	Mode                 promotion.PromotionMode     // 活动形式 1.现金活动 2.游戏活动
+	Mode                 promotion.PromotionMode     // 活动形式 1.现金活动 2.红利活动（暂时没有红利活动） 3.游戏活动
 	JoinType             promotion.PromotionJoinType // 参与方式 1.主动参与 2.默认参与
 	RequireEveryCurrency bool                        // 首充送的 单货币/多货币 完成条件配置
 
