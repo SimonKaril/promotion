@@ -57,7 +57,7 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.FirstDepositPromotionConditionList[0], in.Promotion) {
+	if checkPromotionIsLegal(in.FirstDepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -113,19 +113,22 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: resp}, nil
 	}
 	prom := model.Promotion{
-		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
-		CompanyId:         in.Promotion.CompanyId,
-		EventStart:        in.Promotion.EventStart,
-		EventEnd:          in.Promotion.EventEnd,
-		MemberCreateStart: in.Promotion.MemberCreateStart,
-		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
-		CurrencyCode:      in.Promotion.CurrencyCode,
-		TypeList:          in.Promotion.TypeList,
-		Sort:              in.Promotion.Sort,
-		ImageLink:         in.Promotion.ImageLink,
-		Description:       in.Promotion.Description,
-		Title:             in.Promotion.Title,
-		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Key:                  int32(promotion.PromotionType_PromotionTypeFirstDeposit),
+		CompanyId:            in.Promotion.CompanyId,
+		EventStart:           in.Promotion.EventStart,
+		EventEnd:             in.Promotion.EventEnd,
+		MemberCreateStart:    in.Promotion.MemberCreateStart,
+		MemberCreateEnd:      in.Promotion.MemberCreateEnd,
+		CurrencyCode:         in.Promotion.CurrencyCode,
+		TypeList:             in.Promotion.TypeList,
+		Sort:                 in.Promotion.Sort,
+		ImageLink:            in.Promotion.ImageLink,
+		Description:          in.Promotion.Description,
+		Title:                in.Promotion.Title,
+		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
+		Mode:                 in.Promotion.Mode,
+		JoinType:             in.Promotion.JoinType,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -152,7 +155,6 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			CurrencyAmountInfoList:               conditionCurrencies,
-			RequireEveryCurrency:                 condition.RequireEveryCurrency,
 		})
 	}
 

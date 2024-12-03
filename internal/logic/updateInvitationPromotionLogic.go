@@ -82,6 +82,8 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		Description:       in.Promotion.Description,
 		Title:             in.Promotion.Title,
 		GameTypeList:      upsertGameTypes,
+		Mode:              in.Promotion.Mode,
+		JoinType:          in.Promotion.JoinType,
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,
@@ -226,7 +228,7 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.InvitePromotionCustom, in.Promotion) {
+	if checkPromotionIsLegal(in.InvitePromotionCustom, in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

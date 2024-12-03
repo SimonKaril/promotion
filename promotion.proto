@@ -29,10 +29,10 @@ enum PromotionMode {
 
 enum PromotionStatus {
     PromotionStatusUnknown            = 0;
-    PromotionStatusUnJoin             = 1;// 可参加(需要主动参与的活动表示可参加)
-    PromotionStatusForbiddenJoin      = 2;// 不可参加(需要主动参与的活动表示不可参加)
-    PromotionStatusCompleted          = 3;// 已完成
-    PromotionStatusProcessing         = 4;// 已参加，和 canQuit 结合和判断出是否领取了奖励
+    PromotionStatusProcessing         = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
+    PromotionStatusCompleted          = 2;// 已完成
+    PromotionStatusCanJoin            = 3;// 可参加(需要主动参与的活动表示可参加)
+    PromotionStatusForbiddenJoin      = 4;// 不可参加(需要主动参与的活动表示不可参加)
     PromotionStatusTimeout            = 5;// 活动结束
 }
 
@@ -69,6 +69,7 @@ message PromotionCreate {
   repeated GameTypeCreate gameTypes = 11;
   PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType joinType = 15;// 参与方式 1.主动参与 2.默认参与
+  bool requireEveryCurrency = 16;
 }
 
 message DepositPromotionConditionCreate {
@@ -155,6 +156,7 @@ message Promotion {
   string title = 22;
   PromotionMode mode = 23;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType joinType = 24;// 参与方式 1.主动参与 2.默认参与
+  bool requireEveryCurrency = 25;
 }
 
 message DepositPromotionConditionCurrency {
@@ -297,7 +299,6 @@ message FirstDepositPromotionConditionUpdate {
   int32 promotionRequireAmountFlowMultiplier = 3;
   repeated FirstDepositPromotionConditionCurrencyUpdate firstDepositPromotionConditionCurrencyList = 4;
   int64 id = 5;
-  bool requireEveryCurrency = 6;
 }
 
 message FirstDepositPromotionConditionCurrencyUpdate {
@@ -599,6 +600,7 @@ message PromotionUpdate {
   repeated GameTypeUpdate gameTypes = 14;
   PromotionMode mode = 15;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType joinType = 16;// 参与方式 1.主动参与 2.默认参与
+  bool requireEveryCurrency = 17;
 }
 
 message GameTypeUpdate {

@@ -53,7 +53,7 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.FirstDepositPromotionConditionList[0], in.Promotion) {
+	if checkPromotionIsLegal(in.FirstDepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -119,20 +119,21 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 	}
 
 	prom := model.Promotion{
-		Id:                firstDepositPromotion.PromotionId,
-		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
-		CompanyId:         in.Promotion.CompanyId,
-		EventStart:        in.Promotion.EventStart,
-		EventEnd:          in.Promotion.EventEnd,
-		MemberCreateStart: in.Promotion.MemberCreateStart,
-		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
-		CurrencyCode:      in.Promotion.CurrencyCode,
-		TypeList:          in.Promotion.TypeList,
-		Sort:              in.Promotion.Sort,
-		ImageLink:         in.Promotion.ImageLink,
-		Description:       in.Promotion.Description,
-		Title:             in.Promotion.Title,
-		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Id:                   firstDepositPromotion.PromotionId,
+		Key:                  int32(promotion.PromotionType_PromotionTypeFirstDeposit),
+		CompanyId:            in.Promotion.CompanyId,
+		EventStart:           in.Promotion.EventStart,
+		EventEnd:             in.Promotion.EventEnd,
+		MemberCreateStart:    in.Promotion.MemberCreateStart,
+		MemberCreateEnd:      in.Promotion.MemberCreateEnd,
+		CurrencyCode:         in.Promotion.CurrencyCode,
+		TypeList:             in.Promotion.TypeList,
+		Sort:                 in.Promotion.Sort,
+		ImageLink:            in.Promotion.ImageLink,
+		Description:          in.Promotion.Description,
+		Title:                in.Promotion.Title,
+		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
 	}
 
 	//统计已经失效的的GameType
@@ -182,7 +183,6 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			CurrencyAmountInfoList:               conditionCurrencies,
-			RequireEveryCurrency:                 condition.RequireEveryCurrency,
 		})
 		if condition.Id != 0 {
 			existConditionIds[condition.Id] = struct{}{}

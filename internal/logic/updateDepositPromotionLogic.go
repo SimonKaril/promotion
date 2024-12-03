@@ -79,7 +79,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.DepositPromotionConditionList[0], in.Promotion) {
+	if checkPromotionIsLegal(in.DepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -213,6 +213,8 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:                in.Promotion.Mode,
+		JoinType:            in.Promotion.JoinType,
 	}
 	//统计已经失效的的GameType
 	existGameTypeIds := make(map[int64]struct{})

@@ -55,6 +55,8 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		Description:  in.Promotion.Description,
 		Title:        in.Promotion.Title,
 		GameTypeList: make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:         in.Promotion.Mode,
+		JoinType:     in.Promotion.JoinType,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -154,7 +156,7 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.InvitePromotionConditionList[0], in.Promotion) {
+	if checkPromotionIsLegal(in.InvitePromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

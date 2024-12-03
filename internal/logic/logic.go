@@ -7,11 +7,13 @@ import (
 	"time"
 )
 
-func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionMode) bool {
+func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionMode, key promotion.PromotionType) bool {
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与，注册活动可以作为默认参与的游戏活动
-	if promM.GetKey() == promotion.PromotionType_PromotionTypeRegister && promM.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+	if key == promotion.PromotionType_PromotionTypeRegister && promM.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		return false
-	} else if (promM.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetMode() == promotion.PromotionMode_PromotionModeGame {
+	}
+
+	if (promM.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		return false
 	}
 
@@ -37,7 +39,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		joinedIdToRecord[v.PromotionId] = &v
 		promotionIds = append(promotionIds, v.PromotionId)
 	}
-	transactionCounts, err := getTransactionCount(l, promotionIds, userId)
+	transactionCountsMap, err := getTransactionCount(l, promotionIds, userId)
 	if err != nil {
 		return nil, err
 	}
@@ -48,30 +50,30 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		//Todo: 这里的stat应该是已参加的活动
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id, PromotionTitle: v.Title}
 		switch v.JoinType {
-		case int32(promotion.PromotionJoinType_PromotionJoinTypeDefault):
-			status, err := checkDefaultJoinPromotionStatus(l, &v, userId, transactionCounts)
+		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
+			status, err := checkDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
 			if err != nil {
 				l.Errorf("checkDefaultJoinPromotionStatus failed: %+v, userId: %d", err, userId)
 				return items, err
 			}
 			stat.Status = status
-		case int32(promotion.PromotionJoinType_PromotionJoinTypeManual):
+		case promotion.PromotionJoinType_PromotionJoinTypeManual:
 			if record, ok := joinedIdToRecord[v.Id]; ok {
-				status, canQuit := checkManualJoinPromotionStatus(record, promotionWalletAmount, transactionCounts)
+				status, canQuit := checkManualJoinPromotionStatus(record, promotionWalletAmount, transactionCountsMap)
 				stat.Status = status
 				stat.CanQuit = canQuit
 				if status == promotion.PromotionStatus_PromotionStatusProcessing {
 					hasJoinedProcessingPromotion = true
 				}
 			} else { //未参与的
-				if v.Mode == int32(promotion.PromotionMode_PromotionModeGame) {
+				if v.Mode == promotion.PromotionMode_PromotionModeGame {
 					if promotionWalletAmount > 0 {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 						stat.CanQuit = false
 					}
 					//还有种情况是 余额为0 得判断是否参加了其他的游戏活动，在下面判断
 				} else {
-					stat.Status = promotion.PromotionStatus_PromotionStatusUnJoin
+					stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
 					stat.CanQuit = false
 				}
 			}
@@ -82,7 +84,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 
 	if promotionWalletAmount == 0 {
 		for i, v := range promotions {
-			if v.JoinType == int32(promotion.PromotionJoinType_PromotionJoinTypeDefault) || v.Mode == int32(promotion.PromotionMode_PromotionModeCash) {
+			if v.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
 				continue
 			}
 			if _, ok := joinedIdToRecord[v.Id]; !ok {
@@ -92,7 +94,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 				items[i].Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 				items[i].CanQuit = false
 			} else {
-				items[i].Status = promotion.PromotionStatus_PromotionStatusUnJoin
+				items[i].Status = promotion.PromotionStatus_PromotionStatusCanJoin
 				items[i].CanQuit = false
 			}
 		}
@@ -153,9 +155,9 @@ func getPromotionWalletAmount(l Logic, userId int64) (int64, error) {
 	return 0, nil
 }
 
-func checkManulJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, userId int64) (status promotion.PromotionStatus, canQuit bool, err error) {
+func checkManualJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, userId int64) (status promotion.PromotionStatus, canQuit bool, err error) {
 	var promotionWalletAmount int64
-	if record.Promotion.Mode == int32(promotion.PromotionMode_PromotionModeGame) {
+	if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
 		promotionWalletAmount, err = getPromotionWalletAmount(l, userId)
 		if err != nil {
 			l.Errorf("GetPromotionWalletAmount failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
@@ -172,31 +174,40 @@ func checkManulJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, us
 	return
 }
 
-func checkManualJoinPromotionStatus(record *model.UserJoinRecord, promotionWalletAmount int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
+func checkManualJoinPromotionStatus(record *model.UserJoinRecord, promotionWalletAmount int64, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
 	canQuit = false
 	if record.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
-	} else {
-		if record.CompleteTime > 0 {
-			status = promotion.PromotionStatus_PromotionStatusCompleted
-		} else if record.QuitTime > 0 {
-			if promotionIdToCountMap[record.PromotionId] > 0 {
-				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			} else if record.Promotion.Mode == int32(promotion.PromotionMode_PromotionModeGame) {
-				if promotionWalletAmount > 0 {
-					status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-				} else {
-					status = promotion.PromotionStatus_PromotionStatusUnJoin
-				}
-			} else if record.Promotion.Mode == int32(promotion.PromotionMode_PromotionModeCash) {
-				status = promotion.PromotionStatus_PromotionStatusUnJoin
-			}
-		} else {
-			status = promotion.PromotionStatus_PromotionStatusProcessing
-			if promotionIdToCountMap[record.PromotionId] == 0 {
-				canQuit = true
-			}
+		return
+	}
+	if record.CompleteTime > 0 {
+		status = promotion.PromotionStatus_PromotionStatusCompleted
+		return
+	}
+
+	if record.QuitTime > 0 {
+		if promotionIdToTransactionCountMap[record.PromotionId] > 0 {
+			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			return
 		}
+
+		switch record.Promotion.Mode {
+		case promotion.PromotionMode_PromotionModeGame:
+			if promotionWalletAmount > 0 {
+				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			} else {
+				status = promotion.PromotionStatus_PromotionStatusCanJoin
+			}
+		case promotion.PromotionMode_PromotionModeCash:
+			status = promotion.PromotionStatus_PromotionStatusCanJoin
+		}
+
+		return
+	}
+
+	status = promotion.PromotionStatus_PromotionStatusProcessing
+	if promotionIdToTransactionCountMap[record.PromotionId] == 0 {
+		canQuit = true
 	}
 
 	return
@@ -205,18 +216,25 @@ func checkManualJoinPromotionStatus(record *model.UserJoinRecord, promotionWalle
 func checkFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
 	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
 	if err != nil {
-		l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d", err, prom.Id)
+		l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, prom.Id, userId)
 		return promotion.PromotionStatus_PromotionStatusUnknown, err
 	}
+
 	var count int
 	for _, cond := range firstDepositPromotion.FirstDepositPromotionConditionList {
 		count += len(cond.CurrencyAmountInfoList)
 	}
 
-	if promotionIdToCountMap[prom.Id] == int64(count) {
-		status = promotion.PromotionStatus_PromotionStatusCompleted
+	status = promotion.PromotionStatus_PromotionStatusProcessing
+	if firstDepositPromotion.Promotion.RequireEveryCurrency {
+		if promotionIdToCountMap[prom.Id] == int64(count) {
+			status = promotion.PromotionStatus_PromotionStatusCompleted
+		}
+		return
 	}
 
-	status = promotion.PromotionStatus_PromotionStatusCompleted
+	if promotionIdToCountMap[prom.Id] >= 1 {
+		status = promotion.PromotionStatus_PromotionStatusCompleted
+	}
 	return
 }

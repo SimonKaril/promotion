@@ -36,7 +36,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 	// 检查活动类型
-	if prom.Mode == int32(promotion.PromotionJoinType_PromotionJoinTypeDefault) {
+	if prom.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		res.Code = svcErr.SvcErrorParam
 		res.Message = svcErr.ErrorParamTxt
 		return res, nil
@@ -59,7 +59,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	//Todo: End !!
 
 	for _, record := range records {
-		if record.Promotion.JoinType == int32(promotion.PromotionMode_PromotionModeGame) {
+		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
 			if promotionWalletAmount > 0 {
 				res.Code = svcErr.SvcErrorPromotionWalletIsNotZero
 				res.Message = svcErr.ErrorPromotionWalletIsNotZeroTxt

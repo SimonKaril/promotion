@@ -281,15 +281,17 @@ CREATE TABLE invite_promotion_custom_currency
   row_format = dynamic comment '邀请活动条件币种金额相关';
 
 
-drop table if exists user_involvement_stat;
-create table `user_participation_stat`
+drop table if exists `user_join_record`;
+create table `user_join_record`
 (
     `id`                          bigint                auto_increment comment '主键',
     `user_id`                     bigint                not null default 0 comment '用户id',
     `promotion_id`                bigint                not null default 0 comment '活动id',
-    `create_time`                 bigint                not null default 0 comment '创建时间',
-    `update_time`                 bigint                not null default 0 comment '修改时间',
-    `delete_time`                 bigint                not null default 0 comment '删除时间',
+    `join_time`                   bigint                not null default 0 comment '参加活动时间',
+    `quit_time`                   bigint                not null default 0 comment '退出活动时间',
+    `complete_time`               bigint                not null default 0 comment '完成活动时间',
+    `update_time`                 bigint                not null default 0 comment '更新时间',
+    `extra`                       json                  null comment '扩展字段',
     primary key (`id`),
     index `idx_user_promotion` (`user_id`, `promotion_id`)
 ) engine = InnoDB

@@ -19,5 +19,4 @@ type PromotionRequireFlowMultiplier interface {
 type PromotionMode interface {
 	GetMode() promotion.PromotionMode
 	GetJoinType() promotion.PromotionJoinType
-	GetKey() promotion.PromotionType
 }

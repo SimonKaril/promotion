@@ -58,7 +58,7 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.RegisterPromotionConditionList[0], in.Promotion) {
+	if checkPromotionIsLegal(in.RegisterPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeRegister) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -127,6 +127,8 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		Description:       in.Promotion.Description,
 		Title:             in.Promotion.Title,
 		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:              in.Promotion.Mode,
+		JoinType:          in.Promotion.JoinType,
 	}
 
 	for _, v := range in.Promotion.GameTypes {

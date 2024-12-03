@@ -149,7 +149,6 @@ func firstDepositPromotionConditionListDto(ms []model.FirstDepositPromotionCondi
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 			CreateTime:                           m.CreateTime,
 			UpdateTime:                           m.UpdateTime,
-			RequireEveryCurrency:                 m.RequireEveryCurrency,
 		})
 	}
 	return res
