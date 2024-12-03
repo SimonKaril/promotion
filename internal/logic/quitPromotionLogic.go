@@ -68,7 +68,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	}
 	//更新记录
 	record.QuitTime = time.Now().UnixMilli()
-	err = l.svcCtx.Dao.UserJoinRecordDao().Update(l.ctx, record)
+	err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
 	if err != nil {
 		l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
