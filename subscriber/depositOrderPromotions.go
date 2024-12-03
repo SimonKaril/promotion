@@ -141,7 +141,7 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 		// 添加活动触发的奖励
 		rewards = append(rewards, *reward)
 		// 如果是游戏活动，则只触发一次，并且标记合并订单金额
-		if promo.Mode == int32(promotion.PromotionMode_PromotionModeGame) {
+		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
 			reward.MergeOrderAmount = true
 			rewards = []PromotionReward{*reward}
 			break
@@ -184,7 +184,7 @@ func (p *MQSubHandler) listAvailablePromotions(ctx context.Context, user *users.
 // acquireLockIfNeeded 主动参与的活动则获取锁
 func (p *MQSubHandler) acquireLockIfNeeded(ctx context.Context, promo *model.Promotion, user *users.User) (*redis.RedisLock, error) {
 
-	if promo.JoinType != int32(promotion.PromotionJoinType_PromotionJoinTypeManual) {
+	if promo.JoinType != promotion.PromotionJoinType_PromotionJoinTypeManual {
 		return nil, nil
 	}
 
@@ -210,7 +210,7 @@ func (p *MQSubHandler) unlockPromotion(ctx context.Context, lock *redis.RedisLoc
 
 func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {
 	// 主动参与类型活动需要判断是否已经参与
-	if promo.JoinType == int32(promotion.PromotionJoinType_PromotionJoinTypeManual) {
+	if promo.JoinType == promotion.PromotionJoinType_PromotionJoinTypeManual {
 		// 查询活动是否参与并且未完成
 		scopes := []db.Scopef{db.CompleteTimeScope(0), db.QuitTimeScope(0), db.PromotionIdScope(promo.Id), db.UserIdScope(user.Id)}
 		records, err := p.svcCtx.Dao.UserJoinRecordDao().Records(ctx, user.Id, scopes...)
@@ -308,7 +308,7 @@ func (p *MQSubHandler) applyDepositPromotion(ctx context.Context, depositProm *m
 	logx.WithContext(ctx).Infof("depositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
 
 	reward := &PromotionReward{
-		WalletType:             depositProm.Promotion.Mode,
+		WalletType:             int32(depositProm.Promotion.Mode),
 		Amount:                 promAmount,
 		PromotionId:            depositProm.Promotion.Id,
 		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
@@ -391,7 +391,7 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 	logx.WithContext(ctx).Infof("firstDepositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
 
 	reward := &PromotionReward{
-		WalletType:             firstDepositProm.Promotion.Mode,
+		WalletType:             int32(firstDepositProm.Promotion.Mode),
 		Amount:                 promAmount,
 		PromotionId:            firstDepositProm.Promotion.Id,
 		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
