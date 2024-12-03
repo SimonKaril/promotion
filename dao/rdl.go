@@ -1,12 +1,15 @@
 package dao
 
 import (
+	"context"
 	"fmt"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"time"
 )
 
 const (
-	drawLockKey = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
+	drawLockKey          = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
+	participationLockKey = "cash:promotion:participation:rdl:user:%d:promotionId%d"
 )
 
 type RDLSource struct {
@@ -21,4 +24,27 @@ func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64) *redis.RedisLock
 	lock := redis.NewRedisLock(r.store, fmt.Sprintf(drawLockKey, userId, promotionId))
 	lock.SetExpire(10)
 	return lock
+}
+
+func (r *RDLSource) PromotionParticipateDL(userId, promotionId int64) *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, fmt.Sprintf(participationLockKey, userId, promotionId))
+	lock.SetExpire(10)
+	return lock
+}
+
+func TryAcquireRDL(ctx context.Context, lock *redis.RedisLock, wait time.Duration) (bool, error) {
+	until := time.Now().Add(wait)
+	for {
+		if time.Now().After(until) {
+			return false, nil
+		}
+		ok, err := lock.AcquireCtx(ctx)
+		if err != nil {
+			return false, err
+		} else if ok {
+			return true, nil
+		} else {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
 }
