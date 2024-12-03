@@ -29,10 +29,10 @@ enum PromotionMode {
 
 enum PromotionStatus {
     PromotionStatusUnknown            = 0;
-    PromotionStatusUnJoin             = 1;// 未参加(需要主动参与的活动)， 以下都是已参加的状态
-    PromotionStatusCompleted          = 2;// 已完成 - 优惠领取状态未知，针对具体活动可能领取了优惠也可能没领取
-    PromotionStatusProcessingNoAward  = 3;// 进行中 - 未领取优惠
-    PromotionStatusProcessingOwnAward = 4;// 进行中 - 已领取优惠
+    PromotionStatusUnJoin             = 1;// 可参加(需要主动参与的活动表示可参加)
+    PromotionStatusForbiddenJoin      = 2;// 不可参加(需要主动参与的活动表示不可参加)
+    PromotionStatusCompleted          = 3;// 已完成
+    PromotionStatusProcessing         = 4;// 已参加，和 canQuit 结合和判断出是否领取了奖励
     PromotionStatusTimeout            = 5;// 活动结束
 }
 
@@ -811,9 +811,10 @@ message GetUserPromotionStatusRequest {
 }
 
 message UserPromotionStat {
-  PromotionStatus status = 1; //用户在活动中的当前状态
-  int64 promotionId = 2; //活动id
-  string promotionTitle = 3;//活动title
+  PromotionStatus status = 1;//用户在活动中的当前状态
+  bool canQuit = 2;
+  int64 promotionId = 3; //活动id
+  string promotionTitle = 4;//活动title
 }
 
 message GetUserPromotionStatusResponse {
@@ -829,6 +830,11 @@ message JoinPromotionRequest {
 message QuitPromotionRequest {
   int64 userId = 1;
   int64 promotionId = 2;
+}
+
+message QuitPromotionResponse {
+  BaseResponse baseResp = 1;
+  PromotionStatus status = 2;
 }
 
 service promotion {
@@ -855,5 +861,5 @@ service promotion {
   rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
   rpc GetUserPromotionStatus(GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
   rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
-  rpc QuitPromotion(QuitPromotionRequest) returns (BaseResponse);
+  rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
 }

@@ -99,6 +99,7 @@ type (
 	PromotionCreate                              = promotion.PromotionCreate
 	PromotionUpdate                              = promotion.PromotionUpdate
 	QuitPromotionRequest                         = promotion.QuitPromotionRequest
+	QuitPromotionResponse                        = promotion.QuitPromotionResponse
 	RegisterPromotion                            = promotion.RegisterPromotion
 	RegisterPromotionCondition                   = promotion.RegisterPromotionCondition
 	RegisterPromotionConditionCreate             = promotion.RegisterPromotionConditionCreate
@@ -142,7 +143,7 @@ type (
 		GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
 		GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
 		JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
-		QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -271,7 +272,7 @@ func (m *defaultPromotionZrpcClient) JoinPromotion(ctx context.Context, in *Join
 	return client.JoinPromotion(ctx, in, opts...)
 }
 
-func (m *defaultPromotionZrpcClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+func (m *defaultPromotionZrpcClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.QuitPromotion(ctx, in, opts...)
 }

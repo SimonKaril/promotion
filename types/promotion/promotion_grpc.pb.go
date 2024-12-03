@@ -74,7 +74,7 @@ type PromotionClient interface {
 	GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
 	GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
 	JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
-	QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
 }
 
 type promotionClient struct {
@@ -292,8 +292,8 @@ func (c *promotionClient) JoinPromotion(ctx context.Context, in *JoinPromotionRe
 	return out, nil
 }
 
-func (c *promotionClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
-	out := new(BaseResponse)
+func (c *promotionClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error) {
+	out := new(QuitPromotionResponse)
 	err := c.cc.Invoke(ctx, Promotion_QuitPromotion_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -328,7 +328,7 @@ type PromotionServer interface {
 	GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error)
 	GetUserPromotionStatus(context.Context, *GetUserPromotionStatusRequest) (*GetUserPromotionStatusResponse, error)
 	JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error)
-	QuitPromotion(context.Context, *QuitPromotionRequest) (*BaseResponse, error)
+	QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -405,7 +405,7 @@ func (UnimplementedPromotionServer) GetUserPromotionStatus(context.Context, *Get
 func (UnimplementedPromotionServer) JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method JoinPromotion not implemented")
 }
-func (UnimplementedPromotionServer) QuitPromotion(context.Context, *QuitPromotionRequest) (*BaseResponse, error) {
+func (UnimplementedPromotionServer) QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method QuitPromotion not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}

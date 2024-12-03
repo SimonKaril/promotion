@@ -48,11 +48,6 @@ func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes
 		Find(&promotionTransactions).Error
 }
 
-func (o *PromotionTransactionOperator) DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error) {
-	var distinct []int64
-	return distinct, o.GetSessionContext(ctx).Distinct(name).Scopes(scope...).Find(&distinct).Error
-}
-
 func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var promotionTransactions []model.PromotionTransactionExt
 	return promotionTransactions, d.GetSessionContext(ctx).Model(model.PromotionTransaction{}).Select("user_id, currency, SUM(amount) as total_amount").Scopes(scopes...).Group("user_id, currency").
@@ -76,6 +71,11 @@ func (o *PromotionTransactionOperator) FindTransactions(ctx context.Context, sco
 func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var transactions []model.PromotionTransactionExt
 	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error
+}
+
+func (o *PromotionTransactionOperator) Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error) {
+	var counts []model.PromotionTransactionCountExt
+	return counts, o.GetSessionContext(ctx).Scopes(scope...).Find(&counts).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {

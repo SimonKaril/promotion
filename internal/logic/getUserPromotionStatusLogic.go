@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 
@@ -33,7 +35,15 @@ func NewGetUserPromotionStatusLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUserPromotionStatusRequest) (*promotion.GetUserPromotionStatusResponse, error) {
 	res := &promotion.GetUserPromotionStatusResponse{}
 
-	stats, err := checkPromotionsStatus(l, in.PromotionIds, in.UserId)
+	//获取要查询的活动
+	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(l.GetCtx(), db.IdsScope(in.PromotionIds), db.DisabledScope(false))
+	if err != nil {
+		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, in.UserId)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, err
+	}
+
+	stats, err := checkPromotionsStatus(l, promotions, in.UserId)
 	if err != nil {
 		return res, nil
 	}

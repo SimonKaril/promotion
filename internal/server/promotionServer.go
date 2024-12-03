@@ -138,7 +138,7 @@ func (s *PromotionServer) JoinPromotion(ctx context.Context, in *promotion.JoinP
 	return l.JoinPromotion(in)
 }
 
-func (s *PromotionServer) QuitPromotion(ctx context.Context, in *promotion.QuitPromotionRequest) (*promotion.BaseResponse, error) {
+func (s *PromotionServer) QuitPromotion(ctx context.Context, in *promotion.QuitPromotionRequest) (*promotion.QuitPromotionResponse, error) {
 	l := logic.NewQuitPromotionLogic(ctx, s.svcCtx)
 	return l.QuitPromotion(in)
 }
