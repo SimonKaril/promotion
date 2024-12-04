@@ -27,7 +27,7 @@ func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, uniqu
 	return &m, d.GetSessionContext(ctx).Where("unique_key = ?", uniqueKey).First(&m).Error
 }
 
-func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction *model.PromotionTransaction) error {
+func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction ...*model.PromotionTransaction) error {
 	return d.GetSessionContext(ctx).Create(transaction).Error
 }
 
@@ -46,11 +46,6 @@ func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes
 	var promotionTransactions []model.PromotionTransaction
 	return promotionTransactions, d.GetSessionContext(ctx).Scopes(scopes...).
 		Find(&promotionTransactions).Error
-}
-
-func (o *PromotionTransactionOperator) DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error) {
-	var distinct []int64
-	return distinct, o.GetSessionContext(ctx).Distinct(name).Scopes(scope...).Find(&distinct).Error
 }
 
 func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
@@ -76,6 +71,11 @@ func (o *PromotionTransactionOperator) FindTransactions(ctx context.Context, sco
 func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var transactions []model.PromotionTransactionExt
 	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error
+}
+
+func (o *PromotionTransactionOperator) Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error) {
+	var counts []model.PromotionTransactionCountExt
+	return counts, o.GetSessionContext(ctx).Scopes(scope...).Find(&counts).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {

@@ -42,6 +42,9 @@ const (
 	Promotion_GetUserInvitePromotionInfo_FullMethodName         = "/promotion.promotion/GetUserInvitePromotionInfo"
 	Promotion_GetInvitePromotionReportList_FullMethodName       = "/promotion.promotion/GetInvitePromotionReportList"
 	Promotion_GetInvitePromotionReportDetailList_FullMethodName = "/promotion.promotion/GetInvitePromotionReportDetailList"
+	Promotion_GetUserPromotionStatus_FullMethodName             = "/promotion.promotion/GetUserPromotionStatus"
+	Promotion_JoinPromotion_FullMethodName                      = "/promotion.promotion/JoinPromotion"
+	Promotion_QuitPromotion_FullMethodName                      = "/promotion.promotion/QuitPromotion"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -69,6 +72,9 @@ type PromotionClient interface {
 	GetUserInvitePromotionInfo(ctx context.Context, in *GetInvitePromotionUserInfoRequest, opts ...grpc.CallOption) (*GetInvitePromotionUserInfoResponse, error)
 	GetInvitePromotionReportList(ctx context.Context, in *GetInvitePromotionReportListRequest, opts ...grpc.CallOption) (*InvitePromotionReportListResponse, error)
 	GetInvitePromotionReportDetailList(ctx context.Context, in *GetInvitePromotionReportDetailListRequest, opts ...grpc.CallOption) (*InvitePromotionReportDetailResponse, error)
+	GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
+	JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
 }
 
 type promotionClient struct {
@@ -268,6 +274,33 @@ func (c *promotionClient) GetInvitePromotionReportDetailList(ctx context.Context
 	return out, nil
 }
 
+func (c *promotionClient) GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error) {
+	out := new(GetUserPromotionStatusResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserPromotionStatus_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, Promotion_JoinPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error) {
+	out := new(QuitPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_QuitPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -293,6 +326,9 @@ type PromotionServer interface {
 	GetUserInvitePromotionInfo(context.Context, *GetInvitePromotionUserInfoRequest) (*GetInvitePromotionUserInfoResponse, error)
 	GetInvitePromotionReportList(context.Context, *GetInvitePromotionReportListRequest) (*InvitePromotionReportListResponse, error)
 	GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error)
+	GetUserPromotionStatus(context.Context, *GetUserPromotionStatusRequest) (*GetUserPromotionStatusResponse, error)
+	JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error)
+	QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -362,6 +398,15 @@ func (UnimplementedPromotionServer) GetInvitePromotionReportList(context.Context
 }
 func (UnimplementedPromotionServer) GetInvitePromotionReportDetailList(context.Context, *GetInvitePromotionReportDetailListRequest) (*InvitePromotionReportDetailResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetInvitePromotionReportDetailList not implemented")
+}
+func (UnimplementedPromotionServer) GetUserPromotionStatus(context.Context, *GetUserPromotionStatusRequest) (*GetUserPromotionStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserPromotionStatus not implemented")
+}
+func (UnimplementedPromotionServer) JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method JoinPromotion not implemented")
+}
+func (UnimplementedPromotionServer) QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method QuitPromotion not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -754,6 +799,60 @@ func _Promotion_GetInvitePromotionReportDetailList_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetUserPromotionStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserPromotionStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserPromotionStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserPromotionStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserPromotionStatus(ctx, req.(*GetUserPromotionStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_JoinPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(JoinPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).JoinPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_JoinPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).JoinPromotion(ctx, req.(*JoinPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_QuitPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuitPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).QuitPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_QuitPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).QuitPromotion(ctx, req.(*QuitPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -844,6 +943,18 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInvitePromotionReportDetailList",
 			Handler:    _Promotion_GetInvitePromotionReportDetailList_Handler,
+		},
+		{
+			MethodName: "GetUserPromotionStatus",
+			Handler:    _Promotion_GetUserPromotionStatus_Handler,
+		},
+		{
+			MethodName: "JoinPromotion",
+			Handler:    _Promotion_JoinPromotion_Handler,
+		},
+		{
+			MethodName: "QuitPromotion",
+			Handler:    _Promotion_QuitPromotion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

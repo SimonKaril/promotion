@@ -104,3 +104,8 @@ type PromotionTransactionExt struct {
 	Currency    string          `json:"currency"`
 	TotalAmount decimal.Decimal `json:"total_amount"`
 }
+
+type PromotionTransactionCountExt struct {
+	PromotionId int64 `json:"promotionId"`
+	Count       int64 `json:"count"`
+}

@@ -56,6 +56,14 @@ func (d *DaoManager) UserSpinsDao() UserSpinsDao {
 	return newUserSpinsOpr(d.conn)
 }
 
+func (d *DaoManager) UserJoinRecordDao() UserJoinRecordDao {
+	return newUserJoinRecordOperator(d.conn)
+}
+
+func (d *DaoManager) TransactionDao() TransactionDao {
+	return newTransactionOperator(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -112,15 +120,15 @@ type PromotionTransactionDao interface {
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
 	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error)
-	Create(ctx context.Context, transaction *model.PromotionTransaction) error
+	Create(ctx context.Context, transaction ...*model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
-	DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error)
 	ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
 	FindTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 	FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
+	Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error)
 }
 
 type PromotionReferDao interface {
@@ -161,4 +169,19 @@ type UserSpinsDao interface {
 	mixin.SessionMixinInterface
 	Count(ctx context.Context, scopes ...Scopef) (int64, error)
 	List(ctx context.Context, scopes ...Scopef) ([]model.UserSpins, error)
+}
+
+type UserJoinRecordDao interface {
+	mixin.SessionMixinInterface
+	List(ctx context.Context, userId int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
+	Records(ctx context.Context, userId int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
+	Create(ctx context.Context, userId int64, promotionId int64) error
+	Delete(ctx context.Context, userId, promotionId int64) (bool, error)
+	Count(ctx context.Context, userId int64, scopes ...Scopef) (int64, error)
+	Get(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserJoinRecord, error)
+	Save(ctx context.Context, record ...*model.UserJoinRecord) error
+}
+
+type TransactionDao interface {
+	TransactionWithSessionForward(ctx context.Context, fs []func() error, operators ...mixin.SessionMixinInterface) error
 }

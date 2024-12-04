@@ -251,3 +251,27 @@ func Groups(name string) Scopef {
 		return db.Group(name)
 	}
 }
+
+func QuitTimeScope(quietTime int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("quit_time = ?", quietTime)
+	}
+}
+
+func CompleteTimeScope(completeTime int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("complete_time = ?", completeTime)
+	}
+}
+
+func NotQuit(timestamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("quit_time = ?", timestamp)
+	}
+}
+
+func UnCompleted(timestamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("complete_time = ?", timestamp)
+	}
+}

@@ -19,6 +19,8 @@ create table `promotion`
     `description`                 varchar(4096)         not null default '' comment '描述',
     `disabled`                    bool                  not null default 0 comment '是否禁用',
     `extra`                       json                  null    comment '扩展字段',
+    `mode`                        tinyint               not null default 0 comment '活动形式 1.现金活动 2.游戏活动',
+    `join`                        tinyint               not null default 0 comment '参与方式 1.主动参与 2.默认参与',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '修改时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
@@ -277,3 +279,21 @@ CREATE TABLE invite_promotion_custom_currency
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '邀请活动条件币种金额相关';
+
+
+drop table if exists `user_join_record`;
+create table `user_join_record`
+(
+    `id`                          bigint                auto_increment comment '主键',
+    `user_id`                     bigint                not null default 0 comment '用户id',
+    `promotion_id`                bigint                not null default 0 comment '活动id',
+    `join_time`                   bigint                not null default 0 comment '参加活动时间',
+    `quit_time`                   bigint                not null default 0 comment '退出活动时间',
+    `complete_time`               bigint                not null default 0 comment '完成活动时间',
+    `update_time`                 bigint                not null default 0 comment '更新时间',
+    `extra`                       json                  null comment '扩展字段',
+    primary key (`id`),
+    index `idx_user_promotion` (`user_id`, `promotion_id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '用户主动参与的活动关系表';
