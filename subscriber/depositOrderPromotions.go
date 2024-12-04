@@ -128,14 +128,7 @@ func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
 }
 
 func (r *PromotionReward) PromotionModeToWalletType() cashFlow.WalletType {
-	switch r.PromotionMode {
-	case promotion.PromotionMode_PromotionModeCash:
-		return cashFlow.WalletType_WalletTypeCash
-	case promotion.PromotionMode_PromotionModeGame:
-		return cashFlow.WalletType_WalletTypePromotion
-	default:
-		return cashFlow.WalletType_WalletTypeUnknown
-	}
+	return MapPromotionModeToWalletType(r.PromotionMode)
 }
 
 func (r *PromotionReward) ToPromotionTransaction() *model.PromotionTransaction {
@@ -197,12 +190,15 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 }
 
 func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.DepositOrder) error {
-	transactions, userJoinRecords, req := p.resolveParams(rewards, order)
+	transactions, userJoinRecords, req := p.resolveGrantParams(rewards, order)
 
 	promotionTransactionDao := p.svcCtx.Dao.PromotionTransactionDao()
 	joinRecordDao := p.svcCtx.Dao.UserJoinRecordDao()
 	err := p.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
+			if len(transactions) == 0 {
+				return nil
+			}
 			err := promotionTransactionDao.Create(ctx, transactions...)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("CreateAdminDepositOrderLogic.CreateAdminDepositOrder Save error: %+v", err)
@@ -211,6 +207,9 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 			return nil
 		},
 		func() error {
+			if len(userJoinRecords) == 0 {
+				return nil
+			}
 			for _, record := range userJoinRecords {
 				err := joinRecordDao.Save(ctx, record)
 				if err != nil {
@@ -221,7 +220,7 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 			return nil
 		},
 		func() error {
-			resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).CompleteDepositOrder(ctx, req)
+			resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).GrantPromotion(ctx, req)
 			if err != nil {
 				return err
 			}
@@ -238,7 +237,7 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 	return nil
 }
 
-func (p *MQSubHandler) resolveParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.CompleteDepositOrderRequest) {
+func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
 	transactions := make([]*model.PromotionTransaction, 0, len(rewards))
 	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
 	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
@@ -253,7 +252,7 @@ func (p *MQSubHandler) resolveParams(rewards []PromotionReward, order *mqMsg.Dep
 		promotionInfo.TransactionId = txn.GetUniqueKey()
 		promotionInfoList = append(promotionInfoList, promotionInfo)
 	}
-	req := &cashFlow.CompleteDepositOrderRequest{
+	req := &cashFlow.GrantPromotionRequest{
 		MerchantUniqueOrderId: order.MerchantUniqueOrderId,
 		PromotionList:         promotionInfoList,
 	}
