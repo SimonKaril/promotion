@@ -290,7 +290,7 @@ func (p *MQSubHandler) listAvailablePromotions(ctx context.Context, user *users.
 // acquireLockIfNeeded 主动参与的活动则获取锁
 func (p *MQSubHandler) acquireLockIfNeeded(ctx context.Context, promo *model.Promotion, user *users.User) (*redis.RedisLock, error) {
 
-	if promo.JoinType != promotion.PromotionJoinType_PromotionJoinTypeManual {
+	if promo.Join != promotion.PromotionJoinType_PromotionJoinTypeManual {
 		return nil, nil
 	}
 
@@ -317,7 +317,7 @@ func (p *MQSubHandler) unlockPromotion(ctx context.Context, lock *redis.RedisLoc
 func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (reward *PromotionReward, err error) {
 	var record *model.UserJoinRecord
 	// 主动参与类型活动需要判断是否已经参与
-	if promo.JoinType == promotion.PromotionJoinType_PromotionJoinTypeManual {
+	if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
 		// 查询活动是否参与并且未完成
 		scopes := []db.Scopef{db.CompleteTimeScope(0), db.QuitTimeScope(0), db.PromotionIdScope(promo.Id), db.UserIdScope(user.Id)}
 		record, err = p.svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, scopes...)

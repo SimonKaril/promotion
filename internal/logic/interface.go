@@ -18,5 +18,5 @@ type AbstractPromotionCondition interface {
 
 type AbstractPromotion interface {
 	GetMode() promotion.PromotionMode
-	GetJoinType() promotion.PromotionJoinType
+	GetJoin() promotion.PromotionJoinType
 }

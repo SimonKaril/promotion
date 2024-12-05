@@ -20,17 +20,17 @@ func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promot
 
 	switch key {
 	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
-		if prom.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 			return false
 		}
 	case promotion.PromotionType_PromotionTypeInvite: // 邀请送必须是默认参与的现金活动
-		if prom.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
+		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
 			return false
 		}
 	}
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
-		if prom.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+		if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 			return false
 		}
 
@@ -75,7 +75,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 	for _, v := range promotions {
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id, PromotionTitle: v.Title}
-		switch v.JoinType {
+		switch v.Join {
 		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
 			status, err := getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
 			if err != nil {
@@ -110,7 +110,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 
 	if !gameWalletExist {
 		for i, v := range promotions {
-			if v.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
+			if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
 				continue
 			}
 			if _, ok := joinedIdToRecord[v.Id]; !ok {

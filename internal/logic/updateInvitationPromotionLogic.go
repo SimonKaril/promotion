@@ -83,7 +83,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		Title:             in.Promotion.Title,
 		GameTypeList:      upsertGameTypes,
 		Mode:              in.Promotion.Mode,
-		JoinType:          in.Promotion.JoinType,
+		Join:              in.Promotion.Join,
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,
@@ -198,7 +198,7 @@ func (l *UpdateInvitationPromotionLogic) getCustomCurrencyAmountUpdateDetails(in
 
 func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) *promotion.BaseResponse {
 	//注册送和邀请送都必须是默认参与
-	if in.Promotion.JoinType != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+	if in.Promotion.Join != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		logx.Errorf("invitation promotion must be default involvement. update(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
