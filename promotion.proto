@@ -68,7 +68,7 @@ message PromotionCreate {
   string description = 10;
   repeated GameTypeCreate gameTypes = 11;
   PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType joinType = 15;// 参与方式 1.默认参与 2.主动参与
+  PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
   bool requireEveryCurrency = 16;
 }
 
@@ -155,7 +155,7 @@ message Promotion {
   int64 updateTime = 19;
   string title = 22;
   PromotionMode mode = 23;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType joinType = 24;// 参与方式 1.默认参与 2.主动参与
+  PromotionJoinType join = 24;// 参与方式 1.默认参与 2.主动参与
   bool requireEveryCurrency = 25;
 }
 
@@ -599,7 +599,7 @@ message PromotionUpdate {
   string description = 13;
   repeated GameTypeUpdate gameTypes = 14;
   PromotionMode mode = 15;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType joinType = 16;// 参与方式 1.默认参与 2.主动参与
+  PromotionJoinType join = 16;// 参与方式 1.默认参与 2.主动参与
   bool requireEveryCurrency = 17;
 }
 
