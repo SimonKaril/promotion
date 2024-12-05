@@ -48,7 +48,7 @@ type Promotion struct {
 	Description          string                      // 活动内容
 	Disabled             bool
 	Mode                 promotion.PromotionMode     // 活动形式 1.现金活动 2.游戏活动
-	JoinType             promotion.PromotionJoinType // 参与方式 1.主动参与 2.默认参与
+	Join                 promotion.PromotionJoinType // 参与方式 1.默认参与 2.主动参与
 	RequireEveryCurrency bool                        // 首充送的 单货币/多货币 完成条件配置
 
 	Extra datatypes.JSONType[PromotionExtra]
