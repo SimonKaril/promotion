@@ -62,9 +62,9 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 
-	walletExist, err := checkPromotionWalletIsExisted(l, in.UserId)
+	walletExist, err := isPromotionGameWalletExist(l, in.UserId)
 	if err != nil {
-		l.Errorf("checkPromotionWalletIsExisted failed: %+v, userId: %d", err, in.UserId)
+		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, in.UserId)
 		res.Code = svcErr.SvcErrorRpcService
 		res.Message = svcErr.ErrorRpcServiceTxt
 		return res, err

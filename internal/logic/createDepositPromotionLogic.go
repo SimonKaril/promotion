@@ -78,11 +78,11 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 		}
 	}
 
-	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode, in.Promotion); resp != nil {
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.DepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
+	if !isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -111,7 +111,7 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 	return nil
 }
 
-func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
+func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate, currencies []string, prom AbstractPromotion) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -142,6 +142,11 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	}
 	// 如果 currency 是充满送 但 condition 中的条件却表示的是 单笔送
 	if in[0].TotalAmountRequireDateRangeLimit == 0 && isTotalAmountRequire {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
+	//作为游戏活动时只支持单笔送
+	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

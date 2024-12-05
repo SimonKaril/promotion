@@ -53,7 +53,7 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.FirstDepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
+	if !isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

@@ -54,9 +54,9 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	}
 
 	//查询此活动的状态
-	status, canQuit, err := checkManualJoinPromotionStatusOnce(l, record, in.UserId)
+	status, canQuit, err := getSingleManualJoinPromotionStatus(l, record, in.UserId)
 	if err != nil {
-		l.Errorf("checkManualJoinPromotionStatusOnce failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
+		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return res, nil
 	}

@@ -12,11 +12,11 @@ type Logic interface {
 	Errorf(string, ...any)
 }
 
-type PromotionRequireFlowMultiplier interface {
+type AbstractPromotionCondition interface {
 	GetPromotionRequireAmountFlowMultiplier() int32
 }
 
-type PromotionMode interface {
+type AbstractPromotion interface {
 	GetMode() promotion.PromotionMode
 	GetJoinType() promotion.PromotionJoinType
 }

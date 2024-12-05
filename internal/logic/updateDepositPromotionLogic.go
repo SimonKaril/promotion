@@ -79,7 +79,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.DepositPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
+	if !isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -110,7 +110,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	return nil
 }
 
-func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, p *promotion.PromotionUpdate) *promotion.BaseResponse {
+func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, prom AbstractPromotion) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -145,7 +145,7 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
-	if isTotalAmountRequire && p.Mode == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
+	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	// 对其他货币信息进行一致性判断
