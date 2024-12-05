@@ -156,7 +156,7 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.InvitePromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
+	if !isPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

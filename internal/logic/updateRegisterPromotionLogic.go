@@ -167,7 +167,7 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.RegisterPromotionConditionList[0], in.Promotion, promotion.PromotionType_PromotionTypeRegister) {
+	if !isPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

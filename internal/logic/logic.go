@@ -10,20 +10,41 @@ import (
 	"time"
 )
 
-func checkPromotionIsLegal(prom PromotionRequireFlowMultiplier, promM PromotionMode, key promotion.PromotionType) bool {
-	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与，注册活动可以作为默认参与的游戏活动
-	if key == promotion.PromotionType_PromotionTypeRegister && promM.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		return false
+func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) bool {
+	abstractConditions := make([]AbstractPromotionCondition, 0)
+	if condSlice, ok := conditions.([]interface{ GetPromotionRequireAmountFlowMultiplier() int32 }); ok {
+		for _, v := range condSlice {
+			abstractConditions = append(abstractConditions, v)
+		}
 	}
 
-	if (promM.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeManual || prom.GetPromotionRequireAmountFlowMultiplier() <= 0) && promM.GetMode() == promotion.PromotionMode_PromotionModeGame {
-		return false
+	switch key {
+	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
+		if prom.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+			return false
+		}
+	case promotion.PromotionType_PromotionTypeInvite: // 邀请送必须是默认参与的现金活动
+		if prom.GetJoinType() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
+			return false
+		}
+	}
+	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
+	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
+		if prom.GetJoinType() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+			return false
+		}
+
+		for _, condition := range abstractConditions {
+			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
+				return false
+			}
+		}
 	}
 
 	return true
 }
 
-func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
+func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
 	items := make([]*promotion.UserPromotionStat, len(promotions))
 
 	//获取用户参加（参加过和退出的）的有效的活动
@@ -33,9 +54,9 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		return items, err
 	}
 	joinedIdToRecord := make(map[int64]*model.UserJoinRecord)
-	walletExist, err := checkPromotionWalletIsExisted(l, userId)
+	gameWalletExist, err := isPromotionGameWalletExist(l, userId)
 	if err != nil {
-		l.Errorf("checkPromotionWalletIsExisted failed: %+v, userId: %d", err, userId)
+		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, userId)
 		return items, err
 	}
 
@@ -53,19 +74,18 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 	hasJoinedProcessingPromotion := false
 	for _, v := range promotions {
 		v := v
-		//Todo: 这里的stat应该是已参加的活动
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id, PromotionTitle: v.Title}
 		switch v.JoinType {
 		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
-			status, err := checkDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
+			status, err := getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
 			if err != nil {
-				l.Errorf("checkDefaultJoinPromotionStatus failed: %+v, userId: %d", err, userId)
+				l.Errorf("getDefaultJoinPromotionStatus failed: %+v, userId: %d", err, userId)
 				return items, err
 			}
 			stat.Status = status
 		case promotion.PromotionJoinType_PromotionJoinTypeManual:
 			if record, ok := joinedIdToRecord[v.Id]; ok {
-				status, canQuit := checkManualJoinPromotionStatus(record, walletExist, transactionCountsMap)
+				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap)
 				stat.Status = status
 				stat.CanQuit = canQuit
 				if status == promotion.PromotionStatus_PromotionStatusProcessing {
@@ -73,7 +93,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 				}
 			} else { //未参与的
 				if v.Mode == promotion.PromotionMode_PromotionModeGame {
-					if walletExist {
+					if gameWalletExist {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 						stat.CanQuit = false
 					}
@@ -88,7 +108,7 @@ func checkPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) 
 		items = append(items, stat)
 	}
 
-	if !walletExist {
+	if !gameWalletExist {
 		for i, v := range promotions {
 			if v.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
 				continue
@@ -130,13 +150,13 @@ func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotion
 	return
 }
 
-func checkDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
+func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
 	switch prom.Key {
 	case int32(promotion.PromotionType_PromotionTypeRegister):
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
 		//检查 首充送的完成状态
-		firstDepositPromotionStatus, errs := checkFirstDepositPromotionStatus(l, prom, userId, promotionIdToCountMap)
+		firstDepositPromotionStatus, errs := getFirstDepositPromotionStatus(l, prom, userId, promotionIdToCountMap)
 		err = errs
 		if errs != nil {
 			return
@@ -157,7 +177,7 @@ func checkDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int6
 	return status, nil
 }
 
-func checkPromotionWalletIsExisted(l Logic, userId int64) (bool, error) {
+func isPromotionGameWalletExist(l Logic, userId int64) (bool, error) {
 	wallets, err := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn()).ListUserWallet(l.GetCtx(), &finance.ListUserWalletRequest{UserId: userId, Type: 3})
 	if err != nil || wallets.BaseResp.Code != svcErr.Success {
 		return false, fmt.Errorf("financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)
@@ -170,10 +190,10 @@ func checkPromotionWalletIsExisted(l Logic, userId int64) (bool, error) {
 	return false, nil
 }
 
-func checkManualJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, userId int64) (status promotion.PromotionStatus, canQuit bool, err error) {
+func getSingleManualJoinPromotionStatus(l Logic, record *model.UserJoinRecord, userId int64) (status promotion.PromotionStatus, canQuit bool, err error) {
 	var walletExist bool
 	if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-		walletExist, err = checkPromotionWalletIsExisted(l, userId)
+		walletExist, err = isPromotionGameWalletExist(l, userId)
 		if err != nil {
 			l.Errorf("GetWalletExist failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
 			return
@@ -185,11 +205,11 @@ func checkManualJoinPromotionStatusOnce(l Logic, record *model.UserJoinRecord, u
 		return 0, false, err
 	}
 
-	status, canQuit = checkManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap)
+	status, canQuit = getManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap)
 	return
 }
 
-func checkManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
+func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
 	canQuit = false
 	if record.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
@@ -228,7 +248,7 @@ func checkManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bo
 	return
 }
 
-func checkFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
+func getFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
 	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
 	if err != nil {
 		l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, prom.Id, userId)

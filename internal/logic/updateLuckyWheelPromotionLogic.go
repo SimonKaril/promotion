@@ -196,7 +196,7 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if checkPromotionIsLegal(in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
+	//if !isPromotionValid(in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
 	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	//}
 

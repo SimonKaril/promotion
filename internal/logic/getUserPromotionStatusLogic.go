@@ -43,7 +43,7 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 		return res, err
 	}
 
-	stats, err := checkPromotionsStatus(l, promotions, in.UserId)
+	stats, err := getPromotionsStatus(l, promotions, in.UserId)
 	if err != nil {
 		return res, nil
 	}

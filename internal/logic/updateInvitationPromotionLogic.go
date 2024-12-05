@@ -228,7 +228,7 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if checkPromotionIsLegal(in.InvitePromotionCustom, in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
+	if !isPromotionValid(in.InvitePromotionCustom, in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
