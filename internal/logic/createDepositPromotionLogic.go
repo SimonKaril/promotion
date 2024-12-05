@@ -208,7 +208,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:                in.Promotion.Mode,
-		JoinType:            in.Promotion.JoinType,
+		Join:                in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {

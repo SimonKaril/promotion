@@ -44,7 +44,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 	// 检查活动类型
-	if prom.JoinType == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+	if prom.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		res.Code = svcErr.SvcErrorParam
 		res.Message = svcErr.ErrorParamTxt
 		return res, nil

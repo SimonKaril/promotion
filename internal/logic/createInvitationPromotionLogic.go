@@ -56,7 +56,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		Title:        in.Promotion.Title,
 		GameTypeList: make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:         in.Promotion.Mode,
-		JoinType:     in.Promotion.JoinType,
+		Join:         in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -123,7 +123,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.CreateInvitationPromotionRequest) *promotion.BaseResponse {
 	//注册送和邀请送都必须是默认参与
-	if in.Promotion.JoinType != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+	if in.Promotion.Join != promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

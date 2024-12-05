@@ -214,7 +214,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:                in.Promotion.Mode,
-		JoinType:            in.Promotion.JoinType,
+		Join:                in.Promotion.Join,
 	}
 	//统计已经失效的的GameType
 	existGameTypeIds := make(map[int64]struct{})

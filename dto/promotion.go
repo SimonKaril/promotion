@@ -46,8 +46,8 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		GameTypeList:        gameTypeListDto(m.GameTypeList),
 		CreateTime:          m.CreateTime,
 		UpdateTime:          m.UpdateTime,
-		Mode:                promotion.PromotionMode(m.Mode),
-		JoinType:            promotion.PromotionJoinType(m.JoinType),
+		Mode:                m.Mode,
+		Join:                m.Join,
 	}
 }
 

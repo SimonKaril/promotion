@@ -128,7 +128,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
 		Mode:                 in.Promotion.Mode,
-		JoinType:             in.Promotion.JoinType,
+		Join:                 in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
