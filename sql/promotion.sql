@@ -20,7 +20,7 @@ create table `promotion`
     `disabled`                    bool                  not null default 0 comment '是否禁用',
     `extra`                       json                  null    comment '扩展字段',
     `mode`                        tinyint               not null default 0 comment '活动形式 1.现金活动 2.游戏活动',
-    `join`                        tinyint               not null default 0 comment '参与方式 1.主动参与 2.默认参与',
+    `join`                        tinyint               not null default 0 comment '参与方式 1.默认参与 2.主动参与',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '修改时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
