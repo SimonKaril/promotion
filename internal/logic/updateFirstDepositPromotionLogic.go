@@ -134,6 +134,8 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		Title:                in.Promotion.Title,
 		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
+		Mode:                 in.Promotion.Mode,
+		Join:                 in.Promotion.Join,
 	}
 
 	//统计已经失效的的GameType

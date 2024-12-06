@@ -70,6 +70,8 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        upsertGameTypes,
+		Mode:                in.Promotion.Mode,
+		Join:                in.Promotion.Join,
 	}
 	update := &model.RegisterPromotion{
 		Id:                             registerPromo.Id,
