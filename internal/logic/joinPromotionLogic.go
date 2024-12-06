@@ -39,14 +39,14 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 
 	prom, err := l.svcCtx.Dao.PromotionDao().Get(l.ctx, in.PromotionId)
 	if err != nil {
-		logx.Errorf("GetPromotionById(%v) error(%v)", in.PromotionId, err)
+		l.Errorf("GetPromotionById(%v) error(%v)", in.PromotionId, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
 	// 检查活动类型
 	if prom.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		logx.Errorf("This promotion's join type is default, not manual, promotionId: %d", in.PromotionId)
+		l.Errorf("This promotion's join type is default, not manual, promotionId: %d", in.PromotionId)
 		res.Code = svcErr.SvcErrorParam
 		res.Message = svcErr.ErrorParamTxt
 		return res, nil
@@ -54,7 +54,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 
 	redisLock, err := utils.AcquireLockIfNeeded(l, l.ctx, prom, in.UserId)
 	if err != nil {
-		logx.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
+		l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
 		res.Code = svcErr.SvcErrorSystem
 		res.Message = svcErr.ErrorSystemTxt
 		return nil, err
@@ -67,7 +67,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		db.DisabledScope(false),
 	))
 	if err != nil {
-		logx.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
+		l.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
@@ -75,7 +75,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 
 	walletExist, err := isPromotionGameWalletExist(l, in.UserId)
 	if err != nil {
-		logx.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, in.UserId)
+		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, in.UserId)
 		res.Code = svcErr.SvcErrorRpcService
 		res.Message = svcErr.ErrorRpcServiceTxt
 		return res, err
@@ -101,7 +101,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 
 	err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
 	if err != nil {
-		logx.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+		l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil

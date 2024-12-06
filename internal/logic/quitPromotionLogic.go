@@ -40,19 +40,19 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 
 	prom, err := l.svcCtx.Dao.PromotionDao().Get(l.ctx, in.PromotionId)
 	if err != nil {
-		logx.Errorf("GetPromotionById(%v) error(%v)", in.PromotionId, err)
+		l.Errorf("GetPromotionById(%v) error(%v)", in.PromotionId, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 	// 检查活动类型
 	if prom.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		logx.Errorf("This promotion's join type is default, not manual, promotionId: %d", in.PromotionId)
+		l.Errorf("This promotion's join type is default, not manual, promotionId: %d", in.PromotionId)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return res, nil
 	}
 	redisLock, err := utils.AcquireLockIfNeeded(l, l.ctx, prom, in.UserId)
 	if err != nil {
-		logx.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
+		l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	))
 
 	if err != nil {
-		logx.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
+		l.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
@@ -78,7 +78,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	//查询此活动的状态
 	status, canQuit, err := getSingleManualJoinPromotionStatus(l, record, in.UserId)
 	if err != nil {
-		logx.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
+		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return res, nil
 	}
@@ -93,7 +93,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	record.QuitTime = time.Now().UnixMilli()
 	err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
 	if err != nil {
-		logx.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+		l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		res.Status = promotion.PromotionStatus_PromotionStatusProcessing
 		return res, nil

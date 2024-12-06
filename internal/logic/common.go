@@ -181,7 +181,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 		return amount, nil
 	}
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
@@ -200,7 +200,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.Sum, currency, CashTypeBet)
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return betResp.Sum, nil
@@ -212,7 +212,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 		return amount, nil
 	}
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 	cashFlowClient := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn())
 	req := &cashFlow.SumAmountForUserDepositRequest{
@@ -229,7 +229,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, depositResp.Sum, currency, CashTypeTopUp)
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil

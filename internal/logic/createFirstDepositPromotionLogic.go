@@ -57,7 +57,8 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if !isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
+	if ok, err := isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -167,7 +168,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 
 	err := l.svcCtx.Dao.FirstDepositPromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create first deposit promotion err: %+v", err)
+		l.Errorf("create first deposit promotion err: %+v", err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

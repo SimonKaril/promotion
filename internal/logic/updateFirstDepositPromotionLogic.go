@@ -53,7 +53,8 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if !isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit) {
+	if ok, err := isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -215,7 +216,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateFirstDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
 	if err != nil {
-		logx.Errorf("update first deposit promotion err: %+v", err)
+		l.Errorf("update first deposit promotion err: %+v", err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

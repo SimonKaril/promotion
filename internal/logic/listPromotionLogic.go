@@ -40,7 +40,7 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 
 	list, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
 	if err != nil {
-		logx.Errorf("list promotion failed, err:%v.", err)
+		l.Errorf("list promotion failed, err:%v.", err)
 		return &promotion.ListPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

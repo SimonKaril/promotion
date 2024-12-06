@@ -43,14 +43,14 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 
 	userInfo, err := getUserInfoFromUserId(l, in.UserId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserId failed, err: %v", err)
+		l.Errorf("getUserInfoFromUserId failed, err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
 	//获取公司的currency，因为用户的currency可能是空
 	companyInfo, err := getUserInfoFromUserId(l, userInfo.CompanyId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserId failed, err:%v", err)
+		l.Errorf("getUserInfoFromUserId failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
@@ -60,7 +60,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 	//找到用户可能参与过的邀请活动
 	total, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx, db.PromotionCompanyScope(userInfo.CompanyId), db.EventStartTimeBeforeScope(time.Now().UnixMilli()), db.EventEndTimeAfterScope(userInfo.CreateTime))
 	if err != nil {
-		logx.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
+		l.Errorf("GetUserInvitePromotionInfo PromotionDao List fail: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
@@ -83,7 +83,7 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 			db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
 
 		if err != nil {
-			logx.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
+			l.Errorf("GetUserInvitePromotionInfo PromotionTransactionDao ListWithScope err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, nil
 		}

@@ -36,7 +36,7 @@ func NewUpdateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
 	// 未提供promotionReferId，无法更新
 	if in.Id <= 0 {
-		logx.Errorf("promotion id empty. update(%+v)", in)
+		l.Errorf("promotion id empty. update(%+v)", in)
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 	invitePromo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
@@ -222,7 +222,8 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if !isPromotionValid(in.InvitePromotionCustom, in.Promotion, promotion.PromotionType_PromotionTypeInvite) {
+	if ok, err := isPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
