@@ -36,11 +36,6 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
-	if in.Promotion.Join != promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		logx.Errorf("register promotion must be default involvement. update(%+v)", in)
-		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
-	}
-
 	registerPromo, err := l.svcCtx.Dao.RegisterPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -70,6 +65,8 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        upsertGameTypes,
+		Mode:                in.Promotion.Mode,
+		Join:                in.Promotion.Join,
 	}
 	update := &model.RegisterPromotion{
 		Id:                             registerPromo.Id,
