@@ -53,8 +53,8 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
-	if ok, err := isPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); !ok && err == nil {
-		l.Errorf("isPromotionValid error:%v", err)
+	if err := checkPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
