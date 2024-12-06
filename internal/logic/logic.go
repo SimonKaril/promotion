@@ -28,7 +28,6 @@ func convertConditionsToAbstract(conditions interface{}) []AbstractPromotionCond
 }
 
 func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) bool {
-	abstractConditions := convertConditionsToAbstract(conditions)
 
 	switch key {
 	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
@@ -40,12 +39,14 @@ func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promot
 			return false
 		}
 	}
+
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 			return false
 		}
 
+		abstractConditions := convertConditionsToAbstract(conditions)
 		for _, condition := range abstractConditions {
 			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
 				return false
