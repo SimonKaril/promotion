@@ -19,6 +19,7 @@ create table `promotion`
     `description`                 varchar(4096)         not null default '' comment '描述',
     `disabled`                    bool                  not null default 0 comment '是否禁用',
     `extra`                       json                  null    comment '扩展字段',
+    `require_every_currency`      bool default false COMMENT '首充送的 单货币/多货币 完成条件配置',
     `mode`                        tinyint               not null default 0 comment '活动形式 1.现金活动 2.游戏活动',
     `join`                        tinyint               not null default 0 comment '参与方式 1.默认参与 2.主动参与',
     `create_time`                 bigint                not null default 0 comment '创建时间',

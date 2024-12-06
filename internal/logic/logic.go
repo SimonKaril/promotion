@@ -7,16 +7,28 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"reflect"
 	"time"
 )
 
-func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) bool {
-	abstractConditions := make([]AbstractPromotionCondition, 0)
-	if condSlice, ok := conditions.([]interface{ GetPromotionRequireAmountFlowMultiplier() int32 }); ok {
-		for _, v := range condSlice {
-			abstractConditions = append(abstractConditions, v)
+func convertConditionsToAbstract(conditions interface{}) []AbstractPromotionCondition {
+	result := make([]AbstractPromotionCondition, 0)
+	val := reflect.ValueOf(conditions)
+	if val.Kind() != reflect.Slice {
+		return result
+	}
+	for i := 0; i < val.Len(); i++ {
+		item := val.Index(i).Interface()
+		if cond, ok := item.(AbstractPromotionCondition); ok {
+			result = append(result, cond)
 		}
 	}
+
+	return result
+}
+
+func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) bool {
+	abstractConditions := convertConditionsToAbstract(conditions)
 
 	switch key {
 	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
