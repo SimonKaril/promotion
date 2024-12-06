@@ -255,6 +255,7 @@ func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMs
 	req := &cashFlow.GrantPromotionRequest{
 		MerchantUniqueOrderId: order.MerchantUniqueOrderId,
 		Currency:              order.Currency,
+		UserId:                order.UserId,
 		PromotionList:         promotionInfoList,
 	}
 	return transactions, userJoinRecords, req
