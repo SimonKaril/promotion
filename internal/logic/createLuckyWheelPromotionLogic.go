@@ -133,7 +133,7 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if ok, err := !isPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
+	//if ok, err := !checkPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
 	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	//}
 

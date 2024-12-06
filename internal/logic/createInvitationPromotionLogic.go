@@ -159,8 +159,8 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if ok, err := isPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); !ok {
-		l.Errorf("isPromotionValid error:%v", err)
+	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

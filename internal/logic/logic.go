@@ -27,16 +27,16 @@ func convertConditionsToAbstract(conditions interface{}) []AbstractPromotionCond
 	return result
 }
 
-func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) (bool, error) {
+func checkPromotionValid(conditions interface{}, prom AbstractPromotion, key promotion.PromotionType) error {
 
 	switch key {
 	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
 		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
-			return false, fmt.Errorf("register promotion must be default join. prom: %v", prom)
+			return fmt.Errorf("register promotion must be default join. prom: %v", prom)
 		}
 	case promotion.PromotionType_PromotionTypeInvite: // 邀请送必须是默认参与的现金活动
 		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
-			return false, fmt.Errorf("invite promotion must be default join and cash mode. prom: %v", prom)
+			return fmt.Errorf("invite promotion must be default join and cash mode. prom: %v", prom)
 		}
 	}
 
@@ -44,19 +44,19 @@ func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promot
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		//注册送可以为默认的游戏活动
 		if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault && key != promotion.PromotionType_PromotionTypeRegister {
-			return false, fmt.Errorf("game promotion must be manual join. prom: %v", prom)
+			return fmt.Errorf("game promotion must be manual join. prom: %v", prom)
 		}
 
 		abstractConditions := convertConditionsToAbstract(conditions)
 		for _, condition := range abstractConditions {
 			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
-				return false, fmt.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
+				return fmt.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
 
 			}
 		}
 	}
 
-	return true, nil
+	return nil
 }
 
 func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {

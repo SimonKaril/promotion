@@ -82,8 +82,8 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 		return resp
 	}
 
-	if ok, err := isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); !ok {
-		l.Errorf("isPromotionValid error:%v", err)
+	if err := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
