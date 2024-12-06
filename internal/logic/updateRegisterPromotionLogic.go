@@ -164,7 +164,7 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 		return resp
 	}
 
-	if ok, err := isPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); !ok && err == nil {
+	if ok, err := isPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); !ok {
 		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
