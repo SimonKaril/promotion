@@ -53,7 +53,8 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		return resp
 	}
 
-	if !isPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister) {
+	if ok, err := isPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -159,7 +160,7 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 
 	err := l.svcCtx.Dao.RegisterPromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create register promotion err: %+v", err)
+		l.Errorf("create register promotion err: %+v", err)
 		return &promotion.CreateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

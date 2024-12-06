@@ -82,7 +82,8 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 		return resp
 	}
 
-	if !isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
+	if ok, err := isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -252,7 +253,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 
 	err := l.svcCtx.Dao.DepositPromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create deposit promotion err: %+v", err)
+		l.Errorf("create deposit promotion err: %+v", err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

@@ -10,16 +10,15 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
-	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"sort"
-	"time"
 )
 
 func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err error) {
@@ -155,12 +154,12 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 	var locks []*redis.RedisLock
 	defer func() {
 		for _, l := range locks {
-			p.unlockPromotion(ctx, l)
+			pUtils.UnlockPromotion(ctx, l)
 		}
 	}()
 
 	for _, promo := range promotions {
-		lock, err := p.acquireLockIfNeeded(ctx, &promo, user)
+		lock, err := pUtils.AcquireLockIfNeeded(p, ctx, &promo, user.Id)
 		if err != nil {
 			return err
 		}
@@ -287,33 +286,6 @@ func (p *MQSubHandler) listAvailablePromotions(ctx context.Context, user *users.
 
 	return promotions, nil
 
-}
-
-// acquireLockIfNeeded 主动参与的活动则获取锁
-func (p *MQSubHandler) acquireLockIfNeeded(ctx context.Context, promo *model.Promotion, user *users.User) (*redis.RedisLock, error) {
-
-	if promo.Join != promotion.PromotionJoinType_PromotionJoinTypeManual {
-		return nil, nil
-	}
-
-	lock := p.svcCtx.RDLSource.PromotionParticipateDL(user.Id, promo.Id)
-	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("apply promotion PromotionParticipateDL err: %+v", err)
-		return nil, err
-	}
-	if !ok {
-		return nil, errors.New("acquire PromotionParticipateDL failed")
-	}
-
-	return lock, nil
-}
-
-func (p *MQSubHandler) unlockPromotion(ctx context.Context, lock *redis.RedisLock) {
-	if lock != nil {
-		_, err := lock.ReleaseCtx(context.WithoutCancel(ctx))
-		logx.WithContext(ctx).Errorf("PromotionParticipateDL release err: %+v", err)
-	}
 }
 
 func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (reward *PromotionReward, err error) {

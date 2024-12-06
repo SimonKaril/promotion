@@ -33,7 +33,7 @@ func (l *GetPromotionByTransactionUniqueKeyLogic) GetPromotionByTransactionUniqu
 	if err == nil {
 		info, err := l.svcCtx.Dao.PromotionTransactionDao().GetByModel(l.ctx, model.PromotionTransaction{TransactionId: transactionId, PromotionId: promId, ConditionId: condId})
 		if err != nil {
-			logx.Errorf("GetByModel failed. err: %+v", err)
+			l.Errorf("GetByModel failed. err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}
@@ -47,7 +47,7 @@ func (l *GetPromotionByTransactionUniqueKeyLogic) GetPromotionByTransactionUniqu
 
 	info, err := l.svcCtx.Dao.PromotionTransactionDao().GetByUniqueKey(l.ctx, in.TransactionUniqueKey)
 	if err != nil {
-		logx.Errorf("GetByUniqueKey failed. err: %+v", err)
+		l.Errorf("GetByUniqueKey failed. err: %+v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return &res, nil
 	}

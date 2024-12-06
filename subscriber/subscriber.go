@@ -29,6 +29,10 @@ type MQSubHandler struct {
 	bk     broker.Broker
 }
 
+func (m *MQSubHandler) GetSvcCtx() *svc.ServiceContext {
+	return m.svcCtx
+}
+
 func NewMQSubHandler(svcCtx *svc.ServiceContext) *MQSubHandler {
 	// kafka 初始化
 	bk, err := kafka.NewKafkaBroker(svcCtx.Config.Kafka.Address, kafka.PttRandom, kafka.CnmNewest)

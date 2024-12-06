@@ -79,7 +79,8 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		return resp
 	}
 
-	if !isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit) {
+	if ok, err := isPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); !ok && err == nil {
+		l.Errorf("isPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -185,7 +186,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 	// 找到当前的活动，找不到则失败
 	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
-		l.Logger.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
+		l.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
@@ -300,7 +301,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
 	if err != nil {
-		logx.Errorf("update deposit promotion err: %+v", err)
+		l.Errorf("update deposit promotion err: %+v", err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

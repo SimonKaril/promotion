@@ -83,7 +83,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	//获取所有用户的信息
 	userList, err := getUsersFromUserIds(l, uIdSet)
 	if err != nil {
-		logx.Errorf("getUsersFromUserIds failed, err:%v", err)
+		l.Errorf("getUsersFromUserIds failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
@@ -91,7 +91,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	//获取公司的currency，因为用户的currency可能是空
 	companyInfo, err := getUserInfoFromUserId(l, userList[0].CompanyId)
 	if err != nil {
-		logx.Errorf("getUserInfoFromUserId failed, err:%v", err)
+		l.Errorf("getUserInfoFromUserId failed, err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
@@ -164,7 +164,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInvitee(in *p
 	} else if in.Type == Achieve {
 		detailRes, err = l.getUserIdsRelatedInviteeForAchieveUser(in)
 		if err != nil {
-			logx.Errorf("getUserIdsRelatedInviteeForAchieveUser err:%+v", err)
+			l.Errorf("getUserIdsRelatedInviteeForAchieveUser err:%+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return detailRes, err
 		}
@@ -188,7 +188,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInviteeForReg
 		},
 	})
 	if err != nil || detailResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("getUserIdsRelatedInviteeForRegisterUser err:%+v response:%+v", err, detailResp)
+		l.Errorf("getUserIdsRelatedInviteeForRegisterUser err:%+v response:%+v", err, detailResp)
 		return RelationDetailRes{}, err
 	}
 
@@ -239,7 +239,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInviteeForAch
 func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(inviterId int64, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
 	stats, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx, db.InviteStatInviter(inviterId))
 	if err != nil {
-		logx.Errorf("UserInvitationStatsDao List err:%v", err)
+		l.Errorf("UserInvitationStatsDao List err:%v", err)
 		return nil, err
 	}
 
@@ -282,7 +282,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserCashItemMapFunc(uIdSet 
 			funcs = append(funcs, func() error {
 				sum, err := getUserBetSum(l, uid, currency)
 				if err != nil {
-					logx.Errorf("GetUserInvitationStats getUserBetSum:%d:%s, err:%v", uid, currency, err)
+					l.Errorf("GetUserInvitationStats getUserBetSum:%d:%s, err:%v", uid, currency, err)
 					return err
 				}
 				err = storeCashItem(CashTypeBet, currency, sum, uid, m)
@@ -295,7 +295,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserCashItemMapFunc(uIdSet 
 			funcs = append(funcs, func() error {
 				sum, err := getUserTopUpSum(l, uid, currency)
 				if err != nil {
-					logx.Errorf("GetUserInvitationStats getUserTopUpSum:%d:%s, err:%v", uid, currency, err)
+					l.Errorf("GetUserInvitationStats getUserTopUpSum:%d:%s, err:%v", uid, currency, err)
 					return err
 				}
 				err = storeCashItem(CashTypeTopUp, currency, sum, uid, m)

@@ -102,7 +102,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 
 	created, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Create(l.ctx, &m)
 	if err != nil {
-		logx.Errorf("create lucky wheel promotion err: %+v", err)
+		l.Errorf("create lucky wheel promotion err: %+v", err)
 		return &promotion.CreateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
@@ -133,7 +133,7 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if !isPromotionValid(in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
+	//if ok, err := !isPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
 	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	//}
 
