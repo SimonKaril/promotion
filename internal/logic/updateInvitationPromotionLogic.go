@@ -197,12 +197,6 @@ func (l *UpdateInvitationPromotionLogic) getCustomCurrencyAmountUpdateDetails(in
 }
 
 func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) *promotion.BaseResponse {
-	//注册送和邀请送都必须是默认参与
-	if in.Promotion.Join != promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		logx.Errorf("invitation promotion must be default involvement. update(%+v)", in)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
 	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeInvite) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}

@@ -36,11 +36,6 @@ func NewCreateRegisterPromotionLogic(ctx context.Context, svcCtx *svc.ServiceCon
 }
 
 func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.CreateRegisterPromotionRequest) *promotion.BaseResponse {
-	//注册送和邀请送都必须是默认参与
-	if in.Promotion.Join != promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
 	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}

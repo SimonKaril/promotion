@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/zeromicro/go-zero/core/logx"
 	"reflect"
 	"time"
 )
@@ -32,10 +33,12 @@ func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promot
 	switch key {
 	case promotion.PromotionType_PromotionTypeRegister: // 注册活动必须是默认参与的活动
 		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault {
+			logx.Errorf("register promotion must be default join. prom: %v", prom)
 			return false
 		}
 	case promotion.PromotionType_PromotionTypeInvite: // 邀请送必须是默认参与的现金活动
 		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
+			logx.Errorf("invite promotion must be default join and cash mode. prom: %v", prom)
 			return false
 		}
 	}
@@ -43,12 +46,14 @@ func isPromotionValid(conditions interface{}, prom AbstractPromotion, key promot
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
 		if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+			logx.Errorf("game promotion must be manual join. prom: %v", prom)
 			return false
 		}
 
 		abstractConditions := convertConditionsToAbstract(conditions)
 		for _, condition := range abstractConditions {
 			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
+				logx.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
 				return false
 			}
 		}
