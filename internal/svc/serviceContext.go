@@ -19,6 +19,7 @@ type ServiceContext struct {
 	Dao         db.DaoManager
 	Cache       cache.DaoManager
 	GamesCli    zrpc.Client
+	FinanceCli  zrpc.Client
 	UsersCli    zrpc.Client
 	CashFlowCli zrpc.Client
 	Kafka       broker.Broker
@@ -46,6 +47,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	daoManager := db.NewDaoManager(conn)
 
 	gamesCli, err := zrpc.NewClient(c.GamesRpc)
+	if err != nil {
+		logx.Errorf("games rpc err(%+v)", err)
+		panic(0)
+	}
+
+	financeCli, err := zrpc.NewClient(c.FinanceRpc)
 	if err != nil {
 		logx.Errorf("finance rpc err(%+v)", err)
 		panic(0)
@@ -83,6 +90,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Dao:         daoManager,
 		Cache:       rdsCli,
 		GamesCli:    gamesCli,
+		FinanceCli:  financeCli,
 		UsersCli:    usersCli,
 		CashFlowCli: cashFlowCli,
 		RDLSource:   rdlSource,

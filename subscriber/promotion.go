@@ -3,9 +3,7 @@ package subscriber
 import (
 	"context"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
-	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
@@ -80,88 +78,6 @@ func (p *MQSubHandler) grantPromotionBonus(ctx context.Context, params grantProm
 	if resp.BaseResp.Code != svcErr.Success {
 		return errors.Errorf("GrantPromotion req(%+v) err(%+v)", req, resp.BaseResp)
 	}
-	return nil
-}
-
-func (p *MQSubHandler) createPromotionWallet(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx, true)
-	req := &finance.CreatePromotionWalletRequest{
-		TransactionId: params.PromTransaction.GetUniqueKey(),
-		PromotionType: params.PromotionType,
-		UserId:        params.UserId,
-		CreateWallet: &finance.CreateWallet{
-			Currency:               params.Currency,
-			Type:                   finance.WalletType_Promotion,
-			Amount:                 params.PromotionAmount.String(),
-			TotalRequireAmountFlow: params.PromotionRequireAmountFlow.String(),
-			GameTypeList:           make([]*finance.GameTypeCreate, 0, len(params.Promotion.GameTypeList)),
-		},
-	}
-	for _, gameType := range params.Promotion.GameTypeList {
-		req.CreateWallet.GameTypeList = append(req.CreateWallet.GameTypeList, &finance.GameTypeCreate{
-			Type:    gameType.Type,
-			SubType: gameType.SubType,
-		})
-	}
-	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).CreatePromotionWallet(ctx, req)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("CreatePromotionWallet err(%+v)", err)
-		return err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
-		return errors.Errorf("CreatePromotionWallet err(%+v)", resp.BaseResp)
-	}
-	logx.WithContext(ctx).Infof("CreatePromotionWallet succeed, transactionId: %v", req.TransactionId)
-	return nil
-}
-
-func (p *MQSubHandler) createPromotionOrder(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx, true)
-	req := &cashFlow.CreatePromotionOrderRequest{
-		UserId:                params.UserId,
-		OrderId:               params.sourceOrderId,
-		Amount:                params.PromotionAmount.String(),
-		MerchantUniqueOrderId: params.PromTransaction.GetUniqueKey(),
-		RequireAmountFlow:     params.PromotionRequireAmountFlow.String(),
-		PromotionType:         params.PromotionType,
-		Currency:              params.Currency,
-	}
-	resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).CreatePromotionOrder(ctx, req)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("CreatePromotionOrder err(%+v)", err)
-		return err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
-		return errors.Errorf("CreatePromotionOrder err(%+v)", resp.BaseResp)
-	}
-	logx.WithContext(ctx).Infof("CreatePromotionOrder succeed, transactionId: %v", req.MerchantUniqueOrderId)
-	return nil
-}
-
-func (p *MQSubHandler) addCashWalletRequireAmountFlow(ctx context.Context, params grantPromotionBonusArgs) error {
-	defer utils.LogPanicWithContext(ctx, true)
-	if params.CashRequireAmountFlow.IsZero() {
-		return nil
-	}
-	req := &finance.AddCashWalletRequireAmountFlowRequest{
-		IdempotentId:      params.PromTransaction.GetUniqueKey(),
-		UserId:            params.UserId,
-		Currency:          params.Currency,
-		RequireAmountFlow: params.CashRequireAmountFlow.String(),
-		TransactionId:     params.PromTransaction.GetUniqueKey(),
-	}
-	resp, err := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn()).AddCashWalletRequireAmountFlow(ctx, req)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("AddCashWalletRequireAmountFlow err(%+v)", err)
-		return err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
-		return errors.Errorf("AddCashWalletRequireAmountFlow err(%+v)", resp.BaseResp)
-	}
-	logx.WithContext(ctx).Infof("AddCashWalletRequireAmountFlow succeed, transactionId: %v", req.TransactionId)
 	return nil
 }
 
