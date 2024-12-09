@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -337,7 +338,8 @@ type FulfilledTarget struct {
 
 func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, userId, start, end int64, currencyCode, depositTarget, betTarget string) (*FulfilledTarget, error) {
 	cashFlowClient := cashFlow.NewCashFlowClient(t.svcCtx.CashFlowCli.Conn())
-	financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
+	//financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
+	gamesClient := games.NewGamesClient(t.svcCtx.GamesCli.Conn())
 
 	var (
 		fulfilledTarget FulfilledTarget
@@ -361,15 +363,14 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			depositTime = depositResp.FirstFulfilledDepositTime
 			return nil
 		}, func() error {
-			req := &finance.GetFirstFulfilledBetTimeRequest{
-				UserId:          userId,
-				CurrencyCode:    currencyCode,
-				TargetAmount:    betTarget,
-				CreateTimeStart: start,
-				CreateTimeEnd:   end,
+			req := &games.GetFirstFulfilledBetTimeRequest{
+				UserId:         userId,
+				Currency:       currencyCode,
+				TargetAmount:   betTarget,
+				StartTimeStamp: start,
+				EndTimeStamp:   end,
 			}
-
-			betResp, err := financeClient.GetFirstFulfilledBetTime(ctx, req)
+			betResp, err := gamesClient.GetFirstFulfilledBetTime(ctx, req)
 			if err != nil || betResp.BaseResp.Code != svcErr.Success {
 				return fmt.Errorf("financeClient.SumGameBetForUser error! err(%+v) resp(%+v)", err, betResp)
 			}
