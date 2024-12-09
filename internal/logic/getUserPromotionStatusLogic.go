@@ -47,6 +47,7 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 	// todo set clearer response code and message
 	stats, err := getPromotionsStatus(l, promotions, in.UserId)
 	if err != nil {
+		l.Infof("getPromotionStatus error stats %+v, err %+v")
 		return res, nil
 	}
 
