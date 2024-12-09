@@ -6,7 +6,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/server"
 	"git.168tzi.com/cash/promotion/internal/svc"
-	"git.168tzi.com/cash/promotion/scheduledTask"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -28,7 +27,7 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 
-	scheduledTask.InitScheduledTask(ctx)
+	//scheduledTask.InitScheduledTask(ctx)
 	subscriber.NewMQSubHandler(ctx).Subscriber()
 
 	c.MustSetUp()
