@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
-	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -184,26 +184,24 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 		l.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
-	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
-	req := &finance.SumGameBetForUserRequest{
-		UserId:       userId,
-		CurrencyCode: currency,
+	gameCli := games.NewGamesClient(l.GetSvcCtx().GamesCli.Conn())
+	req := &games.SumValidBetAmountRequest{
+		UserList: []*games.BetUserList{{UserId: userId, Currency: currency}},
 	}
-
-	betResp, err := financeClient.SumGameBetForUser(l.GetCtx(), req)
-	if err != nil || betResp.BaseResp.Code != svcErr.Success {
+	betResp, err := gameCli.SumValidBetAmount(l.GetCtx(), req)
+	if err != nil || betResp.BaseResp.Code != svcErr.Success || len(betResp.List) == 0 {
 		return "", fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, betResp)
 	}
-	if betResp.Sum == "" {
-		betResp.Sum = "0"
+	if betResp.List[0].Amount == "" {
+		betResp.List[0].Amount = "0"
 	}
 
-	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.Sum, currency, CashTypeBet)
+	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.List[0].Amount, currency, CashTypeBet)
 	if err != nil {
 		l.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
-	return betResp.Sum, nil
+	return betResp.List[0].Amount, nil
 }
 
 func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
