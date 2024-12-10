@@ -92,7 +92,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 		return nil, MySqlError
 	}
 
-	hasJoinedProcessingPromotion := false
+	isJoinedProcessingGamePromotion := false
 	for _, v := range promotions {
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
@@ -108,8 +108,8 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap)
 				stat.Status = status
 				stat.CanQuit = canQuit
-				if status == promotion.PromotionStatus_PromotionStatusProcessing {
-					hasJoinedProcessingPromotion = true
+				if status == promotion.PromotionStatus_PromotionStatusProcessing && v.Mode == promotion.PromotionMode_PromotionModeGame {
+					isJoinedProcessingGamePromotion = true
 				}
 			} else { //未参与的
 				if v.Mode == promotion.PromotionMode_PromotionModeGame {
@@ -131,10 +131,12 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 			if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
 				continue
 			}
-			if _, ok := joinedIdToRecord[v.Id]; !ok {
+
+			if _, ok := joinedIdToRecord[v.Id]; ok {
 				continue
 			}
-			if hasJoinedProcessingPromotion {
+
+			if isJoinedProcessingGamePromotion {
 				items[i].Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 				items[i].CanQuit = false
 			} else {
