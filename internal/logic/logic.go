@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
 	"reflect"
 	"time"
 )
@@ -59,20 +60,25 @@ func checkPromotionValid(conditions interface{}, prom AbstractPromotion, key pro
 	return nil
 }
 
+var (
+	MySqlError = errors.New("mysql error")
+	RpcError   = errors.New("rpc error")
+)
+
 func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
-	items := make([]*promotion.UserPromotionStat, len(promotions))
+	items := make([]*promotion.UserPromotionStat, 0, len(promotions))
 
 	//获取用户参加（参加过和退出的）的有效的活动
 	joinedPromotions, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId, db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
 	if err != nil {
 		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
-		return items, err
+		return items, MySqlError
 	}
 	joinedIdToRecord := make(map[int64]*model.UserJoinRecord)
 	gameWalletExist, err := isPromotionGameWalletExist(l, userId)
 	if err != nil {
 		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, userId)
-		return items, err
+		return items, RpcError
 	}
 
 	promotionIds := make([]int64, 0)
@@ -83,18 +89,17 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 	}
 	transactionCountsMap, err := getTransactionCount(l, promotionIds, userId)
 	if err != nil {
-		return nil, err
+		return nil, MySqlError
 	}
 
 	hasJoinedProcessingPromotion := false
 	for _, v := range promotions {
 		v := v
-		stat := &promotion.UserPromotionStat{PromotionId: v.Id, PromotionTitle: v.Title}
+		stat := &promotion.UserPromotionStat{}
 		switch v.Join {
 		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
 			status, err := getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
 			if err != nil {
-				l.Errorf("getDefaultJoinPromotionStatus failed: %+v, userId: %d", err, userId)
 				return items, err
 			}
 			stat.Status = status
@@ -110,12 +115,10 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 				if v.Mode == promotion.PromotionMode_PromotionModeGame {
 					if gameWalletExist {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-						stat.CanQuit = false
 					}
 					//还有种情况是 余额为0 得判断是否参加了其他的游戏活动，在下面判断
 				} else {
 					stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
-					stat.CanQuit = false
 				}
 			}
 		}
@@ -153,7 +156,7 @@ func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotion
 		db.Selects("COUNT(*) as count"),
 	)
 	if err != nil {
-		l.Errorf("GetTransactionCount failed: %+v, userId: %d, promotionId: %v", err, userId, promotionIds)
+		l.Errorf("getTransactionCount failed: %+v, userId: %d, promotionId: %v", err, userId, promotionIds)
 		return
 	}
 
@@ -195,7 +198,7 @@ func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64,
 func isPromotionGameWalletExist(l Logic, userId int64) (bool, error) {
 	wallets, err := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn()).ListUserWallet(l.GetCtx(), &finance.ListUserWalletRequest{UserId: userId, Type: 3})
 	if err != nil || wallets.BaseResp.Code != svcErr.Success {
-		return false, fmt.Errorf("financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)
+		return false, fmt.Errorf("isPromotionGameWalletExist.financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)
 	}
 
 	if wallets.WalletList != nil {
@@ -210,7 +213,7 @@ func getSingleManualJoinPromotionStatus(l Logic, record *model.UserJoinRecord, u
 	if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
 		walletExist, err = isPromotionGameWalletExist(l, userId)
 		if err != nil {
-			l.Errorf("GetWalletExist failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
+			l.Errorf("getSingleManualJoinPromotionStatus.getWalletExist failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
 			return
 		}
 	}
@@ -266,8 +269,8 @@ func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool
 func getFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
 	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
 	if err != nil {
-		l.Errorf("FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, prom.Id, userId)
-		return promotion.PromotionStatus_PromotionStatusUnknown, err
+		l.Errorf("getFirstDepositPromotionStatus.FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, prom.Id, userId)
+		return promotion.PromotionStatus_PromotionStatusUnknown, MySqlError
 	}
 
 	var count int
