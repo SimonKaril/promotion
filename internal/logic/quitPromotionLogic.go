@@ -36,7 +36,7 @@ func NewQuitPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qui
 }
 
 func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (*promotion.QuitPromotionResponse, error) {
-	res := &promotion.QuitPromotionResponse{}
+	res := &promotion.QuitPromotionResponse{BaseResp: successResp()}
 
 	prom, err := l.svcCtx.Dao.PromotionDao().Get(l.ctx, in.PromotionId)
 	if err != nil {

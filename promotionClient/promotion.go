@@ -52,6 +52,8 @@ type (
 	GetInvitePromotionUserInfoResponse           = promotion.GetInvitePromotionUserInfoResponse
 	GetLuckyWheelUserSpinsRequest                = promotion.GetLuckyWheelUserSpinsRequest
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
+	GetPromotionBaseInfoRequest                  = promotion.GetPromotionBaseInfoRequest
+	GetPromotionBaseInfoResponse                 = promotion.GetPromotionBaseInfoResponse
 	GetPromotionByTransactionUniqueKeyRequest    = promotion.GetPromotionByTransactionUniqueKeyRequest
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
@@ -143,6 +145,7 @@ type (
 		GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
 		JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
+		GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -274,4 +277,9 @@ func (m *defaultPromotionZrpcClient) JoinPromotion(ctx context.Context, in *Join
 func (m *defaultPromotionZrpcClient) QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.QuitPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetPromotionBaseInfo(ctx, in, opts...)
 }

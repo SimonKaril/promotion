@@ -141,3 +141,8 @@ func (s *PromotionServer) QuitPromotion(ctx context.Context, in *promotion.QuitP
 	l := logic.NewQuitPromotionLogic(ctx, s.svcCtx)
 	return l.QuitPromotion(in)
 }
+
+func (s *PromotionServer) GetPromotionBaseInfo(ctx context.Context, in *promotion.GetPromotionBaseInfoRequest) (*promotion.GetPromotionBaseInfoResponse, error) {
+	l := logic.NewGetPromotionBaseInfoLogic(ctx, s.svcCtx)
+	return l.GetPromotionBaseInfo(in)
+}

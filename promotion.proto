@@ -839,6 +839,15 @@ message QuitPromotionResponse {
   PromotionStatus status = 2;
 }
 
+message GetPromotionBaseInfoRequest {
+  int64 promotionId = 1;
+}
+
+message GetPromotionBaseInfoResponse {
+  BaseResponse baseResp = 1;
+  Promotion prom = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -864,4 +873,5 @@ service promotion {
   rpc GetUserPromotionStatus(GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
   rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
   rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
+  rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
 }

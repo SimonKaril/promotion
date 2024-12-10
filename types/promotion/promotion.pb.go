@@ -8197,6 +8197,108 @@ func (x *QuitPromotionResponse) GetStatus() PromotionStatus {
 	return PromotionStatus_PromotionStatusUnknown
 }
 
+type GetPromotionBaseInfoRequest struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	PromotionId int64 `protobuf:"varint,1,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
+}
+
+func (x *GetPromotionBaseInfoRequest) Reset() {
+	*x = GetPromotionBaseInfoRequest{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_promotion_proto_msgTypes[104]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *GetPromotionBaseInfoRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPromotionBaseInfoRequest) ProtoMessage() {}
+
+func (x *GetPromotionBaseInfoRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promotion_proto_msgTypes[104]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPromotionBaseInfoRequest.ProtoReflect.Descriptor instead.
+func (*GetPromotionBaseInfoRequest) Descriptor() ([]byte, []int) {
+	return file_promotion_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *GetPromotionBaseInfoRequest) GetPromotionId() int64 {
+	if x != nil {
+		return x.PromotionId
+	}
+	return 0
+}
+
+type GetPromotionBaseInfoResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	BaseResp *BaseResponse `protobuf:"bytes,1,opt,name=baseResp,proto3" json:"baseResp,omitempty"`
+	Prom     *Promotion    `protobuf:"bytes,2,opt,name=prom,proto3" json:"prom,omitempty"`
+}
+
+func (x *GetPromotionBaseInfoResponse) Reset() {
+	*x = GetPromotionBaseInfoResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_promotion_proto_msgTypes[105]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *GetPromotionBaseInfoResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPromotionBaseInfoResponse) ProtoMessage() {}
+
+func (x *GetPromotionBaseInfoResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promotion_proto_msgTypes[105]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPromotionBaseInfoResponse.ProtoReflect.Descriptor instead.
+func (*GetPromotionBaseInfoResponse) Descriptor() ([]byte, []int) {
+	return file_promotion_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *GetPromotionBaseInfoResponse) GetBaseResp() *BaseResponse {
+	if x != nil {
+		return x.BaseResp
+	}
+	return nil
+}
+
+func (x *GetPromotionBaseInfoResponse) GetProm() *Promotion {
+	if x != nil {
+		return x.Prom
+	}
+	return nil
+}
+
 var File_promotion_proto protoreflect.FileDescriptor
 
 var file_promotion_proto_rawDesc = []byte{
@@ -9915,6 +10017,18 @@ var file_promotion_proto_rawDesc = []byte{
 	0x73, 0x74, 0x61, 0x74, 0x75, 0x73, 0x18, 0x02, 0x20, 0x01, 0x28, 0x0e, 0x32, 0x1a, 0x2e, 0x70,
 	0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69,
 	0x6f, 0x6e, 0x53, 0x74, 0x61, 0x74, 0x75, 0x73, 0x52, 0x06, 0x73, 0x74, 0x61, 0x74, 0x75, 0x73,
+	0x22, 0x3f, 0x0a, 0x1b, 0x47, 0x65, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e,
+	0x42, 0x61, 0x73, 0x65, 0x49, 0x6e, 0x66, 0x6f, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12,
+	0x20, 0x0a, 0x0b, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x18, 0x01,
+	0x20, 0x01, 0x28, 0x03, 0x52, 0x0b, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x49,
+	0x64, 0x22, 0x7d, 0x0a, 0x1c, 0x47, 0x65, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f,
+	0x6e, 0x42, 0x61, 0x73, 0x65, 0x49, 0x6e, 0x66, 0x6f, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
+	0x65, 0x12, 0x33, 0x0a, 0x08, 0x62, 0x61, 0x73, 0x65, 0x52, 0x65, 0x73, 0x70, 0x18, 0x01, 0x20,
+	0x01, 0x28, 0x0b, 0x32, 0x17, 0x2e, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x2e,
+	0x42, 0x61, 0x73, 0x65, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x52, 0x08, 0x62, 0x61,
+	0x73, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x28, 0x0a, 0x04, 0x70, 0x72, 0x6f, 0x6d, 0x18, 0x02,
+	0x20, 0x01, 0x28, 0x0b, 0x32, 0x14, 0x2e, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e,
+	0x2e, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x04, 0x70, 0x72, 0x6f, 0x6d,
 	0x2a, 0xb3, 0x01, 0x0a, 0x0d, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x79,
 	0x70, 0x65, 0x12, 0x18, 0x0a, 0x14, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x54,
 	0x79, 0x70, 0x65, 0x55, 0x6e, 0x6b, 0x6e, 0x6f, 0x77, 0x6e, 0x10, 0x00, 0x12, 0x18, 0x0a, 0x14,
@@ -9951,7 +10065,7 @@ var file_promotion_proto_rawDesc = []byte{
 	0x69, 0x6f, 0x6e, 0x53, 0x74, 0x61, 0x74, 0x75, 0x73, 0x46, 0x6f, 0x72, 0x62, 0x69, 0x64, 0x64,
 	0x65, 0x6e, 0x4a, 0x6f, 0x69, 0x6e, 0x10, 0x04, 0x12, 0x1a, 0x0a, 0x16, 0x50, 0x72, 0x6f, 0x6d,
 	0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x53, 0x74, 0x61, 0x74, 0x75, 0x73, 0x54, 0x69, 0x6d, 0x65, 0x6f,
-	0x75, 0x74, 0x10, 0x05, 0x32, 0xa1, 0x15, 0x0a, 0x09, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69,
+	0x75, 0x74, 0x10, 0x05, 0x32, 0x8a, 0x16, 0x0a, 0x09, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69,
 	0x6f, 0x6e, 0x12, 0x6d, 0x0a, 0x16, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x44, 0x65, 0x70, 0x6f,
 	0x73, 0x69, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x70,
 	0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x44,
@@ -10121,8 +10235,15 @@ var file_promotion_proto_rawDesc = []byte{
 	0x6e, 0x2e, 0x51, 0x75, 0x69, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x52,
 	0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x20, 0x2e, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69,
 	0x6f, 0x6e, 0x2e, 0x51, 0x75, 0x69, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e,
-	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x42, 0x0d, 0x5a, 0x0b, 0x2e, 0x2f, 0x70, 0x72,
-	0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x67, 0x0a, 0x14, 0x47, 0x65, 0x74, 0x50,
+	0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x42, 0x61, 0x73, 0x65, 0x49, 0x6e, 0x66, 0x6f,
+	0x12, 0x26, 0x2e, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x47, 0x65, 0x74,
+	0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x42, 0x61, 0x73, 0x65, 0x49, 0x6e, 0x66,
+	0x6f, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x27, 0x2e, 0x70, 0x72, 0x6f, 0x6d, 0x6f,
+	0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x47, 0x65, 0x74, 0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f,
+	0x6e, 0x42, 0x61, 0x73, 0x65, 0x49, 0x6e, 0x66, 0x6f, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
+	0x65, 0x42, 0x0d, 0x5a, 0x0b, 0x2e, 0x2f, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e,
+	0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -10138,7 +10259,7 @@ func file_promotion_proto_rawDescGZIP() []byte {
 }
 
 var file_promotion_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_promotion_proto_msgTypes = make([]protoimpl.MessageInfo, 108)
+var file_promotion_proto_msgTypes = make([]protoimpl.MessageInfo, 110)
 var file_promotion_proto_goTypes = []interface{}{
 	(PromotionType)(0),                                   // 0: promotion.PromotionType
 	(PromotionJoinType)(0),                               // 1: promotion.PromotionJoinType
@@ -10248,13 +10369,15 @@ var file_promotion_proto_goTypes = []interface{}{
 	(*JoinPromotionRequest)(nil),                         // 105: promotion.JoinPromotionRequest
 	(*QuitPromotionRequest)(nil),                         // 106: promotion.QuitPromotionRequest
 	(*QuitPromotionResponse)(nil),                        // 107: promotion.QuitPromotionResponse
-	nil,                                                  // 108: promotion.PromotionCreate.DailyPromotionLimitEntry
-	nil,                                                  // 109: promotion.Promotion.DailyPromotionLimitEntry
-	nil,                                                  // 110: promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry
-	nil,                                                  // 111: promotion.PromotionUpdate.DailyPromotionLimitEntry
+	(*GetPromotionBaseInfoRequest)(nil),                  // 108: promotion.GetPromotionBaseInfoRequest
+	(*GetPromotionBaseInfoResponse)(nil),                 // 109: promotion.GetPromotionBaseInfoResponse
+	nil,                                                  // 110: promotion.PromotionCreate.DailyPromotionLimitEntry
+	nil,                                                  // 111: promotion.Promotion.DailyPromotionLimitEntry
+	nil,                                                  // 112: promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry
+	nil,                                                  // 113: promotion.PromotionUpdate.DailyPromotionLimitEntry
 }
 var file_promotion_proto_depIdxs = []int32{
-	108, // 0: promotion.PromotionCreate.dailyPromotionLimit:type_name -> promotion.PromotionCreate.DailyPromotionLimitEntry
+	110, // 0: promotion.PromotionCreate.dailyPromotionLimit:type_name -> promotion.PromotionCreate.DailyPromotionLimitEntry
 	6,   // 1: promotion.PromotionCreate.gameTypes:type_name -> promotion.GameTypeCreate
 	2,   // 2: promotion.PromotionCreate.mode:type_name -> promotion.PromotionMode
 	1,   // 3: promotion.PromotionCreate.join:type_name -> promotion.PromotionJoinType
@@ -10265,7 +10388,7 @@ var file_promotion_proto_depIdxs = []int32{
 	72,  // 8: promotion.UpdateDepositPromotionRequest.promotion:type_name -> promotion.PromotionUpdate
 	11,  // 9: promotion.UpdateDepositPromotionRequest.depositPromotionConditionList:type_name -> promotion.DepositPromotionConditionUpdate
 	0,   // 10: promotion.Promotion.key:type_name -> promotion.PromotionType
-	109, // 11: promotion.Promotion.dailyPromotionLimit:type_name -> promotion.Promotion.DailyPromotionLimitEntry
+	111, // 11: promotion.Promotion.dailyPromotionLimit:type_name -> promotion.Promotion.DailyPromotionLimitEntry
 	14,  // 12: promotion.Promotion.gameTypeList:type_name -> promotion.GameType
 	2,   // 13: promotion.Promotion.mode:type_name -> promotion.PromotionMode
 	1,   // 14: promotion.Promotion.join:type_name -> promotion.PromotionJoinType
@@ -10333,10 +10456,10 @@ var file_promotion_proto_depIdxs = []int32{
 	55,  // 76: promotion.ListInteractivePromotionResponse.luckyWheelPromotion:type_name -> promotion.LuckyWheelPromotion
 	4,   // 77: promotion.GetLuckyWheelUserSpinsResponse.baseResp:type_name -> promotion.BaseResponse
 	4,   // 78: promotion.ListPromotionByTransactionIdsResponse.baseResp:type_name -> promotion.BaseResponse
-	110, // 79: promotion.ListPromotionByTransactionIdsResponse.promotionMap:type_name -> promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry
+	112, // 79: promotion.ListPromotionByTransactionIdsResponse.promotionMap:type_name -> promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry
 	72,  // 80: promotion.UpdateRegisterPromotionRequest.promotion:type_name -> promotion.PromotionUpdate
 	74,  // 81: promotion.UpdateRegisterPromotionRequest.registerPromotionConditionList:type_name -> promotion.RegisterPromotionConditionUpdate
-	111, // 82: promotion.PromotionUpdate.dailyPromotionLimit:type_name -> promotion.PromotionUpdate.DailyPromotionLimitEntry
+	113, // 82: promotion.PromotionUpdate.dailyPromotionLimit:type_name -> promotion.PromotionUpdate.DailyPromotionLimitEntry
 	73,  // 83: promotion.PromotionUpdate.gameTypes:type_name -> promotion.GameTypeUpdate
 	2,   // 84: promotion.PromotionUpdate.mode:type_name -> promotion.PromotionMode
 	1,   // 85: promotion.PromotionUpdate.join:type_name -> promotion.PromotionJoinType
@@ -10386,60 +10509,64 @@ var file_promotion_proto_depIdxs = []int32{
 	103, // 129: promotion.GetUserPromotionStatusResponse.items:type_name -> promotion.UserPromotionStat
 	4,   // 130: promotion.QuitPromotionResponse.baseResp:type_name -> promotion.BaseResponse
 	3,   // 131: promotion.QuitPromotionResponse.status:type_name -> promotion.PromotionStatus
-	15,  // 132: promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry.value:type_name -> promotion.Promotion
-	10,  // 133: promotion.promotion.CreateDepositPromotion:input_type -> promotion.CreateDepositPromotionRequest
-	13,  // 134: promotion.promotion.UpdateDepositPromotion:input_type -> promotion.UpdateDepositPromotionRequest
-	30,  // 135: promotion.promotion.CreateFirstDepositPromotion:input_type -> promotion.CreateFirstDepositPromotionRequest
-	33,  // 136: promotion.promotion.UpdateFirstDepositPromotion:input_type -> promotion.UpdateFirstDepositPromotionRequest
-	39,  // 137: promotion.promotion.CreateRegisterPromotion:input_type -> promotion.CreateRegisterPromotionRequest
-	50,  // 138: promotion.promotion.CreateInvitationPromotion:input_type -> promotion.CreateInvitationPromotionRequest
-	59,  // 139: promotion.promotion.CreateLuckyWheelPromotion:input_type -> promotion.CreateLuckyWheelPromotionRequest
-	22,  // 140: promotion.promotion.GetPromotion:input_type -> promotion.GetPromotionRequest
-	63,  // 141: promotion.promotion.DeletePromotionRefer:input_type -> promotion.DeletePromotionReferRequest
-	20,  // 142: promotion.promotion.ListPromotion:input_type -> promotion.ListPromotionRequest
-	61,  // 143: promotion.promotion.DrawLuckyWheel:input_type -> promotion.DrawLuckyWheelRequest
-	65,  // 144: promotion.promotion.ListInteractivePromotions:input_type -> promotion.ListInteractivePromotionsRequest
-	67,  // 145: promotion.promotion.GetLuckyWheelUserSpins:input_type -> promotion.GetLuckyWheelUserSpinsRequest
-	69,  // 146: promotion.promotion.ListPromotionByTransactionIds:input_type -> promotion.ListPromotionByTransactionIdsRequest
-	71,  // 147: promotion.promotion.UpdateRegisterPromotion:input_type -> promotion.UpdateRegisterPromotionRequest
-	81,  // 148: promotion.promotion.UpdateInvitationPromotion:input_type -> promotion.UpdateInvitationPromotionRequest
-	86,  // 149: promotion.promotion.UpdateLuckyWheelPromotion:input_type -> promotion.UpdateLuckyWheelPromotionRequest
-	88,  // 150: promotion.promotion.GetPromotionByTransactionUniqueKey:input_type -> promotion.GetPromotionByTransactionUniqueKeyRequest
-	90,  // 151: promotion.promotion.GetUserInvitePromotionInfo:input_type -> promotion.GetInvitePromotionUserInfoRequest
-	94,  // 152: promotion.promotion.GetInvitePromotionReportList:input_type -> promotion.GetInvitePromotionReportListRequest
-	99,  // 153: promotion.promotion.GetInvitePromotionReportDetailList:input_type -> promotion.GetInvitePromotionReportDetailListRequest
-	102, // 154: promotion.promotion.GetUserPromotionStatus:input_type -> promotion.GetUserPromotionStatusRequest
-	105, // 155: promotion.promotion.JoinPromotion:input_type -> promotion.JoinPromotionRequest
-	106, // 156: promotion.promotion.QuitPromotion:input_type -> promotion.QuitPromotionRequest
-	19,  // 157: promotion.promotion.CreateDepositPromotion:output_type -> promotion.CreateDepositPromotionResponse
-	19,  // 158: promotion.promotion.UpdateDepositPromotion:output_type -> promotion.CreateDepositPromotionResponse
-	34,  // 159: promotion.promotion.CreateFirstDepositPromotion:output_type -> promotion.CreateFirstDepositPromotionResponse
-	34,  // 160: promotion.promotion.UpdateFirstDepositPromotion:output_type -> promotion.CreateFirstDepositPromotionResponse
-	40,  // 161: promotion.promotion.CreateRegisterPromotion:output_type -> promotion.CreateRegisterPromotionResponse
-	51,  // 162: promotion.promotion.CreateInvitationPromotion:output_type -> promotion.CreateInvitationPromotionResponse
-	60,  // 163: promotion.promotion.CreateLuckyWheelPromotion:output_type -> promotion.CreateLuckyWheelPromotionResponse
-	23,  // 164: promotion.promotion.GetPromotion:output_type -> promotion.GetPromotionResponse
-	64,  // 165: promotion.promotion.DeletePromotionRefer:output_type -> promotion.DeletePromotionReferResponse
-	21,  // 166: promotion.promotion.ListPromotion:output_type -> promotion.ListPromotionResponse
-	62,  // 167: promotion.promotion.DrawLuckyWheel:output_type -> promotion.DrawLuckyWheelResponse
-	66,  // 168: promotion.promotion.ListInteractivePromotions:output_type -> promotion.ListInteractivePromotionResponse
-	68,  // 169: promotion.promotion.GetLuckyWheelUserSpins:output_type -> promotion.GetLuckyWheelUserSpinsResponse
-	70,  // 170: promotion.promotion.ListPromotionByTransactionIds:output_type -> promotion.ListPromotionByTransactionIdsResponse
-	76,  // 171: promotion.promotion.UpdateRegisterPromotion:output_type -> promotion.UpdateRegisterPromotionResponse
-	82,  // 172: promotion.promotion.UpdateInvitationPromotion:output_type -> promotion.UpdateInvitationPromotionResponse
-	87,  // 173: promotion.promotion.UpdateLuckyWheelPromotion:output_type -> promotion.UpdateLuckyWheelPromotionResponse
-	89,  // 174: promotion.promotion.GetPromotionByTransactionUniqueKey:output_type -> promotion.GetPromotionByTransactionUniqueKeyResponse
-	91,  // 175: promotion.promotion.GetUserInvitePromotionInfo:output_type -> promotion.GetInvitePromotionUserInfoResponse
-	95,  // 176: promotion.promotion.GetInvitePromotionReportList:output_type -> promotion.InvitePromotionReportListResponse
-	100, // 177: promotion.promotion.GetInvitePromotionReportDetailList:output_type -> promotion.InvitePromotionReportDetailResponse
-	104, // 178: promotion.promotion.GetUserPromotionStatus:output_type -> promotion.GetUserPromotionStatusResponse
-	4,   // 179: promotion.promotion.JoinPromotion:output_type -> promotion.BaseResponse
-	107, // 180: promotion.promotion.QuitPromotion:output_type -> promotion.QuitPromotionResponse
-	157, // [157:181] is the sub-list for method output_type
-	133, // [133:157] is the sub-list for method input_type
-	133, // [133:133] is the sub-list for extension type_name
-	133, // [133:133] is the sub-list for extension extendee
-	0,   // [0:133] is the sub-list for field type_name
+	4,   // 132: promotion.GetPromotionBaseInfoResponse.baseResp:type_name -> promotion.BaseResponse
+	15,  // 133: promotion.GetPromotionBaseInfoResponse.prom:type_name -> promotion.Promotion
+	15,  // 134: promotion.ListPromotionByTransactionIdsResponse.PromotionMapEntry.value:type_name -> promotion.Promotion
+	10,  // 135: promotion.promotion.CreateDepositPromotion:input_type -> promotion.CreateDepositPromotionRequest
+	13,  // 136: promotion.promotion.UpdateDepositPromotion:input_type -> promotion.UpdateDepositPromotionRequest
+	30,  // 137: promotion.promotion.CreateFirstDepositPromotion:input_type -> promotion.CreateFirstDepositPromotionRequest
+	33,  // 138: promotion.promotion.UpdateFirstDepositPromotion:input_type -> promotion.UpdateFirstDepositPromotionRequest
+	39,  // 139: promotion.promotion.CreateRegisterPromotion:input_type -> promotion.CreateRegisterPromotionRequest
+	50,  // 140: promotion.promotion.CreateInvitationPromotion:input_type -> promotion.CreateInvitationPromotionRequest
+	59,  // 141: promotion.promotion.CreateLuckyWheelPromotion:input_type -> promotion.CreateLuckyWheelPromotionRequest
+	22,  // 142: promotion.promotion.GetPromotion:input_type -> promotion.GetPromotionRequest
+	63,  // 143: promotion.promotion.DeletePromotionRefer:input_type -> promotion.DeletePromotionReferRequest
+	20,  // 144: promotion.promotion.ListPromotion:input_type -> promotion.ListPromotionRequest
+	61,  // 145: promotion.promotion.DrawLuckyWheel:input_type -> promotion.DrawLuckyWheelRequest
+	65,  // 146: promotion.promotion.ListInteractivePromotions:input_type -> promotion.ListInteractivePromotionsRequest
+	67,  // 147: promotion.promotion.GetLuckyWheelUserSpins:input_type -> promotion.GetLuckyWheelUserSpinsRequest
+	69,  // 148: promotion.promotion.ListPromotionByTransactionIds:input_type -> promotion.ListPromotionByTransactionIdsRequest
+	71,  // 149: promotion.promotion.UpdateRegisterPromotion:input_type -> promotion.UpdateRegisterPromotionRequest
+	81,  // 150: promotion.promotion.UpdateInvitationPromotion:input_type -> promotion.UpdateInvitationPromotionRequest
+	86,  // 151: promotion.promotion.UpdateLuckyWheelPromotion:input_type -> promotion.UpdateLuckyWheelPromotionRequest
+	88,  // 152: promotion.promotion.GetPromotionByTransactionUniqueKey:input_type -> promotion.GetPromotionByTransactionUniqueKeyRequest
+	90,  // 153: promotion.promotion.GetUserInvitePromotionInfo:input_type -> promotion.GetInvitePromotionUserInfoRequest
+	94,  // 154: promotion.promotion.GetInvitePromotionReportList:input_type -> promotion.GetInvitePromotionReportListRequest
+	99,  // 155: promotion.promotion.GetInvitePromotionReportDetailList:input_type -> promotion.GetInvitePromotionReportDetailListRequest
+	102, // 156: promotion.promotion.GetUserPromotionStatus:input_type -> promotion.GetUserPromotionStatusRequest
+	105, // 157: promotion.promotion.JoinPromotion:input_type -> promotion.JoinPromotionRequest
+	106, // 158: promotion.promotion.QuitPromotion:input_type -> promotion.QuitPromotionRequest
+	108, // 159: promotion.promotion.GetPromotionBaseInfo:input_type -> promotion.GetPromotionBaseInfoRequest
+	19,  // 160: promotion.promotion.CreateDepositPromotion:output_type -> promotion.CreateDepositPromotionResponse
+	19,  // 161: promotion.promotion.UpdateDepositPromotion:output_type -> promotion.CreateDepositPromotionResponse
+	34,  // 162: promotion.promotion.CreateFirstDepositPromotion:output_type -> promotion.CreateFirstDepositPromotionResponse
+	34,  // 163: promotion.promotion.UpdateFirstDepositPromotion:output_type -> promotion.CreateFirstDepositPromotionResponse
+	40,  // 164: promotion.promotion.CreateRegisterPromotion:output_type -> promotion.CreateRegisterPromotionResponse
+	51,  // 165: promotion.promotion.CreateInvitationPromotion:output_type -> promotion.CreateInvitationPromotionResponse
+	60,  // 166: promotion.promotion.CreateLuckyWheelPromotion:output_type -> promotion.CreateLuckyWheelPromotionResponse
+	23,  // 167: promotion.promotion.GetPromotion:output_type -> promotion.GetPromotionResponse
+	64,  // 168: promotion.promotion.DeletePromotionRefer:output_type -> promotion.DeletePromotionReferResponse
+	21,  // 169: promotion.promotion.ListPromotion:output_type -> promotion.ListPromotionResponse
+	62,  // 170: promotion.promotion.DrawLuckyWheel:output_type -> promotion.DrawLuckyWheelResponse
+	66,  // 171: promotion.promotion.ListInteractivePromotions:output_type -> promotion.ListInteractivePromotionResponse
+	68,  // 172: promotion.promotion.GetLuckyWheelUserSpins:output_type -> promotion.GetLuckyWheelUserSpinsResponse
+	70,  // 173: promotion.promotion.ListPromotionByTransactionIds:output_type -> promotion.ListPromotionByTransactionIdsResponse
+	76,  // 174: promotion.promotion.UpdateRegisterPromotion:output_type -> promotion.UpdateRegisterPromotionResponse
+	82,  // 175: promotion.promotion.UpdateInvitationPromotion:output_type -> promotion.UpdateInvitationPromotionResponse
+	87,  // 176: promotion.promotion.UpdateLuckyWheelPromotion:output_type -> promotion.UpdateLuckyWheelPromotionResponse
+	89,  // 177: promotion.promotion.GetPromotionByTransactionUniqueKey:output_type -> promotion.GetPromotionByTransactionUniqueKeyResponse
+	91,  // 178: promotion.promotion.GetUserInvitePromotionInfo:output_type -> promotion.GetInvitePromotionUserInfoResponse
+	95,  // 179: promotion.promotion.GetInvitePromotionReportList:output_type -> promotion.InvitePromotionReportListResponse
+	100, // 180: promotion.promotion.GetInvitePromotionReportDetailList:output_type -> promotion.InvitePromotionReportDetailResponse
+	104, // 181: promotion.promotion.GetUserPromotionStatus:output_type -> promotion.GetUserPromotionStatusResponse
+	4,   // 182: promotion.promotion.JoinPromotion:output_type -> promotion.BaseResponse
+	107, // 183: promotion.promotion.QuitPromotion:output_type -> promotion.QuitPromotionResponse
+	109, // 184: promotion.promotion.GetPromotionBaseInfo:output_type -> promotion.GetPromotionBaseInfoResponse
+	160, // [160:185] is the sub-list for method output_type
+	135, // [135:160] is the sub-list for method input_type
+	135, // [135:135] is the sub-list for extension type_name
+	135, // [135:135] is the sub-list for extension extendee
+	0,   // [0:135] is the sub-list for field type_name
 }
 
 func init() { file_promotion_proto_init() }
@@ -11696,6 +11823,30 @@ func file_promotion_proto_init() {
 				return nil
 			}
 		}
+		file_promotion_proto_msgTypes[104].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*GetPromotionBaseInfoRequest); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_promotion_proto_msgTypes[105].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*GetPromotionBaseInfoResponse); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -11703,7 +11854,7 @@ func file_promotion_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: file_promotion_proto_rawDesc,
 			NumEnums:      4,
-			NumMessages:   108,
+			NumMessages:   110,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

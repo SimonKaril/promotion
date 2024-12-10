@@ -45,6 +45,7 @@ const (
 	Promotion_GetUserPromotionStatus_FullMethodName             = "/promotion.promotion/GetUserPromotionStatus"
 	Promotion_JoinPromotion_FullMethodName                      = "/promotion.promotion/JoinPromotion"
 	Promotion_QuitPromotion_FullMethodName                      = "/promotion.promotion/QuitPromotion"
+	Promotion_GetPromotionBaseInfo_FullMethodName               = "/promotion.promotion/GetPromotionBaseInfo"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -75,6 +76,7 @@ type PromotionClient interface {
 	GetUserPromotionStatus(ctx context.Context, in *GetUserPromotionStatusRequest, opts ...grpc.CallOption) (*GetUserPromotionStatusResponse, error)
 	JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
+	GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
 }
 
 type promotionClient struct {
@@ -301,6 +303,15 @@ func (c *promotionClient) QuitPromotion(ctx context.Context, in *QuitPromotionRe
 	return out, nil
 }
 
+func (c *promotionClient) GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error) {
+	out := new(GetPromotionBaseInfoResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetPromotionBaseInfo_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -329,6 +340,7 @@ type PromotionServer interface {
 	GetUserPromotionStatus(context.Context, *GetUserPromotionStatusRequest) (*GetUserPromotionStatusResponse, error)
 	JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error)
 	QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error)
+	GetPromotionBaseInfo(context.Context, *GetPromotionBaseInfoRequest) (*GetPromotionBaseInfoResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -407,6 +419,9 @@ func (UnimplementedPromotionServer) JoinPromotion(context.Context, *JoinPromotio
 }
 func (UnimplementedPromotionServer) QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method QuitPromotion not implemented")
+}
+func (UnimplementedPromotionServer) GetPromotionBaseInfo(context.Context, *GetPromotionBaseInfoRequest) (*GetPromotionBaseInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionBaseInfo not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -853,6 +868,24 @@ func _Promotion_QuitPromotion_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetPromotionBaseInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPromotionBaseInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetPromotionBaseInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetPromotionBaseInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetPromotionBaseInfo(ctx, req.(*GetPromotionBaseInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -955,6 +988,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "QuitPromotion",
 			Handler:    _Promotion_QuitPromotion_Handler,
+		},
+		{
+			MethodName: "GetPromotionBaseInfo",
+			Handler:    _Promotion_GetPromotionBaseInfo_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
