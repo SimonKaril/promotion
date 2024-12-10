@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -39,14 +40,18 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 	//获取要查询的活动
 	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(l.GetCtx(), db.IdsScope(in.PromotionIds), db.DisabledScope(false))
 	if err != nil {
-		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, in.UserId)
+		l.Errorf("GetUserPromotionStatus.PromotionDao List failed: %+v, userId: %d", err, in.UserId)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 
 	// todo set clearer response code and message
 	stats, err := getPromotionsStatus(l, promotions, in.UserId)
-	if err != nil {
+	if errors.Is(err, MySqlError) {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	} else if errors.Is(err, RpcError) {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
 
