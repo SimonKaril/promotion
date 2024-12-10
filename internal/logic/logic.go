@@ -95,7 +95,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 	hasJoinedProcessingPromotion := false
 	for _, v := range promotions {
 		v := v
-		stat := &promotion.UserPromotionStat{}
+		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
 		switch v.Join {
 		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
 			status, err := getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
