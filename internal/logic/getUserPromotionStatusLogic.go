@@ -38,7 +38,7 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 	}
 
 	//获取要查询的活动
-	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(l.GetCtx(), db.IdsScope(in.PromotionIds))
+	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(l.GetCtx(), db.IdsScope(in.PromotionIds), db.UnScoped())
 	if err != nil {
 		l.Errorf("GetUserPromotionStatus.PromotionDao List failed: %+v, userId: %d", err, in.UserId)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
