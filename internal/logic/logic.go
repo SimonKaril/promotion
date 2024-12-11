@@ -8,7 +8,6 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
-	"math/rand"
 	"reflect"
 	"time"
 )
@@ -212,12 +211,6 @@ func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64,
 }
 
 func isPromotionGameWalletExist(l Logic, userId int64) (bool, error) {
-	if rand.Int()%2 == 0 {
-		return false, nil
-	} else {
-		return true, nil
-	}
-
 	wallets, err := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn()).ListUserWallet(l.GetCtx(), &finance.ListUserWalletRequest{UserId: userId, Type: 3})
 	if err != nil || wallets.BaseResp.Code != svcErr.Success {
 		return false, fmt.Errorf("isPromotionGameWalletExist.financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)
