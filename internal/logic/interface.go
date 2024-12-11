@@ -20,3 +20,11 @@ type AbstractPromotion interface {
 	GetMode() promotion.PromotionMode
 	GetJoin() promotion.PromotionJoinType
 }
+
+type AbstractPromotionCreate interface {
+	GetGameTypes() []*promotion.GameTypeCreate
+}
+
+type AbstractPromotionUpdate interface {
+	GetGameTypes() []*promotion.GameTypeUpdate
+}

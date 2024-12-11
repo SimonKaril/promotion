@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
+	"math/rand"
 	"reflect"
 	"time"
 )
@@ -53,6 +54,19 @@ func checkPromotionValid(conditions interface{}, prom AbstractPromotion, key pro
 			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
 				return fmt.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
 
+			}
+		}
+		//检查活动类型是否为空
+		switch prom.(type) {
+		case AbstractPromotionCreate:
+			promCreate := prom.(AbstractPromotionCreate)
+			if len(promCreate.GetGameTypes()) == 0 {
+				return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
+			}
+		case AbstractPromotionUpdate:
+			promUpdate := prom.(AbstractPromotionUpdate)
+			if len(promUpdate.GetGameTypes()) == 0 {
+				return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
 			}
 		}
 	}
@@ -198,6 +212,12 @@ func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64,
 }
 
 func isPromotionGameWalletExist(l Logic, userId int64) (bool, error) {
+	if rand.Int()%2 == 0 {
+		return false, nil
+	} else {
+		return true, nil
+	}
+
 	wallets, err := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn()).ListUserWallet(l.GetCtx(), &finance.ListUserWalletRequest{UserId: userId, Type: 3})
 	if err != nil || wallets.BaseResp.Code != svcErr.Success {
 		return false, fmt.Errorf("isPromotionGameWalletExist.financeClient.ListUserWallet error! err(%+v) resp(%+v) userId:%d", err, wallets, userId)

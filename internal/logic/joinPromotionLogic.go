@@ -51,6 +51,12 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		res.Message = svcErr.ErrorParamTxt
 		return res, nil
 	}
+	// 活动有效性检查
+	if prom.Disabled || prom.EventStart > time.Now().UnixMilli() || prom.EventEnd < time.Now().UnixMilli() {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
 
 	redisLock, err := utils.AcquireLockIfNeeded(l, l.ctx, prom, in.UserId)
 	if err != nil {
@@ -61,7 +67,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
-	// 检查是否参与了其他活动 1.非已完成 2.非已退出 2.有效的活动
+	// 检查是否参与了其他活动 1.非已完成 2.非已退出 3.有效的活动
 	records, err := l.svcCtx.Dao.UserJoinRecordDao().List(l.ctx, in.UserId, db.NotQuit(0), db.UnCompleted(0), db.PromotionFilterScope(
 		db.EventTimeScope(time.Now().UnixMilli()),
 		db.DisabledScope(false),
@@ -82,8 +88,8 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 
 	for _, record := range records {
-		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-			if walletExist {
+		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame { // 游戏活动
+			if walletExist { //领取过奖励
 				res.Code = svcErr.SvcErrorPromotionWalletIsNotZero
 				res.Message = svcErr.ErrorPromotionWalletIsNotZeroTxt
 				return res, nil
