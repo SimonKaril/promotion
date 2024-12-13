@@ -18,6 +18,7 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"gorm.io/gorm"
 	"sort"
 )
 
@@ -296,6 +297,9 @@ func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promot
 		scopes := []db.Scopef{db.CompleteTimeScope(0), db.QuitTimeScope(0), db.PromotionIdScope(promo.Id), db.UserIdScope(user.Id)}
 		record, err = p.svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, scopes...)
 		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, nil
+			}
 			return nil, err
 		}
 		if record == nil {
