@@ -53,8 +53,8 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 	// 活动有效性检查
 	if prom.Disabled || prom.EventStart > time.Now().UnixMilli() || prom.EventEnd < time.Now().UnixMilli() {
-		res.Code = svcErr.SvcErrorPermission
-		res.Message = svcErr.ErrorPermissionTxt
+		res.Code = svcErr.SvcErrorNotEligibleForPromotion
+		res.Message = svcErr.ErrorNotEligibleForPromotion
 		return res, nil
 	}
 
