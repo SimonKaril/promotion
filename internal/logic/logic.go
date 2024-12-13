@@ -55,17 +55,20 @@ func checkPromotionValid(conditions interface{}, prom AbstractPromotion, key pro
 
 			}
 		}
-		//检查活动类型是否为空
-		switch prom.(type) {
-		case AbstractPromotionCreate:
-			promCreate := prom.(AbstractPromotionCreate)
-			if len(promCreate.GetGameTypes()) == 0 {
-				return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
-			}
-		case AbstractPromotionUpdate:
-			promUpdate := prom.(AbstractPromotionUpdate)
-			if len(promUpdate.GetGameTypes()) == 0 {
-				return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
+
+		if key != promotion.PromotionType_PromotionTypeRegister {
+			//检查活动类型是否为空
+			switch prom.(type) {
+			case AbstractPromotionCreate:
+				promCreate := prom.(AbstractPromotionCreate)
+				if len(promCreate.GetGameTypes()) == 0 {
+					return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
+				}
+			case AbstractPromotionUpdate:
+				promUpdate := prom.(AbstractPromotionUpdate)
+				if len(promUpdate.GetGameTypes()) == 0 {
+					return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
+				}
 			}
 		}
 	}
