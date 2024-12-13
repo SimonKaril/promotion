@@ -41,35 +41,37 @@ func checkPromotionValid(conditions interface{}, prom AbstractPromotion, key pro
 		}
 	}
 
+	if prom.GetMode() == promotion.PromotionMode_PromotionModeCash {
+		return nil
+	}
+
 	// 当活动为游戏活动时，流水不能为0并且参与方式必须为主动参与
-	if prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
-		//注册送可以为默认的游戏活动
-		if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault && key != promotion.PromotionType_PromotionTypeRegister {
-			return fmt.Errorf("game promotion must be manual join. prom: %v", prom)
+	abstractConditions := convertConditionsToAbstract(conditions)
+	for _, condition := range abstractConditions {
+		if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
+			return fmt.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
 		}
+	}
+	//注册送可以为默认的游戏活动并且不需要检查活动类型数组
+	if key == promotion.PromotionType_PromotionTypeRegister {
+		return nil
+	}
 
-		abstractConditions := convertConditionsToAbstract(conditions)
-		for _, condition := range abstractConditions {
-			if condition.GetPromotionRequireAmountFlowMultiplier() <= 0 {
-				return fmt.Errorf("promotion's condition requireAmountFlowMultiplier must be greater than 0. prom: %v, conditions:%v", prom, condition)
+	if prom.GetJoin() == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+		return fmt.Errorf("game promotion must be manual join. prom: %v", prom)
+	}
 
-			}
+	//检查活动类型是否为空
+	switch prom.(type) {
+	case AbstractPromotionCreate:
+		promCreate := prom.(AbstractPromotionCreate)
+		if len(promCreate.GetGameTypes()) == 0 {
+			return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
 		}
-
-		if key != promotion.PromotionType_PromotionTypeRegister {
-			//检查活动类型是否为空
-			switch prom.(type) {
-			case AbstractPromotionCreate:
-				promCreate := prom.(AbstractPromotionCreate)
-				if len(promCreate.GetGameTypes()) == 0 {
-					return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
-				}
-			case AbstractPromotionUpdate:
-				promUpdate := prom.(AbstractPromotionUpdate)
-				if len(promUpdate.GetGameTypes()) == 0 {
-					return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
-				}
-			}
+	case AbstractPromotionUpdate:
+		promUpdate := prom.(AbstractPromotionUpdate)
+		if len(promUpdate.GetGameTypes()) == 0 {
+			return fmt.Errorf("promotion's gameTypes mustn not be null. prom: %v", prom)
 		}
 	}
 
