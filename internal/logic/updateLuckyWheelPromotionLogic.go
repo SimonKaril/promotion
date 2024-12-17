@@ -91,6 +91,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, promo)
 	// 记录操作日志
 	go l.RecordOperationLog(wheelPromo, update, in.Promotion.CompanyId)
 

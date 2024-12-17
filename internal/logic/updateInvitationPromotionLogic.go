@@ -105,7 +105,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 	go l.RecordOperationLog(invitePromo, update, in.Promotion.CompanyId)
 
 	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil

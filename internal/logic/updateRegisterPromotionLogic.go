@@ -86,6 +86,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, promo)
 
 	go l.RecordOperationLog(registerPromo, update, in.Promotion.CompanyId)
 

@@ -305,6 +305,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 	go l.RecordOperationLog(depositPromotion, m, in.Promotion.CompanyId)
 
 	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil

@@ -219,6 +219,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		l.Errorf("update first deposit promotion err: %+v", err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 
 	// 记录操作日志
 	go l.RecordOperationLog(firstDepositPromotion, m, in.Promotion.CompanyId)

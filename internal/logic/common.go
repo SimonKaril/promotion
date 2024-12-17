@@ -2,7 +2,10 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"github.com/shopspring/decimal"
 	"math/rand"
 	"time"
@@ -319,4 +322,31 @@ func UnionList[T comparable](lists ...*[]T) []T {
 	}
 
 	return result
+}
+
+func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model.Promotion) {
+	if promo.Mode != promotion.PromotionMode_PromotionModeGame || len(promo.GameTypeList) == 0 {
+		return
+	}
+	list := make([]mqMsg.GameType, 0, len(promo.GameTypeList))
+	for _, gt := range promo.GameTypeList {
+		list = append(list, mqMsg.GameType{
+			PromotionId: gt.PromotionId,
+			Type:        gt.Type,
+			SubType:     gt.SubType,
+			CreateTime:  gt.CreateTime,
+			UpdateTime:  gt.UpdateTime,
+		})
+	}
+	msg := mqMsg.PromotionGameTypeListSync{
+		GameTypeList: list,
+	}
+	bytes, _ := json.Marshal(msg)
+	go func() {
+		if err := kafka.Publish(mqMsg.TopicPromotionGameTypes, &broker.Message{
+			Body: bytes,
+		}); err != nil {
+			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
+		}
+	}()
 }
