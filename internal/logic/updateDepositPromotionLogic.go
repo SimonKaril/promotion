@@ -179,11 +179,11 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 			}
 		}
 
-		if in[i].PromotionPercent != 0 { //比例优惠
-			for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
-				if currencyCond.PromotionStable != 0 { //固定优惠不能和比例优惠同时存在
-					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-				}
+		//比例优惠
+		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
+			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {
+				//固定优惠不能和比例优惠同时存在
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
 		}
 	}
