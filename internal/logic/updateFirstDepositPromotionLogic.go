@@ -102,6 +102,14 @@ func (l *UpdateFirstDepositPromotionLogic) validateConditions(in []*promotion.Fi
 		if len(currencyInfoMap) != len(currencies) {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
+
+		if condition.PromotionPercent != 0 { //比例优惠
+			for _, currencyCond := range condition.FirstDepositPromotionConditionCurrencyList {
+				if currencyCond.PromotionStable != 0 { //固定优惠不能和比例优惠同时存在
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				}
+			}
+		}
 	}
 
 	return nil
