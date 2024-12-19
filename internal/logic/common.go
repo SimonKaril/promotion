@@ -192,19 +192,22 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 		UserList: []*games.BetUserList{{UserId: userId, Currency: currency}},
 	}
 	betResp, err := gameCli.SumValidBetAmount(l.GetCtx(), req)
-	if err != nil || betResp.BaseResp.Code != svcErr.Success || len(betResp.List) == 0 {
-		return "", fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, betResp)
+	if err != nil || betResp.BaseResp.Code != svcErr.Success {
+		return "", fmt.Errorf("cashFlowClient.SumValidBetAmount error! err(%+v) resp(%+v)", err, betResp)
 	}
-	if betResp.List[0].Amount == "" {
-		betResp.List[0].Amount = "0"
+	sum := ""
+	if len(betResp.List) == 0 || betResp.List[0].Amount == "" {
+		sum = "0"
+	} else {
+		sum = betResp.List[0].Amount
 	}
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.List[0].Amount, currency, CashTypeBet)
 	if err != nil {
-		l.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserBetAmount error! err: (%+v)", err)
 	}
 
-	return betResp.List[0].Amount, nil
+	return sum, nil
 }
 
 func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
@@ -230,7 +233,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, depositResp.Sum, currency, CashTypeTopUp)
 	if err != nil {
-		l.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
