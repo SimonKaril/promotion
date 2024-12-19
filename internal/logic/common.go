@@ -202,7 +202,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 		sum = betResp.List[0].Amount
 	}
 
-	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.List[0].Amount, currency, CashTypeBet)
+	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, sum, currency, CashTypeBet)
 	if err != nil {
 		l.Errorf("getUserBetSum redis.SetUserBetAmount error! err: (%+v)", err)
 	}
