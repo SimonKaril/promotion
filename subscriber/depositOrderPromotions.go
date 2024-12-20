@@ -77,6 +77,7 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 
 	err = p.applyEligiblePromotions(ctx, userResp.User, companyResp.Element.Company, &order)
 	if err != nil {
+		logx.WithContext(ctx).Errorf("applyEligiblePromotions err(%+v)", err)
 		return err
 	}
 
@@ -185,7 +186,7 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 			break
 		}
 	}
-
+	logx.WithContext(ctx).Infof("applyEligiblePromotions final rewards %v，order: %v", rewards, order)
 	return p.grantRewards(ctx, rewards, order)
 }
 
@@ -307,6 +308,7 @@ func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promot
 		}
 	}
 	reward, err = p.evaluatePromotionReward(ctx, *promo, user, order, timezone, record)
+	logx.WithContext(ctx).Infof("processPromotion evaluatePromotionReward get reward: %v， err: %v", reward, err)
 
 	return
 }
@@ -319,6 +321,7 @@ func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.
 			return nil, err
 		}
 		reward, err = p.applyDepositPromotion(ctx, deposit, user, order, timezone)
+		logx.WithContext(ctx).Infof("evaluatePromotionReward Deposit orderId: %v， reward: %v, joinRecord: %v", order.MerchantUniqueOrderId, reward, joinRecord)
 		// 充值活动没有完成状态
 	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
 		//检查 是否有每笔订单
@@ -330,6 +333,8 @@ func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.
 		if err != nil {
 			return nil, err
 		}
+
+		logx.WithContext(ctx).Infof("evaluatePromotionReward Deposit orderId: %v， reward: %v, joinRecord: %v", order.MerchantUniqueOrderId, reward, joinRecord)
 		// 如果没有触发奖励或者没有参与记录，不需要更新参与完成状态直接返回
 		if reward == nil || joinRecord == nil {
 			return reward, nil
@@ -348,8 +353,8 @@ func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.
 		if err != nil {
 			return nil, err
 		}
-
-		if len(list) == len(firstDeposit.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList) {
+		// 因为transaction订单在这里之后才生成，所以这里统计的订单数量会少1
+		if len(list) == len(firstDeposit.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)-1 {
 			reward.UserJoinRecord = joinRecord
 		}
 	}
