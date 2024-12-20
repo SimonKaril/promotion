@@ -349,7 +349,7 @@ func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.
 			return nil, err
 		}
 
-		if len(list) == len(firstDeposit.Promotion.DailyPromotionLimit)-1 {
+		if len(list) == len(firstDeposit.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList) {
 			reward.UserJoinRecord = joinRecord
 		}
 	}

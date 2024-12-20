@@ -173,7 +173,7 @@ func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotion
 		db.UserIdScope(userId),
 		db.PromotionIdsInScope(promotionIds),
 		db.Groups("promotion_id"),
-		db.Selects("COUNT(*) as count"),
+		db.Selects("COUNT(*) as count", "promotion_id"),
 	)
 	if err != nil {
 		l.Errorf("getTransactionCount failed: %+v, userId: %d, promotionId: %v", err, userId, promotionIds)
@@ -293,11 +293,7 @@ func getFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64
 		return promotion.PromotionStatus_PromotionStatusUnknown, MySqlError
 	}
 
-	var count int
-	for _, cond := range firstDepositPromotion.FirstDepositPromotionConditionList {
-		count += len(cond.CurrencyAmountInfoList)
-	}
-
+	count := len(firstDepositPromotion.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)
 	status = promotion.PromotionStatus_PromotionStatusProcessing
 	if firstDepositPromotion.Promotion.RequireEveryCurrency {
 		if promotionIdToCountMap[prom.Id] == int64(count) {
