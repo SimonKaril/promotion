@@ -28,6 +28,13 @@ Prometheus:
   Port: 9071
   Path: /metrics
 
+GamesRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.games.rpc
+  Timeout: 5000 # 5秒
+
 FinanceRpc:
   Etcd:
     Hosts:

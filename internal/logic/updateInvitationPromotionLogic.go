@@ -36,7 +36,7 @@ func NewUpdateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion.UpdateInvitationPromotionRequest) (*promotion.UpdateInvitationPromotionResponse, error) {
 	// 未提供promotionReferId，无法更新
 	if in.Id <= 0 {
-		l.Logger.Infof("promotion id empty. update(%+v)", in)
+		l.Errorf("promotion id empty. update(%+v)", in)
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 	invitePromo, err := l.svcCtx.Dao.UserInvitePromotionDao().Get(l.ctx, in.Id)
@@ -82,6 +82,8 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		Description:       in.Promotion.Description,
 		Title:             in.Promotion.Title,
 		GameTypeList:      upsertGameTypes,
+		Mode:              in.Promotion.Mode,
+		Join:              in.Promotion.Join,
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,
@@ -103,7 +105,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 	go l.RecordOperationLog(invitePromo, update, in.Promotion.CompanyId)
 
 	return &promotion.UpdateInvitationPromotionResponse{BaseResp: successResp(), InvitationPromotion: dto.InvitePromotionDto(updateArgs.Promotion)}, nil
@@ -218,6 +220,11 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 
 	if resp := l.validatePromoteCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {

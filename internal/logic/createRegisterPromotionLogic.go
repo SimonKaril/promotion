@@ -53,6 +53,11 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		return resp
 	}
 
+	if err := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
@@ -118,6 +123,8 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		Description:       in.Promotion.Description,
 		Title:             in.Promotion.Title,
 		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:              in.Promotion.Mode,
+		Join:              in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -153,7 +160,7 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 
 	err := l.svcCtx.Dao.RegisterPromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create register promotion err: %+v", err)
+		l.Errorf("create register promotion err: %+v", err)
 		return &promotion.CreateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

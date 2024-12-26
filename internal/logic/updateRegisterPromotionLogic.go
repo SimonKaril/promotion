@@ -65,6 +65,8 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        upsertGameTypes,
+		Mode:                in.Promotion.Mode,
+		Join:                in.Promotion.Join,
 	}
 	update := &model.RegisterPromotion{
 		Id:                             registerPromo.Id,
@@ -84,6 +86,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 	if err != nil {
 		return &promotion.UpdateRegisterPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, promo)
 
 	go l.RecordOperationLog(registerPromo, update, in.Promotion.CompanyId)
 
@@ -160,6 +163,11 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 
 	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if err := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

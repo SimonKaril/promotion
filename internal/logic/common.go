@@ -2,13 +2,16 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"github.com/shopspring/decimal"
 	"math/rand"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
-	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -181,29 +184,30 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 		return amount, nil
 	}
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 
-	financeClient := finance.NewFinanceClient(l.GetSvcCtx().FinanceCli.Conn())
-	req := &finance.SumGameBetForUserRequest{
-		UserId:       userId,
-		CurrencyCode: currency,
+	gameCli := games.NewGamesClient(l.GetSvcCtx().GamesCli.Conn())
+	req := &games.SumValidBetAmountRequest{
+		UserList: []*games.BetUserList{{UserId: userId, Currency: currency}},
 	}
-
-	betResp, err := financeClient.SumGameBetForUser(l.GetCtx(), req)
+	betResp, err := gameCli.SumValidBetAmount(l.GetCtx(), req)
 	if err != nil || betResp.BaseResp.Code != svcErr.Success {
-		return "", fmt.Errorf("cashFlowClient.SumAmountForUserDeposit error! err(%+v) resp(%+v)", err, betResp)
+		return "", fmt.Errorf("cashFlowClient.SumValidBetAmount error! err(%+v) resp(%+v)", err, betResp)
 	}
-	if betResp.Sum == "" {
-		betResp.Sum = "0"
+	sum := ""
+	if len(betResp.List) == 0 || betResp.List[0].Amount == "" {
+		sum = "0"
+	} else {
+		sum = betResp.List[0].Amount
 	}
 
-	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, betResp.Sum, currency, CashTypeBet)
+	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, sum, currency, CashTypeBet)
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserBetAmount error! err: (%+v)", err)
 	}
 
-	return betResp.Sum, nil
+	return sum, nil
 }
 
 func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
@@ -212,7 +216,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 		return amount, nil
 	}
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.GetUserBetTopUpAmount error! err: (%+v)", err)
 	}
 	cashFlowClient := cashFlow.NewCashFlowClient(l.GetSvcCtx().CashFlowCli.Conn())
 	req := &cashFlow.SumAmountForUserDepositRequest{
@@ -229,7 +233,7 @@ func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
 
 	err = l.GetSvcCtx().Cache.ReportCache().SetUserBetTopUpAmount(l.GetCtx(), userId, depositResp.Sum, currency, CashTypeTopUp)
 	if err != nil {
-		logx.Errorf("getUserBetSum redis.SetUserBetTopUpAmount error! err: (%+v)", err)
+		l.Errorf("getUserBetSum redis.SetUserTopUpAmount error! err: (%+v)", err)
 	}
 
 	return depositResp.Sum, nil
@@ -321,4 +325,31 @@ func UnionList[T comparable](lists ...*[]T) []T {
 	}
 
 	return result
+}
+
+func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model.Promotion) {
+	if promo.Mode != promotion.PromotionMode_PromotionModeGame || len(promo.GameTypeList) == 0 {
+		return
+	}
+	list := make([]mqMsg.GameType, 0, len(promo.GameTypeList))
+	for _, gt := range promo.GameTypeList {
+		list = append(list, mqMsg.GameType{
+			PromotionId: gt.PromotionId,
+			Type:        gt.Type,
+			SubType:     gt.SubType,
+			CreateTime:  gt.CreateTime,
+			UpdateTime:  gt.UpdateTime,
+		})
+	}
+	msg := mqMsg.PromotionGameTypeListSync{
+		GameTypeList: list,
+	}
+	bytes, _ := json.Marshal(msg)
+	go func() {
+		if err := kafka.Publish(mqMsg.TopicPromotionGameTypes, &broker.Message{
+			Body: bytes,
+		}); err != nil {
+			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
+		}
+	}()
 }

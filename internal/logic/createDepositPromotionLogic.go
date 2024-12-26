@@ -36,6 +36,7 @@ func NewCreateDepositPromotionLogic(ctx context.Context, svcCtx *svc.ServiceCont
 }
 
 func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.CreateDepositPromotionRequest) *promotion.BaseResponse {
+
 	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
@@ -77,8 +78,13 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 		}
 	}
 
-	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode, in.Promotion); resp != nil {
 		return resp
+	}
+
+	if err := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
@@ -106,7 +112,7 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 	return nil
 }
 
-func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
+func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionCreate, currencies []string, prom AbstractPromotion) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -140,6 +146,11 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	//作为游戏活动时只支持单笔送
+	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	// 对其他货币信息进行一致性判断
 	for i := 1; i < len(currencies); i++ {
 		currencyInfo = currencyInfoMap[currencies[i]]
@@ -166,6 +177,14 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		for _, currency := range currencies {
 			currencyInfo = currencyInfoMap[currency]
 			if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+		}
+
+		//比例优惠
+		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
+			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {
+				//固定优惠不能和比例优惠同时存在
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
 		}
@@ -197,6 +216,8 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:                in.Promotion.Mode,
+		Join:                in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -240,7 +261,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 
 	err := l.svcCtx.Dao.DepositPromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create deposit promotion err: %+v", err)
+		l.Errorf("create deposit promotion err: %+v", err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 

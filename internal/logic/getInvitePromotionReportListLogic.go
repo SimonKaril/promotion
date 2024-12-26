@@ -63,7 +63,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		},
 	})
 	if err != nil || relationResp.BaseResp.Code != svcErr.Success {
-		logx.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, relationResp)
+		l.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, relationResp)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
@@ -81,7 +81,7 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		//找到这些 邀请人 的所有记录
 		stats, err := l.svcCtx.Dao.UserInvitationStatsDao().PageList(l.ctx, db.InviteStatInInviterIds(inviterIds))
 		if err != nil {
-			logx.Errorf("GetUserInvitationStats PageList err:%v", err)
+			l.Errorf("GetUserInvitationStats PageList err:%v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, nil
 		}
@@ -108,14 +108,14 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 
 	achieveCount, err := l.getTotalAchieveUsersCount(in)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+		l.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 
 	res.Bonus, err = l.getTotalBonus(in)
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats getTotalBonus err:%v", err)
+		l.Errorf("GetUserInvitationStats getTotalBonus err:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
@@ -136,7 +136,7 @@ func (l *GetInvitePromotionReportListLogic) getUIdToUInfoMap(uIdSet map[int64]st
 	//获取所有用户信息
 	userList, err := getUsersFromUserIds(l, uIdSet)
 	if err != nil {
-		logx.Errorf("getUIdToUInfoMap uidSet:(+%v) err:(+%v)", uIdSet, err)
+		l.Errorf("getUIdToUInfoMap uidSet:(+%v) err:(+%v)", uIdSet, err)
 		return nil, err
 	}
 
@@ -158,7 +158,7 @@ func (l *GetInvitePromotionReportListLogic) getResultItems(inviterIds []int64, l
 	//获取 邀请人 所对应的 邀请活动的 transaction
 	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)), db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
 	if err != nil {
-		logx.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
+		l.Errorf("GetUserInvitationStats PromotionTransactionDao ListByGroup err:%v", err)
 		return nil, err
 	}
 
@@ -296,7 +296,7 @@ func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvit
 		//统计 总的获取奖金
 		transactions, err := l.svcCtx.Dao.PromotionTransactionDao().FindInviterTransactions(l.ctx, scopes...)
 		if err != nil {
-			logx.Errorf("getTotalBonus FindInviterTransactions error:+%v", err)
+			l.Errorf("getTotalBonus FindInviterTransactions error:+%v", err)
 			cancel(err)
 		}
 

@@ -2,92 +2,17 @@ package subscriber
 
 import (
 	"context"
-	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqMsg"
-	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
-	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
-	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"sort"
 	"time"
 )
-
-// DepositPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
-func (p *MQSubHandler) DepositPromotionHandler(event broker.Event) (err error) {
-	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
-
-	defer func() {
-		if err != nil {
-			logx.WithContext(ctx).Errorf("DepositPromotionHandler err(%+v)", err)
-			go func() {
-				p.retry(TopicDepositPromotion, TopicDepositPromotionDied, event, err)
-			}()
-		}
-		_ = event.Ack()
-	}()
-
-	var receiveData mqMsg.CashFlowDepositOrderSync
-	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
-		return nil
-	}
-
-	order := receiveData.Model
-
-	logx.WithContext(ctx).Infof("DepositPromotionHandler receive deposit order(%+v)", order.Id)
-
-	// 只关注用户自行发起的充值订单
-	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
-		return nil
-	}
-
-	// 确定订单状态均已完成
-	if !p.checkDepositOrderSucceed(&order) {
-		return nil
-	}
-
-	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
-		return err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", resp.BaseResp)
-		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
-	}
-
-	logx.WithContext(ctx).Infof("DepositPromotionHandler GetCompanyDetails %d", resp.User.CompanyId)
-	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: resp.User.CompanyId})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("GetCompanyDetails err(%+v)", err)
-		return err
-	}
-	if companyResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", companyResp.BaseResp)
-		return errors.Errorf("get user info err(%+v)", companyResp.BaseResp)
-	}
-
-	logx.WithContext(ctx).Infof("DepositPromotionHandler GetCompanyDetails resp(%+v)", companyResp)
-	err = p.depositPromotion(ctx, resp.User, &order, companyResp.Element.Company.CompanyExtra.Timezone)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("depositPromotion err(%+v)", err)
-		return err
-	}
-
-	return nil
-}
-
-func (p *MQSubHandler) checkDepositOrderSucceed(order *mqMsg.DepositOrder) bool {
-	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed)
-}
 
 type depositPromCondSorter []model.DepositPromotionCondition
 
@@ -256,111 +181,4 @@ func (p *MQSubHandler) checkDepositPromotionConditionIsOk(ctx context.Context, o
 	}
 	// 再判断优惠次数限制
 	return p.checkDepositPromotionTimesLimit(ctx, order, depositProm, condition, timezone)
-}
-
-func (p *MQSubHandler) getDepositPromotionForOrder(ctx context.Context, order *mqMsg.DepositOrder, companyId int64) (*model.DepositPromotion, error) {
-	// todo: 确保某个时间点上对于特定的deposit config最多只有一个充值满活动
-	proms, _, err := p.svcCtx.Dao.DepositPromotionDao().List(ctx, db.PromotionFilterScope(
-		db.EventTimeScope(order.CreateTime),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
-		db.PromotionCompanyScope(companyId),
-		db.DisabledScope(false),
-	))
-	if err != nil {
-		return nil, err
-	}
-	for _, prom := range proms {
-		// 活动有效并且在满足充值配置的限定条件
-		if !prom.Promotion.Disabled && utils.SliceHas(prom.DepositConfigIdList, order.DepositConfigId) &&
-			utils.SliceHas(prom.Promotion.CurrencyCode, order.DepositConfig.Currency) {
-			return &prom, nil
-		}
-	}
-	return nil, nil
-}
-
-func (p *MQSubHandler) depositPromotion(ctx context.Context, user *users.User, order *mqMsg.DepositOrder, timezone string) error {
-	// 活动只送会员
-	if user.UserType != int32(users.UserType_UserTypeMember) {
-		return nil
-	}
-
-	// 找出符合该笔订单情况的充值活动
-	depositProm, err := p.getDepositPromotionForOrder(ctx, order, user.CompanyId)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("getDepositPromotionForOrder err(%+v)", err)
-		return err
-	}
-	// 没有符合的充值活动，则略过
-	if depositProm == nil {
-		logx.WithContext(ctx).Infof("no matching deposit promotion found, orderId: %v", order.MerchantUniqueOrderId)
-		return nil
-	}
-
-	// 确定用户创建时间在活动设置区间内，由于优惠活动的设置可能已经发生变更，这里必须要每次进行判断
-	if user.CreateTime < depositProm.Promotion.MemberCreateStart || user.CreateTime > depositProm.Promotion.MemberCreateEnd {
-		logx.WithContext(ctx).Infof("user create time not between deposit promotion config, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
-		return nil
-	}
-
-	// 找出符合当前订单情况的充值条件，优先挑选条件设置中充值金额高的
-	condition, conditionCurrency, err := p.lookupDepositPromotionCondition(ctx, order, depositProm, timezone)
-	if err != nil {
-		return err
-	}
-	if condition == nil {
-		logx.WithContext(ctx).Infof("no matching deposit promotion condition found, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
-		return nil
-	}
-
-	// 计算优惠金额，并且不能超过最大优惠限制
-	promAmount := order.Amount.Mul(condition.PromotionPercent.Div(decimal.NewFromInt(100))).Add(conditionCurrency.PromotionStable)
-	if conditionCurrency.PromotionMaxLimit.GreaterThan(decimal.Zero) && promAmount.GreaterThan(conditionCurrency.PromotionMaxLimit) {
-		promAmount = conditionCurrency.PromotionMaxLimit
-	}
-
-	// 不能超过当日优惠最大限
-	var promotionLimit map[string]int64
-	_ = json.Unmarshal(depositProm.Promotion.DailyPromotionLimit, &promotionLimit)
-	if promotionLimit != nil && promotionLimit[order.DepositConfig.Currency] > 0 {
-		sum, err := p.sumPromotionDailyAmount(ctx, order.CreateTime, depositProm.PromotionId, conditionCurrency.Currency)
-		if err != nil {
-			return err
-		}
-		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
-			logx.WithContext(ctx).Infof("Exceed the daily promotion limit, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
-			return nil
-		}
-	}
-
-	promTrans := &model.PromotionTransaction{
-		TransactionId:       order.MerchantUniqueOrderId,
-		PromotionId:         depositProm.Promotion.Id,
-		ConditionId:         condition.Id,
-		ConditionCurrencyId: conditionCurrency.Id,
-		UserId:              order.UserId,
-		Amount:              promAmount,
-		Currency:            conditionCurrency.Currency,
-		CreateTime:          order.CreateTime,
-		Key:                 int32(promotion.PromotionType_PromotionTypeDeposit),
-	}
-
-	err = p.svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
-	if err != nil && !utils.IsDuplicateKeyError(err) {
-		logx.WithContext(ctx).Errorf("depositPromotion SavePromotionTransaction err(%+v)", err)
-		return err
-	}
-	logx.WithContext(ctx).Infof("depositPromotion SavePromotionTransaction succeed, transactionId: %v", promTrans.TransactionId)
-
-	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
-		PromTransaction:            promTrans,
-		Currency:                   conditionCurrency.Currency,
-		UserId:                     order.UserId,
-		PromotionAmount:            promAmount,
-		PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
-		PromotionType:              int32(promotion.PromotionType_PromotionTypeDeposit),
-		Promotion:                  &depositProm.Promotion,
-		sourceOrderId:              order.Id,
-		CashRequireAmountFlow:      order.Amount.Mul(condition.CashRequireAmountFlowMultiplier),
-	})
 }

@@ -15,6 +15,26 @@ enum PromotionType {
   PromotionTypeLuckyWheel = 5;
 }
 
+enum PromotionJoinType {
+  PromotionJoinTypeUnknown = 0;
+  PromotionJoinTypeDefault = 1;
+  PromotionJoinTypeManual = 2;
+}
+
+enum PromotionMode {
+  PromotionModeUnknown = 0;
+  PromotionModeCash = 1;
+  PromotionModeGame = 2;
+}
+
+enum PromotionStatus {
+    PromotionStatusUnknown            = 0;
+    PromotionStatusProcessing         = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
+    PromotionStatusCompleted          = 2;// 已完成
+    PromotionStatusCanJoin            = 3;// 可参加(需要主动参与的活动表示可参加)
+    PromotionStatusForbiddenJoin      = 4;// 不可参加(需要主动参与的活动表示不可参加)
+    PromotionStatusTimeout            = 5;// 活动结束
+}
 
 message BaseResponse {
   int32 code = 1;
@@ -47,6 +67,9 @@ message PromotionCreate {
   string title = 13;
   string description = 10;
   repeated GameTypeCreate gameTypes = 11;
+  PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 16;
 }
 
 message DepositPromotionConditionCreate {
@@ -131,6 +154,9 @@ message Promotion {
   int64 createTime = 18;
   int64 updateTime = 19;
   string title = 22;
+  PromotionMode mode = 23;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 24;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 25;
 }
 
 message DepositPromotionConditionCurrency {
@@ -229,6 +255,7 @@ message FirstDepositPromotionConditionCreate {
   int32 cashRequireAmountFlowMultiplier = 2;
   int32 promotionRequireAmountFlowMultiplier = 3;
   repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
+  bool requireEveryCurrency = 5;
 }
 
 message FirstDepositPromotionConditionCurrencyCreate {
@@ -247,6 +274,7 @@ message FirstDepositPromotionCondition {
   int32 promotionRequireAmountFlowMultiplier = 6;
   int64 createTime = 7;
   int64 updateTime = 8;
+  bool requireEveryCurrency = 9;
 }
 
 message FirstDepositPromotionConditionCurrency {
@@ -570,6 +598,9 @@ message PromotionUpdate {
   string title = 12;
   string description = 13;
   repeated GameTypeUpdate gameTypes = 14;
+  PromotionMode mode = 15;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 16;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 17;
 }
 
 message GameTypeUpdate {
@@ -776,6 +807,47 @@ message InvitePromotionReportDetail {
   int64 registerTime = 6;
 }
 
+message GetUserPromotionStatusRequest {
+  int64 userId = 1;
+  repeated int64 promotionIds = 2;
+}
+
+message UserPromotionStat {
+  PromotionStatus status = 1;//用户在活动中的当前状态
+  bool canQuit = 2;
+  int64 promotionId = 3; //活动id
+  string promotionTitle = 4;//活动title
+}
+
+message GetUserPromotionStatusResponse {
+  BaseResponse baseResp = 1;
+  repeated UserPromotionStat items = 2;
+}
+
+message JoinPromotionRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
+}
+
+message QuitPromotionRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
+}
+
+message QuitPromotionResponse {
+  BaseResponse baseResp = 1;
+  PromotionStatus status = 2;
+}
+
+message GetPromotionBaseInfoRequest {
+  int64 promotionId = 1;
+}
+
+message GetPromotionBaseInfoResponse {
+  BaseResponse baseResp = 1;
+  Promotion prom = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -798,4 +870,8 @@ service promotion {
   rpc GetUserInvitePromotionInfo(GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
   rpc GetInvitePromotionReportList(GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
   rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
+  rpc GetUserPromotionStatus(GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
+  rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
+  rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
+  rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
 }

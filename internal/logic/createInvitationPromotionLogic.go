@@ -28,6 +28,14 @@ type CreateInvitationPromotionLogic struct {
 	logx.Logger
 }
 
+func (l *CreateInvitationPromotionLogic) GetCtx() context.Context {
+	return l.ctx
+}
+
+func (l *CreateInvitationPromotionLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
+}
+
 func NewCreateInvitationPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreateInvitationPromotionLogic {
 	return &CreateInvitationPromotionLogic{
 		ctx:    ctx,
@@ -55,6 +63,8 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		Description:  in.Promotion.Description,
 		Title:        in.Promotion.Title,
 		GameTypeList: make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:         in.Promotion.Mode,
+		Join:         in.Promotion.Join,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -110,7 +120,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 	created, err := l.svcCtx.Dao.UserInvitePromotionDao().Create(l.ctx, m)
 	if err != nil {
-		logx.Errorf("create invite promotion err: %+v", err)
+		l.Errorf("create invite promotion err: %+v", err)
 		return &promotion.CreateInvitationPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
@@ -147,6 +157,11 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 
 	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
+	}
+
+	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

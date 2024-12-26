@@ -75,8 +75,13 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		}
 	}
 
-	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
+	if resp := l.validatePromoteConditions(in.DepositPromotionConditionList, in.Promotion.CurrencyCode, in.Promotion); resp != nil {
 		return resp
+	}
+
+	if err := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
@@ -106,7 +111,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	return nil
 }
 
-func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string) *promotion.BaseResponse {
+func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, prom AbstractPromotion) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -141,6 +146,9 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	// 对其他货币信息进行一致性判断
 	for i := 1; i < len(currencies); i++ {
 		currencyInfo = currencyInfoMap[currencies[i]]
@@ -170,6 +178,14 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
 		}
+
+		//比例优惠
+		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
+			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {
+				//固定优惠不能和比例优惠同时存在
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+		}
 	}
 	return nil
 }
@@ -178,7 +194,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 	// 找到当前的活动，找不到则失败
 	depositPromotion, err := l.svcCtx.Dao.DepositPromotionDao().Get(l.ctx, in.Id)
 	if err != nil {
-		l.Logger.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
+		l.Errorf("UpdateDepositPromotion found exist promotion error! in(%+v) err(%+v)", in, err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
@@ -206,6 +222,8 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Title:               in.Promotion.Title,
 		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Mode:                in.Promotion.Mode,
+		Join:                in.Promotion.Join,
 	}
 	//统计已经失效的的GameType
 	existGameTypeIds := make(map[int64]struct{})
@@ -291,10 +309,11 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
 	if err != nil {
-		logx.Errorf("update deposit promotion err: %+v", err)
+		l.Errorf("update deposit promotion err: %+v", err)
 		return &promotion.CreateDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 	go l.RecordOperationLog(depositPromotion, m, in.Promotion.CompanyId)
 
 	return &promotion.CreateDepositPromotionResponse{BaseResp: successResp(), DepositPromotion: dto.DepositPromotionDto(m)}, nil

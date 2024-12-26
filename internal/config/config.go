@@ -9,6 +9,7 @@ type Config struct {
 	zrpc.RpcServerConf
 	MysqlConfig gorm.MysqlConfig
 	Kafka       Kafka
+	GamesRpc    zrpc.RpcClientConf
 	FinanceRpc  zrpc.RpcClientConf
 	UsersRpc    zrpc.RpcClientConf
 	CashFlowRpc zrpc.RpcClientConf

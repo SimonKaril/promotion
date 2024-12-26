@@ -91,6 +91,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	if err != nil {
 		return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, promo)
 	// 记录操作日志
 	go l.RecordOperationLog(wheelPromo, update, in.Promotion.CompanyId)
 
@@ -195,6 +196,10 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	if resp := l.validateLuckyWheelPrizes(in.LuckyWheelPromotionPrizeList); resp != nil {
 		return resp
 	}
+
+	//if ok, err := !checkPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
+	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	//}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),

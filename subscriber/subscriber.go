@@ -12,10 +12,8 @@ import (
 )
 
 const (
-	TopicDepositPromotion           = "cash.topic.promotion.deposit"
-	TopicDepositPromotionDied       = "cash.topic.promotion.deposit.died"
-	TopicFirstDepositPromotion      = "cash.topic.promotion.first-deposit"
-	TopicFirstDepositPromotionDied  = "cash.topic.promotion.first-deposit.died"
+	TopicDepositOrderPromotions     = "cash.topic.promotion.deposit-order"
+	TopicDepositOrderPromotionsDied = "cash.topic.promotion.deposit-order.died"
 	TopicRegisterPromotion          = "cash.topic.promotion.register"
 	TopicRegisterPromotionDied      = "cash.topic.promotion.register.died"
 	TopicInvitePromotion            = "cash.topic.promotion.invite"
@@ -29,6 +27,10 @@ const (
 type MQSubHandler struct {
 	svcCtx *svc.ServiceContext
 	bk     broker.Broker
+}
+
+func (m *MQSubHandler) GetSvcCtx() *svc.ServiceContext {
+	return m.svcCtx
 }
 
 func NewMQSubHandler(svcCtx *svc.ServiceContext) *MQSubHandler {
@@ -45,32 +47,18 @@ func NewMQSubHandler(svcCtx *svc.ServiceContext) *MQSubHandler {
 }
 
 func (p *MQSubHandler) Subscriber() {
-	if _, err := p.bk.Subscribe(mqMsg.TopicCashFlowDepositOrder, p.DepositPromotionHandler, func(opt *broker.SubscribeOptions) {
+	if _, err := p.bk.Subscribe(mqMsg.TopicCashFlowDepositOrder, p.DepositOrderPromotionsHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
-		opt.Queue = "group.id.promotion.deposit-promotion.sync"
+		opt.Queue = "group.id.promotion.deposit-order-promotions.sync"
 	}); err != nil {
 		logx.Errorf("cashFlow deposit order sync for deposit-promotion subscriber err(%v)", err)
 		panic(0)
 	}
-	if _, err := p.bk.Subscribe(TopicDepositPromotion, p.DepositPromotionHandler, func(opt *broker.SubscribeOptions) {
+	if _, err := p.bk.Subscribe(TopicDepositOrderPromotions, p.DepositOrderPromotionsHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
-		opt.Queue = "group.id.promotion.deposit-promotion.sync"
+		opt.Queue = "group.id.promotion.deposit-order-promotions.sync"
 	}); err != nil {
 		logx.Errorf("cashFlow deposit order sync for deposit-promotion subscriber err(%v)", err)
-		panic(0)
-	}
-	if _, err := p.bk.Subscribe(mqMsg.TopicCashFlowDepositOrder, p.FirstDepositPromotionHandler, func(opt *broker.SubscribeOptions) {
-		opt.AutoAck = false
-		opt.Queue = "group.id.promotion.first-deposit-promotion.sync"
-	}); err != nil {
-		logx.Errorf("cashFlow deposit order sync for register-promotion subscriber err(%v)", err)
-		panic(0)
-	}
-	if _, err := p.bk.Subscribe(TopicFirstDepositPromotion, p.FirstDepositPromotionHandler, func(opt *broker.SubscribeOptions) {
-		opt.AutoAck = false
-		opt.Queue = "group.id.promotion.first-deposit-promotion.sync"
-	}); err != nil {
-		logx.Errorf("cashFlow deposit order sync for register-promotion subscriber err(%v)", err)
 		panic(0)
 	}
 	if _, err := p.bk.Subscribe(mqMsg.TopicUsersRegister, p.RegisterPromotionHandler, func(opt *broker.SubscribeOptions) {

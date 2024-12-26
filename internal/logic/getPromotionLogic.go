@@ -31,7 +31,7 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 	case promotion.PromotionType_PromotionTypeDeposit:
 		prom, err := l.svcCtx.Dao.DepositPromotionDao().GetByPromotionId(l.ctx, in.Id)
 		if err != nil {
-			logx.Errorf("get deposit promotion err: %+v", err)
+			l.Errorf("get deposit promotion err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}
@@ -39,7 +39,7 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 	case promotion.PromotionType_PromotionTypeFirstDeposit:
 		prom, err := l.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(l.ctx, in.Id)
 		if err != nil {
-			logx.Errorf("get first deposit promotion err: %+v", err)
+			l.Errorf("get first deposit promotion err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}
@@ -47,7 +47,7 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 	case promotion.PromotionType_PromotionTypeRegister:
 		prom, err := l.svcCtx.Dao.RegisterPromotionDao().GetByPromotionId(l.ctx, in.Id)
 		if err != nil {
-			logx.Errorf("get register promotion err: %+v", err)
+			l.Errorf("get register promotion err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}
@@ -55,7 +55,7 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 	case promotion.PromotionType_PromotionTypeInvite:
 		prom, err := l.svcCtx.Dao.UserInvitePromotionDao().GetByPromotionId(l.ctx, in.Id)
 		if err != nil {
-			logx.Errorf("get invite promotion err: %+v", err)
+			l.Errorf("get invite promotion err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}
@@ -63,7 +63,7 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 	case promotion.PromotionType_PromotionTypeLuckyWheel:
 		prom, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, in.Id)
 		if err != nil {
-			logx.Errorf("get lucky wheel promotion err: %+v", err)
+			l.Errorf("get lucky wheel promotion err: %+v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return &res, nil
 		}

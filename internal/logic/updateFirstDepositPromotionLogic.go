@@ -53,6 +53,11 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return resp
 	}
 
+	if err := checkPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); err != nil {
+		l.Errorf("checkPromotionValid error:%v", err)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
@@ -97,6 +102,12 @@ func (l *UpdateFirstDepositPromotionLogic) validateConditions(in []*promotion.Fi
 		if len(currencyInfoMap) != len(currencies) {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
+
+		for _, currencyCond := range condition.FirstDepositPromotionConditionCurrencyList {
+			if currencyCond.PromotionStable > 0 && condition.PromotionPercent > 0 { //固定优惠不能和比例优惠同时存在
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+		}
 	}
 
 	return nil
@@ -115,20 +126,23 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 	}
 
 	prom := model.Promotion{
-		Id:                firstDepositPromotion.PromotionId,
-		Key:               int32(promotion.PromotionType_PromotionTypeFirstDeposit),
-		CompanyId:         in.Promotion.CompanyId,
-		EventStart:        in.Promotion.EventStart,
-		EventEnd:          in.Promotion.EventEnd,
-		MemberCreateStart: in.Promotion.MemberCreateStart,
-		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
-		CurrencyCode:      in.Promotion.CurrencyCode,
-		TypeList:          in.Promotion.TypeList,
-		Sort:              in.Promotion.Sort,
-		ImageLink:         in.Promotion.ImageLink,
-		Description:       in.Promotion.Description,
-		Title:             in.Promotion.Title,
-		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Id:                   firstDepositPromotion.PromotionId,
+		Key:                  int32(promotion.PromotionType_PromotionTypeFirstDeposit),
+		CompanyId:            in.Promotion.CompanyId,
+		EventStart:           in.Promotion.EventStart,
+		EventEnd:             in.Promotion.EventEnd,
+		MemberCreateStart:    in.Promotion.MemberCreateStart,
+		MemberCreateEnd:      in.Promotion.MemberCreateEnd,
+		CurrencyCode:         in.Promotion.CurrencyCode,
+		TypeList:             in.Promotion.TypeList,
+		Sort:                 in.Promotion.Sort,
+		ImageLink:            in.Promotion.ImageLink,
+		Description:          in.Promotion.Description,
+		Title:                in.Promotion.Title,
+		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
+		Mode:                 in.Promotion.Mode,
+		Join:                 in.Promotion.Join,
 	}
 
 	//统计已经失效的的GameType
@@ -208,9 +222,10 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateFirstDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
 	if err != nil {
-		logx.Errorf("update first deposit promotion err: %+v", err)
+		l.Errorf("update first deposit promotion err: %+v", err)
 		return &promotion.CreateFirstDepositPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
+	promotionGameTypeSync(l.ctx, l.svcCtx.Kafka, prom)
 
 	// 记录操作日志
 	go l.RecordOperationLog(firstDepositPromotion, m, in.Promotion.CompanyId)

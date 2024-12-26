@@ -18,6 +18,7 @@ type ServiceContext struct {
 	Config      config.Config
 	Dao         db.DaoManager
 	Cache       cache.DaoManager
+	GamesCli    zrpc.Client
 	FinanceCli  zrpc.Client
 	UsersCli    zrpc.Client
 	CashFlowCli zrpc.Client
@@ -44,6 +45,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	conn := *_conn
 
 	daoManager := db.NewDaoManager(conn)
+
+	gamesCli, err := zrpc.NewClient(c.GamesRpc)
+	if err != nil {
+		logx.Errorf("games rpc err(%+v)", err)
+		panic(0)
+	}
 
 	financeCli, err := zrpc.NewClient(c.FinanceRpc)
 	if err != nil {
@@ -82,6 +89,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Config:      c,
 		Dao:         daoManager,
 		Cache:       rdsCli,
+		GamesCli:    gamesCli,
 		FinanceCli:  financeCli,
 		UsersCli:    usersCli,
 		CashFlowCli: cashFlowCli,
