@@ -111,6 +111,13 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 	}
 
 	isJoinedProcessingGamePromotion := false
+	for _, record := range joinedPromotions {
+		status, _ := getManualJoinPromotionStatus(&record, gameWalletExist, transactionCountsMap)
+		if status == promotion.PromotionStatus_PromotionStatusProcessing && record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
+			isJoinedProcessingGamePromotion = true
+		}
+	}
+
 	for _, v := range promotions {
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
@@ -126,15 +133,17 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap)
 				stat.Status = status
 				stat.CanQuit = canQuit
-				if status == promotion.PromotionStatus_PromotionStatusProcessing && v.Mode == promotion.PromotionMode_PromotionModeGame {
-					isJoinedProcessingGamePromotion = true
-				}
 			} else { //未参与的
 				if v.Mode == promotion.PromotionMode_PromotionModeGame {
 					if gameWalletExist {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+					} else {
+						if isJoinedProcessingGamePromotion {
+							stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+						} else {
+							stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
+						}
 					}
-					//还有种情况是 余额为0 得判断是否参加了其他的游戏活动，在下面判断
 				} else {
 					stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
 				}
@@ -142,26 +151,6 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 		}
 
 		items = append(items, stat)
-	}
-
-	if !gameWalletExist {
-		for i, v := range promotions {
-			if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault || v.Mode == promotion.PromotionMode_PromotionModeCash {
-				continue
-			}
-
-			if _, ok := joinedIdToRecord[v.Id]; ok {
-				continue
-			}
-
-			if isJoinedProcessingGamePromotion {
-				items[i].Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-				items[i].CanQuit = false
-			} else {
-				items[i].Status = promotion.PromotionStatus_PromotionStatusCanJoin
-				items[i].CanQuit = false
-			}
-		}
 	}
 
 	return items, nil
