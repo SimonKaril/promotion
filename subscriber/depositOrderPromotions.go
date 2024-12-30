@@ -243,12 +243,16 @@ func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMs
 	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
 	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
 	for _, reward := range rewards {
-		txn := reward.ToPromotionTransaction()
-		transactions = append(transactions, txn)
 		if reward.UserJoinRecord != nil {
 			reward.UserJoinRecord.CompleteTime = order.CreateTime
 			userJoinRecords = append(userJoinRecords, reward.UserJoinRecord)
 		}
+		// 无效金额和不需要记录交易情况（比如只是记录活动参与）直接返回nil
+		if reward.Amount.IsZero() {
+			continue
+		}
+		txn := reward.ToPromotionTransaction()
+		transactions = append(transactions, txn)
 		promotionInfo := reward.ToCashFlowPromotionInfo()
 		promotionInfo.TransactionId = txn.GetUniqueKey()
 		promotionInfoList = append(promotionInfoList, promotionInfo)
@@ -316,49 +320,31 @@ func (p *MQSubHandler) processPromotion(ctx context.Context, promo *model.Promot
 func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string, joinRecord *model.UserJoinRecord) (reward *PromotionReward, err error) {
 	switch promo.Key {
 	case int32(promotion.PromotionType_PromotionTypeDeposit):
-		deposit, err := p.svcCtx.Dao.DepositPromotionDao().GetByPromotionId(ctx, promo.Id)
-		if err != nil {
-			return nil, err
-		}
-		reward, err = p.applyDepositPromotion(ctx, deposit, user, order, timezone)
+		reward, err = p.handleDepositPromotion(ctx, promo, user, order, timezone)
 		logx.WithContext(ctx).Infof("evaluatePromotionReward Deposit orderId: %v， reward: %v, joinRecord: %v", order.MerchantUniqueOrderId, reward, joinRecord)
 		// 充值活动没有完成状态
 	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
 		//检查 是否有每笔订单
-		firstDeposit, err := p.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(ctx, promo.Id)
-		if err != nil {
-			return nil, err
-		}
-		reward, err = p.applyFirstDepositPromotion(ctx, firstDeposit, user, order, timezone)
-		if err != nil {
-			return nil, err
-		}
-
+		reward, err = p.handleFirstDepositPromotion(ctx, promo, user, order, timezone, joinRecord)
 		logx.WithContext(ctx).Infof("evaluatePromotionReward Deposit orderId: %v， reward: %v, joinRecord: %v", order.MerchantUniqueOrderId, reward, joinRecord)
-		// 如果没有触发奖励或者没有参与记录，不需要更新参与完成状态直接返回
-		if reward == nil || joinRecord == nil {
-			return reward, nil
-		}
-		// 1. 如果是单币种完成则更新参与完成状态
-		// 2. 如果是多币种完成，需要判断是否是最后一笔订单
-		if !firstDeposit.Promotion.RequireEveryCurrency {
-			reward.UserJoinRecord = joinRecord
-			return reward, nil
-		}
-		// 判断是否完成参与的首充活动
-		list, err := p.svcCtx.Dao.PromotionTransactionDao().List(ctx, model.PromotionTransaction{
-			PromotionId: firstDeposit.PromotionId,
-			UserId:      order.UserId,
-		}, firstDeposit.Promotion.EventStart, firstDeposit.Promotion.EventEnd)
-		if err != nil {
-			return nil, err
-		}
-		// 因为transaction订单在这里之后才生成，所以这里统计的订单数量会少1
-		if len(list) == len(firstDeposit.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)-1 {
-			reward.UserJoinRecord = joinRecord
-		}
 	}
 	return
+}
+
+func (p *MQSubHandler) handleFirstDepositPromotion(ctx context.Context, promo model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string, joinRecord *model.UserJoinRecord) (reward *PromotionReward, err error) {
+	firstDeposit, err := p.svcCtx.Dao.FirstDepositPromotionDao().GetByPromotionId(ctx, promo.Id)
+	if err != nil {
+		return nil, err
+	}
+	return p.applyFirstDepositPromotion(ctx, firstDeposit, user, order, timezone, joinRecord)
+}
+
+func (p *MQSubHandler) handleDepositPromotion(ctx context.Context, promo model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (reward *PromotionReward, err error) {
+	deposit, err := p.svcCtx.Dao.DepositPromotionDao().GetByPromotionId(ctx, promo.Id)
+	if err != nil {
+		return nil, err
+	}
+	return p.applyDepositPromotion(ctx, deposit, user, order, timezone)
 }
 
 func (p *MQSubHandler) applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {
@@ -423,7 +409,7 @@ func (p *MQSubHandler) applyDepositPromotion(ctx context.Context, depositProm *m
 	return reward, nil
 }
 
-func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.FirstDepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {
+func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.FirstDepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string, joinRecord *model.UserJoinRecord) (*PromotionReward, error) {
 	// 没有符合的充值活动，则略过
 	if firstDepositProm == nil {
 		logx.WithContext(ctx).Infof("no match first deposit promotion found, orderId: %v", order.Id)
@@ -438,6 +424,34 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 	if user.CreateTime < firstDepositProm.Promotion.MemberCreateStart || user.CreateTime > firstDepositProm.Promotion.MemberCreateEnd {
 		logx.WithContext(ctx).Infof("user create time not between deposit promotion config, orderId: %v, firstDepositPromotionId: %v", order.MerchantUniqueOrderId, firstDepositProm.Id)
 		return nil, nil
+	}
+
+	// 判断是否完成参与的首充活动
+	list, err := p.svcCtx.Dao.PromotionTransactionDao().List(ctx, model.PromotionTransaction{
+		PromotionId: firstDepositProm.PromotionId,
+		UserId:      order.UserId,
+	}, firstDepositProm.Promotion.EventStart, firstDepositProm.Promotion.EventEnd)
+	if err != nil {
+		return nil, err
+	}
+
+	// 活动已经发放完成，则只记录参与完成状态
+	var reward PromotionReward
+	if (!firstDepositProm.Promotion.RequireEveryCurrency && len(list) > 0) ||
+		(firstDepositProm.Promotion.RequireEveryCurrency && len(list) >= len(firstDepositProm.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)) {
+		reward.UserJoinRecord = joinRecord
+		return &reward, nil
+	}
+
+	// 多币种完成
+	if firstDepositProm.Promotion.RequireEveryCurrency {
+		// 判断是否是最后一笔订单
+		// 如果是最后一笔订单，则需要更新参与完成状态
+		// 如果不是最后一笔订单，则不需要更新参与完成状态
+		// 由于transaction订单在这里之后才生成，所以这里统计的订单数量会少1
+		if len(list) >= len(firstDepositProm.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)-1 {
+			reward.UserJoinRecord = joinRecord
+		}
 	}
 
 	// 该笔订单必须是用户自注册以来该币种的第一笔充值订单
@@ -475,22 +489,21 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 		promAmount = conditionCurrency.PromotionMaxLimit
 	}
 
-	reward := &PromotionReward{
-		PromotionMode:          firstDepositProm.Promotion.Mode,
-		Amount:                 promAmount,
-		PromotionId:            firstDepositProm.Promotion.Id,
-		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
-		GameTypeList:           firstDepositProm.Promotion.GameTypeList,
-		MergeOrderAmount:       firstDepositProm.Promotion.Mode == promotion.PromotionMode_PromotionModeGame,
-		ExtraRequireAmountFlow: order.Amount.Mul(condition.CashRequireAmountFlowMultiplier),
-		TransactionId:          order.MerchantUniqueOrderId,
-		ConditionId:            condition.Id,
-		ConditionCurrencyId:    conditionCurrency.Id,
-		UserId:                 order.UserId,
-		Currency:               conditionCurrency.Currency,
-		PromotionKey:           int32(promotion.PromotionType_PromotionTypeFirstDeposit),
-	}
-	return reward, nil
+	reward.PromotionMode = firstDepositProm.Promotion.Mode
+	reward.Amount = promAmount
+	reward.PromotionId = firstDepositProm.Promotion.Id
+	reward.BonusRequireAmountFlow = promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier)
+	reward.GameTypeList = firstDepositProm.Promotion.GameTypeList
+	reward.MergeOrderAmount = firstDepositProm.Promotion.Mode == promotion.PromotionMode_PromotionModeGame
+	reward.ExtraRequireAmountFlow = order.Amount.Mul(condition.CashRequireAmountFlowMultiplier)
+	reward.TransactionId = order.MerchantUniqueOrderId
+	reward.ConditionId = condition.Id
+	reward.ConditionCurrencyId = conditionCurrency.Id
+	reward.UserId = order.UserId
+	reward.Currency = conditionCurrency.Currency
+	reward.PromotionKey = int32(promotion.PromotionType_PromotionTypeFirstDeposit)
+
+	return &reward, nil
 }
 
 func (p *MQSubHandler) isValidDepositConfig(order *mqMsg.DepositOrder, depositConfigs []int64) bool {
