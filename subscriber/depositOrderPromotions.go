@@ -325,7 +325,7 @@ func (p *MQSubHandler) evaluatePromotionReward(ctx context.Context, promo model.
 		// 充值活动没有完成状态
 	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
 		//检查 是否有每笔订单
-		reward, err = p.handleFirstDepositPromotion(ctx, promo, user, order, timezone, nil)
+		reward, err = p.handleFirstDepositPromotion(ctx, promo, user, order, timezone, joinRecord)
 		logx.WithContext(ctx).Infof("evaluatePromotionReward Deposit orderId: %v， reward: %v, joinRecord: %v", order.MerchantUniqueOrderId, reward, joinRecord)
 	}
 	return
