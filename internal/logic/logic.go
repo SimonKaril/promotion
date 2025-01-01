@@ -110,11 +110,11 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 		return nil, MySqlError
 	}
 
-	isJoinedProcessingGamePromotion := false
+	hasProcessingGamePromotion := false
 	for _, record := range joinedPromotions {
-		status, _ := getManualJoinPromotionStatus(&record, gameWalletExist, transactionCountsMap)
-		if status == promotion.PromotionStatus_PromotionStatusProcessing && record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-			isJoinedProcessingGamePromotion = true
+		// 进行中的活动
+		if record.QuitTime == 0 && record.CompleteTime == 0 && record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
+			hasProcessingGamePromotion = true
 		}
 	}
 
@@ -130,7 +130,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 			stat.Status = status
 		case promotion.PromotionJoinType_PromotionJoinTypeManual:
 			if record, ok := joinedIdToRecord[v.Id]; ok {
-				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap)
+				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap, hasProcessingGamePromotion)
 				stat.Status = status
 				stat.CanQuit = canQuit
 			} else { //未参与的
@@ -138,7 +138,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 					if gameWalletExist {
 						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 					} else {
-						if isJoinedProcessingGamePromotion {
+						if hasProcessingGamePromotion {
 							stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 						} else {
 							stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
@@ -232,11 +232,26 @@ func getSingleManualJoinPromotionStatus(l Logic, record *model.UserJoinRecord, u
 		return 0, false, err
 	}
 
-	status, canQuit = getManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap)
+	//获取用户参加（参加过和退出的）的有效的活动
+	joinedPromotions, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId, db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
+	if err != nil {
+		l.Errorf("getSingleManualJoinPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
+		return 0, false, err
+	}
+
+	hasProcessingGamePromotion := false
+	for _, record := range joinedPromotions {
+		// 进行中的活动
+		if record.QuitTime == 0 && record.CompleteTime == 0 && record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
+			hasProcessingGamePromotion = true
+		}
+	}
+
+	status, canQuit = getManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap, hasProcessingGamePromotion)
 	return
 }
 
-func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64) (status promotion.PromotionStatus, canQuit bool) {
+func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64, hasProcessingGamePromotion bool) (status promotion.PromotionStatus, canQuit bool) {
 	canQuit = false
 	if record.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
@@ -255,7 +270,7 @@ func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool
 
 		switch record.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
-			if walletExist {
+			if walletExist || hasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
 				status = promotion.PromotionStatus_PromotionStatusCanJoin
@@ -295,4 +310,19 @@ func getFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 	}
 	return
+}
+
+func getUserJoinedGamePromotion(l Logic, userId int64) (*model.UserJoinRecord, error) {
+	joinRecords, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId, db.Quit(0), db.Completed(0), db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
+	if err != nil {
+		return nil, MySqlError
+	}
+
+	for _, record := range joinRecords {
+		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame && record.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
+			return &record, nil
+		}
+	}
+
+	return nil, nil
 }

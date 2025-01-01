@@ -4,12 +4,12 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
-	"time"
-
 	"github.com/zeromicro/go-zero/core/logx"
+	"time"
 )
 
 type JoinPromotionLogic struct {
@@ -67,8 +67,8 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
-	// 检查是否参与了其他活动 1.非已完成 2.非已退出 3.有效的活动
-	records, err := l.svcCtx.Dao.UserJoinRecordDao().List(l.ctx, in.UserId, db.NotQuit(0), db.UnCompleted(0), db.PromotionFilterScope(
+	// 检查是否参与了其他活动 1.非已完成 2.有效的活动 已退出的活动没领取奖励的也可以再次参加
+	records, err := l.svcCtx.Dao.UserJoinRecordDao().List(l.ctx, in.UserId, db.Completed(0), db.PromotionFilterScope(
 		db.EventTimeScope(time.Now().UnixMilli()),
 		db.DisabledScope(false),
 	))
@@ -79,38 +79,47 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 
-	walletExist, err := isPromotionGameWalletExist(l, in.UserId)
-	if err != nil {
-		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, in.UserId)
-		res.Code = svcErr.SvcErrorRpcService
-		res.Message = svcErr.ErrorRpcServiceTxt
-		return res, err
-	}
-
-	for _, record := range records {
-		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame { // 游戏活动
-			if walletExist { //领取过奖励
-				res.Code = svcErr.SvcErrorPromotionWalletIsNotZero
-				res.Message = svcErr.ErrorPromotionWalletIsNotZeroTxt
-				return res, nil
-			} else if record.PromotionId == in.PromotionId {
-				res.Code = svcErr.SvcErrorJoinedPromotion
-				res.Message = svcErr.ErrorJoinedPromotionTxt
-				return res, nil
-			}
-		} else if record.PromotionId == in.PromotionId { //现金活动，已参加过的
-			res.Code = svcErr.SvcErrorJoinedPromotion
-			res.Message = svcErr.ErrorJoinedPromotionTxt
-			return res, nil
+	promotionIds := make(map[int64]struct{})
+	var record model.UserJoinRecord
+	for _, r := range records {
+		promotionIds[r.PromotionId] = struct{}{}
+		if r.PromotionId == in.PromotionId {
+			record = r
 		}
 	}
 
-	err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
+	//查询此活动的状态
+	status, _, err := getSingleManualJoinPromotionStatus(l, &record, in.UserId)
 	if err != nil {
-		l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
-		res.Code = svcErr.SvcErrorMysql
-		res.Message = svcErr.ErrorMysqlTxt
+		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
+		res.Code = svcErr.SvcErrorSystem
+		res.Message = svcErr.ErrorSystemTxt
 		return res, nil
+	}
+
+	if status == promotion.PromotionStatus_PromotionStatusForbiddenJoin {
+		res.Code = svcErr.SvcErrorHasProcessingPromotion
+		res.Message = svcErr.ErrorHasProcessingPromotionTxt
+		return res, nil
+	}
+
+	if record.Id == 0 {
+		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
+		if err != nil {
+			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+			return res, nil
+		}
+	} else {
+		record.QuitTime = 0
+		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, &record)
+		if err != nil {
+			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+			return res, nil
+		}
 	}
 
 	res.Code = svcErr.Success

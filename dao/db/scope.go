@@ -264,13 +264,13 @@ func CompleteTimeScope(completeTime int64) Scopef {
 	}
 }
 
-func NotQuit(timestamp int64) Scopef {
+func Quit(timestamp int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("quit_time = ?", timestamp)
 	}
 }
 
-func UnCompleted(timestamp int64) Scopef {
+func Completed(timestamp int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("complete_time = ?", timestamp)
 	}

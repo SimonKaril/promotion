@@ -296,6 +296,15 @@ func UniqueSet[T comparable](list []T) map[T]struct{} {
 	return set
 }
 
+func MapToSlice[T comparable](m map[T]struct{}) []T {
+	list := make([]T, 0, len(m))
+	for k, _ := range m {
+		list = append(list, k)
+	}
+
+	return list
+}
+
 func IntersectionList[T comparable](listA, listB *[]T) []T {
 	set := make(map[T]struct{})
 	for _, item := range *listA {
