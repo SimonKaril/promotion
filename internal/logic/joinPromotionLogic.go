@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -9,6 +10,7 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 	"time"
 )
 
@@ -69,7 +71,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 
 	// 查询是否参加该活动
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId))
-	if err != nil {
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		l.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
