@@ -59,7 +59,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
 	// 检查是否参与此活动并且非退出非完成
-	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId), db.NotQuit(0), db.UnCompleted(0), db.PromotionFilterScope(
+	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId), db.Quit(0), db.Completed(0), db.PromotionFilterScope(
 		db.EventTimeScope(time.Now().UnixMilli()),
 		db.DisabledScope(false),
 	))

@@ -2,14 +2,16 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
-	"time"
-
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"time"
 )
 
 type JoinPromotionLogic struct {
@@ -63,54 +65,55 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
 		res.Code = svcErr.SvcErrorSystem
 		res.Message = svcErr.ErrorSystemTxt
-		return nil, err
+		return res, nil
 	}
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
-	// 检查是否参与了其他活动 1.非已完成 2.非已退出 3.有效的活动
-	records, err := l.svcCtx.Dao.UserJoinRecordDao().List(l.ctx, in.UserId, db.NotQuit(0), db.UnCompleted(0), db.PromotionFilterScope(
-		db.EventTimeScope(time.Now().UnixMilli()),
-		db.DisabledScope(false),
-	))
-	if err != nil {
+	// 查询是否参加该活动
+	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId))
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		l.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
 
-	walletExist, err := isPromotionGameWalletExist(l, in.UserId)
+	stats, err := getPromotionsStatus(l, []model.Promotion{*prom}, in.UserId)
 	if err != nil {
-		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, in.UserId)
-		res.Code = svcErr.SvcErrorRpcService
-		res.Message = svcErr.ErrorRpcServiceTxt
-		return res, err
+		res.Code = svcErr.SvcErrorSystem
+		res.Message = svcErr.ErrorSystemTxt
+		return res, nil
 	}
 
-	for _, record := range records {
-		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame { // 游戏活动
-			if walletExist { //领取过奖励
-				res.Code = svcErr.SvcErrorPromotionWalletIsNotZero
-				res.Message = svcErr.ErrorPromotionWalletIsNotZeroTxt
-				return res, nil
-			} else if record.PromotionId == in.PromotionId {
-				res.Code = svcErr.SvcErrorJoinedPromotion
-				res.Message = svcErr.ErrorJoinedPromotionTxt
-				return res, nil
-			}
-		} else if record.PromotionId == in.PromotionId { //现金活动，已参加过的
-			res.Code = svcErr.SvcErrorJoinedPromotion
-			res.Message = svcErr.ErrorJoinedPromotionTxt
+	for _, s := range stats {
+		if s.PromotionId != in.PromotionId {
+			continue
+		}
+
+		if s.Status != promotion.PromotionStatus_PromotionStatusCanJoin {
+			res.Code = svcErr.SvcErrorNotEligibleForPromotion
+			res.Message = svcErr.ErrorNotEligibleForPromotion
 			return res, nil
 		}
 	}
 
-	err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
-	if err != nil {
-		l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
-		res.Code = svcErr.SvcErrorMysql
-		res.Message = svcErr.ErrorMysqlTxt
-		return res, nil
+	if record.Id == 0 {
+		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
+		if err != nil {
+			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+			return res, nil
+		}
+	} else {
+		record.QuitTime = 0
+		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
+		if err != nil {
+			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+			return res, nil
+		}
 	}
 
 	res.Code = svcErr.Success
