@@ -95,20 +95,19 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		}
 	}
 
-	if record.Id != 0 {
-		//查询此活动的状态
-		record.QuitTime = 0
-		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
+	if record.Id == 0 {
+		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
 		if err != nil {
-			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
+			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
 			res.Code = svcErr.SvcErrorMysql
 			res.Message = svcErr.ErrorMysqlTxt
 			return res, nil
 		}
-	} else if record.Id == 0 {
-		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
+	} else {
+		record.QuitTime = 0
+		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
 		if err != nil {
-			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
 			res.Code = svcErr.SvcErrorMysql
 			res.Message = svcErr.ErrorMysqlTxt
 			return res, nil
