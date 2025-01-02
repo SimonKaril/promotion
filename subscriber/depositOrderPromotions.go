@@ -59,6 +59,12 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		logx.WithContext(ctx).Errorf("get user info err(%+v)", userResp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", userResp.BaseResp)
 	}
+	// 由于充值用户也可能是代理，cashflow服务还是需要等待回调最终完成处理订单
+	if userResp.User.UserType == int32(users.UserType_UserTypeAgent) {
+		err = p.grantRewards(ctx, []PromotionReward{}, &order)
+		logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler grantRewards for agent (%d) orderId (%d), err (%+v)", order.UserId, order.Id, err)
+		return
+	}
 
 	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
 		return nil
