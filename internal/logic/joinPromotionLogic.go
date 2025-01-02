@@ -65,7 +65,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
 		res.Code = svcErr.SvcErrorSystem
 		res.Message = svcErr.ErrorSystemTxt
-		return nil, err
+		return res, nil
 	}
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
@@ -82,7 +82,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	if err != nil {
 		res.Code = svcErr.SvcErrorSystem
 		res.Message = svcErr.ErrorSystemTxt
-		return nil, err
+		return res, nil
 	}
 
 	for _, s := range stats {
