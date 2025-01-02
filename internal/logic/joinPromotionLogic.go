@@ -67,11 +67,8 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 	defer utils.UnlockPromotion(l.ctx, redisLock)
 
-	// 检查是否参与了其他活动 1.非已完成 2.有效的活动 已退出的活动没领取奖励的也可以再次参加
-	records, err := l.svcCtx.Dao.UserJoinRecordDao().List(l.ctx, in.UserId, db.Completed(0), db.PromotionFilterScope(
-		db.EventTimeScope(time.Now().UnixMilli()),
-		db.DisabledScope(false),
-	))
+	// 查询是否参加该活动
+	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId))
 	if err != nil {
 		l.Errorf("dao.UserJoinRecordDao().List(%v) error(%v)", in, err)
 		res.Code = svcErr.SvcErrorMysql
@@ -79,43 +76,39 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 
-	promotionIds := make(map[int64]struct{})
-	var record model.UserJoinRecord
-	for _, r := range records {
-		promotionIds[r.PromotionId] = struct{}{}
-		if r.PromotionId == in.PromotionId {
-			record = r
+	stats, err := getPromotionsStatus(l, []model.Promotion{*prom}, in.UserId)
+	if err != nil {
+		res.Code = svcErr.SvcErrorSystem
+		res.Message = svcErr.ErrorSystemTxt
+		return nil, err
+	}
+
+	for _, s := range stats {
+		if s.PromotionId != in.PromotionId {
+			continue
+		}
+
+		if s.Status != promotion.PromotionStatus_PromotionStatusCanJoin {
+			res.Code = svcErr.SvcErrorNotEligibleForPromotion
+			res.Message = svcErr.ErrorNotEligibleForPromotion
+			return res, nil
 		}
 	}
 
-	//查询此活动的状态
-	status, _, err := getSingleManualJoinPromotionStatus(l, &record, in.UserId)
-	if err != nil {
-		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
-		res.Code = svcErr.SvcErrorSystem
-		res.Message = svcErr.ErrorSystemTxt
-		return res, nil
-	}
-
-	if status == promotion.PromotionStatus_PromotionStatusForbiddenJoin {
-		res.Code = svcErr.SvcErrorHasProcessingPromotion
-		res.Message = svcErr.ErrorHasProcessingPromotionTxt
-		return res, nil
-	}
-
-	if record.Id == 0 {
-		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
+	if record.Id != 0 {
+		//查询此活动的状态
+		record.QuitTime = 0
+		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, record)
 		if err != nil {
-			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
+			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
 			res.Code = svcErr.SvcErrorMysql
 			res.Message = svcErr.ErrorMysqlTxt
 			return res, nil
 		}
-	} else {
-		record.QuitTime = 0
-		err = l.svcCtx.Dao.UserJoinRecordDao().Save(l.ctx, &record)
+	} else if record.Id == 0 {
+		err = l.svcCtx.Dao.UserJoinRecordDao().Create(l.ctx, in.UserId, in.PromotionId)
 		if err != nil {
-			l.Errorf("dao.UserJoinRecordDao().Save(%v) error(%v)", in, err)
+			l.Errorf("dao.UserJoinRecordDao().Create(%v) error(%v)", in, err)
 			res.Code = svcErr.SvcErrorMysql
 			res.Message = svcErr.ErrorMysqlTxt
 			return res, nil
