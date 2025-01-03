@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
-	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
@@ -372,7 +371,7 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 			}
 			betResp, err := gamesClient.GetFirstFulfilledBetTime(ctx, req)
 			if err != nil || betResp.BaseResp.Code != svcErr.Success {
-				return fmt.Errorf("financeClient.SumGameBetForUser error! err(%+v) resp(%+v)", err, betResp)
+				return fmt.Errorf("gamesClient.GetFirstFulfilledBetTime error! err(%+v) resp(%+v)", err, betResp)
 			}
 			fulfilledTarget.BetAmount = betResp.AccumulatedBet
 			betTime = betResp.FirstFulfilledBetTime
@@ -413,7 +412,8 @@ func (t *invitePromotion) getFulfilledTargetAmountTime(ctx context.Context, user
 
 func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId, start, end int64, currencyCode string) (deposit, bet string, err error) {
 	cashFlowClient := cashFlow.NewCashFlowClient(t.svcCtx.CashFlowCli.Conn())
-	financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
+	//financeClient := finance.NewFinanceClient(t.svcCtx.FinanceCli.Conn())
+	gamesClient := games.NewGamesClient(t.svcCtx.GamesCli.Conn())
 
 	if start > 0 && end > 0 {
 		now := time.Now().UnixMilli()
@@ -439,19 +439,25 @@ func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId
 			deposit = depositResp.Sum
 			return nil
 		}, func() error {
-			req := &finance.SumGameBetForUserRequest{
-				UserId:       userId,
-				CurrencyCode: currencyCode,
+			userReq := &games.BetUserList{UserId: userId, Currency: currencyCode}
+			req := &games.SumValidBetAmountRequest{
+				UserList: []*games.BetUserList{userReq},
 			}
 			if start > 0 {
-				req.CreateTimeStart = start
-				req.CreateTimeEnd = end
+				req.StartTimeStamp = start
+				req.EndTimeStamp = end
 			}
-			betResp, err := financeClient.SumGameBetForUser(ctx, req)
+			betResp, err := gamesClient.SumValidBetAmount(ctx, req)
 			if err != nil || betResp.BaseResp.Code != svcErr.Success {
-				return fmt.Errorf("financeClient.SumGameBetForUser error! err(%+v) resp(%+v)", err, betResp)
+				return fmt.Errorf("gamesClient.SumGameBetForUser error! err(%+v) resp(%+v)", err, betResp)
 			}
-			bet = betResp.Sum
+			sum := ""
+			if len(betResp.List) == 0 || betResp.List[0].Amount == "" {
+				sum = "0"
+			} else {
+				sum = betResp.List[0].Amount
+			}
+			bet = sum
 			return nil
 		})
 	return
