@@ -19,3 +19,5 @@ ALTER TABLE promotion
     ADD COLUMN `mode` tinyint default 0 COMMENT '活动形式 1.现金活动 2.游戏活动',
     ADD COLUMN `join` tinyint default 0 COMMENT '参与方式 1.默认参与 2.主动参与',
     ADD COLUMN `require_every_currency` bool default false COMMENT '首充送的 单货币/多货币 完成条件配置';
+
+ALTER TABLE promotion MODIFY COLUMN `description` TEXT NOT NULL COMMENT '描述';

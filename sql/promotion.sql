@@ -16,7 +16,7 @@ create table `promotion`
     `daily_promotion_limit`       json                  null comment '每日活动限制<货币,限制>', -- 改成json object map<string, integer>
     `image_link`                  varchar(256)          not null default '' comment '图片链接',
     `title`                       varchar(128)          not null default '' comment '标题',
-    `description`                 varchar(4096)         not null default '' comment '描述',
+    `description`                 text                  not null comment '描述',
     `disabled`                    bool                  not null default 0 comment '是否禁用',
     `extra`                       json                  null    comment '扩展字段',
     `require_every_currency`      bool default false COMMENT '首充送的 单货币/多货币 完成条件配置',
@@ -80,8 +80,6 @@ create table `promotion_transaction`
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '优惠交易';
-
-
 
 drop table if exists `promotion_condition`;
 create table `promotion_condition`
