@@ -440,12 +440,12 @@ func (t *invitePromotion) getTotalDepositAndTotalBet(ctx context.Context, userId
 			return nil
 		}, func() error {
 			userReq := &games.BetUserList{UserId: userId, Currency: currencyCode}
+			if start > 0 {
+				userReq.StartTimeStamp = start
+				userReq.EndTimeStamp = end
+			}
 			req := &games.SumValidBetAmountRequest{
 				UserList: []*games.BetUserList{userReq},
-			}
-			if start > 0 {
-				req.StartTimeStamp = start
-				req.EndTimeStamp = end
 			}
 			betResp, err := gamesClient.SumValidBetAmount(ctx, req)
 			if err != nil || betResp.BaseResp.Code != svcErr.Success {
