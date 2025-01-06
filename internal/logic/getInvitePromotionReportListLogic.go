@@ -104,24 +104,23 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, nil
 		}
-	}
 
-	achieveCount, err := l.getTotalAchieveUsersCount(in)
-	if err != nil {
-		l.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
+		res.TotalAchieveUsers, err = l.getTotalAchieveUsersCount(in)
+		if err != nil {
+			l.Errorf("GetUserInvitationStats UserInvitationStatsDao Count err:%v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		}
 
-	res.Bonus, err = l.getTotalBonus(in)
-	if err != nil {
-		l.Errorf("GetUserInvitationStats getTotalBonus err:%v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
+		res.Bonus, err = l.getTotalBonus(in)
+		if err != nil {
+			l.Errorf("GetUserInvitationStats getTotalBonus err:%v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		}
 	}
 
 	res.TotalRegisterUsers = relationResp.TotalInvitee
-	res.TotalAchieveUsers = achieveCount
 
 	res.BaseResp = successResp()
 	res.Items = result
