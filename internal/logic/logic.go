@@ -117,6 +117,7 @@ func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([
 			hasProcessingGamePromotion = true
 		}
 	}
+	l.Infof("getPromotionsStatus joinedPromotions:%v, hasProcessingGamePromotion:%d, transactionCountsMap", joinedPromotions, hasProcessingGamePromotion, transactionCountsMap)
 
 	for _, v := range promotions {
 		v := v
