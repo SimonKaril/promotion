@@ -10,6 +10,7 @@ type Logic interface {
 	GetCtx() context.Context
 	GetSvcCtx() *svc.ServiceContext
 	Errorf(string, ...any)
+	Infof(string, ...any)
 }
 
 type AbstractPromotionCondition interface {

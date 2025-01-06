@@ -55,6 +55,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 	// 活动有效性检查
 	if prom.Disabled || prom.EventStart > time.Now().UnixMilli() || prom.EventEnd < time.Now().UnixMilli() {
+		l.Errorf("can't join the prom:%v, now:%v", prom, time.Now().UnixMilli())
 		res.Code = svcErr.SvcErrorNotEligibleForPromotion
 		res.Message = svcErr.ErrorNotEligibleForPromotion
 		return res, nil
@@ -91,6 +92,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		}
 
 		if s.Status != promotion.PromotionStatus_PromotionStatusCanJoin {
+			l.Errorf("can't join the prom:%v, status:%d", prom, s.Status)
 			res.Code = svcErr.SvcErrorNotEligibleForPromotion
 			res.Message = svcErr.ErrorNotEligibleForPromotion
 			return res, nil
