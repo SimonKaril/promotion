@@ -1,13 +1,14 @@
 package db
 
 import (
+	"fmt"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
 func CurrencyCodeScope(currencyCode string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("currency_code = ?", currencyCode)
+		return db.Where("JSON_CONTAINS(currency_code, ?)", fmt.Sprintf(`"%s"`, currencyCode))
 	}
 }
 

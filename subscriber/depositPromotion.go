@@ -51,6 +51,9 @@ func (p *MQSubHandler) lookupDepositPromotionCondition(ctx context.Context, orde
 
 	for _, condition := range depositProm.DepositPromotionConditionList {
 		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		if conditionCurrency == nil {
+			continue
+		}
 		ok, err := p.checkDepositPromotionConditionIsOk(ctx, order, depositProm, &condition, conditionCurrency, timezone)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("checkDepositPromotionConditionIsOk err(%+v)", err)
