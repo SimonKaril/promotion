@@ -97,7 +97,6 @@ func (p *MQSubHandler) isReadyNormalOrder(order *mqMsg.DepositOrder) bool {
 	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed) && order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatusReady)
 }
 
-// todo 临时封装的对象 主要用于对接兼容cashflow的接口入参, promotionTransaction入参以及userJoinRecord入参
 type PromotionReward struct {
 	PromotionMode          promotion.PromotionMode
 	Amount                 decimal.Decimal
@@ -449,8 +448,12 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 		return &reward, nil
 	}
 
+	var currency string
+
 	// 多币种完成
 	if firstDepositProm.Promotion.RequireEveryCurrency {
+		// 只有在多币种首笔订单条件下，才会赋值currency用于后续判断该币种下的首次充值订单
+		currency = order.DepositConfig.Currency
 		// 判断是否是最后一笔订单
 		// 如果是最后一笔订单，则需要更新参与完成状态
 		// 如果不是最后一笔订单，则不需要更新参与完成状态
@@ -463,7 +466,7 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 	// 该笔订单必须是用户自注册以来该币种的第一笔充值订单
 	orderResp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).GetFirstDepositOrder(ctx, &cashFlow.GetFirstDepositOrderRequest{
 		UserId:   order.UserId,
-		Currency: order.DepositConfig.Currency,
+		Currency: currency,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("GetFirstDepositOrder err(%+v)", err)
@@ -474,16 +477,12 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 		return nil, errors.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
 	}
 	if orderResp.DepositOrder.Id != order.Id {
-		logx.WithContext(ctx).Errorf("this is not the first deposit order, so skip the first deposit promoition caculation, orderId: %v", order.Id)
+		logx.WithContext(ctx).Infof("this is not the first deposit order, so skip the first deposit promoition caculation, orderId: %v", order.Id)
 		return nil, nil
 	}
 
 	// 找出符合当前订单情况的充值条件，优先挑选条件设置中充值金额高的
-	condition, conditionCurrency, err := p.lookupFirstDepositPromotionCondition(ctx, order, firstDepositProm)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("lookupFirstDepositPromotionCondition err(%+v)", err)
-		return nil, err
-	}
+	condition, conditionCurrency := p.lookupFirstDepositPromotionCondition(ctx, order, firstDepositProm)
 	if condition == nil {
 		logx.WithContext(ctx).Infof("not matching first deposit promotion condition found, orderId: %v, firstDepositPromotionId: %v", order.Id, firstDepositProm.Id)
 		return nil, nil

@@ -31,7 +31,7 @@ func (x firstDepositConditionCurrencyLocator) GetCurrencyInfo(currency string) *
 	return nil
 }
 
-func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency, error) {
+func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
 	firstDepositPromCondSorter(firstDepositProm.FirstDepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
 
@@ -42,8 +42,8 @@ func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context,
 			continue
 		}
 		if order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
-			return &condition, conditionCurrency, nil
+			return &condition, conditionCurrency
 		}
 	}
-	return nil, nil, nil
+	return nil, nil
 }
