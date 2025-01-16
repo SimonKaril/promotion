@@ -17,6 +17,8 @@ type (
 	CashItem                                     = promotion.CashItem
 	CreateDepositPromotionRequest                = promotion.CreateDepositPromotionRequest
 	CreateDepositPromotionResponse               = promotion.CreateDepositPromotionResponse
+	CreateExternalPromotionRequest               = promotion.CreateExternalPromotionRequest
+	CreateExternalPromotionResponse              = promotion.CreateExternalPromotionResponse
 	CreateFirstDepositPromotionRequest           = promotion.CreateFirstDepositPromotionRequest
 	CreateFirstDepositPromotionResponse          = promotion.CreateFirstDepositPromotionResponse
 	CreateInvitationPromotionRequest             = promotion.CreateInvitationPromotionRequest
@@ -36,6 +38,7 @@ type (
 	DepositPromotionConditionUpdate              = promotion.DepositPromotionConditionUpdate
 	DrawLuckyWheelRequest                        = promotion.DrawLuckyWheelRequest
 	DrawLuckyWheelResponse                       = promotion.DrawLuckyWheelResponse
+	ExternalPromotion                            = promotion.ExternalPromotion
 	FirstDepositPromotion                        = promotion.FirstDepositPromotion
 	FirstDepositPromotionCondition               = promotion.FirstDepositPromotionCondition
 	FirstDepositPromotionConditionCreate         = promotion.FirstDepositPromotionConditionCreate
@@ -109,6 +112,7 @@ type (
 	RegisterPromotionConditionCurrencyUpdate     = promotion.RegisterPromotionConditionCurrencyUpdate
 	RegisterPromotionConditionUpdate             = promotion.RegisterPromotionConditionUpdate
 	UpdateDepositPromotionRequest                = promotion.UpdateDepositPromotionRequest
+	UpdateExternalPromotionRequest               = promotion.UpdateExternalPromotionRequest
 	UpdateFirstDepositPromotionRequest           = promotion.UpdateFirstDepositPromotionRequest
 	UpdateInvitationPromotionRequest             = promotion.UpdateInvitationPromotionRequest
 	UpdateInvitationPromotionResponse            = promotion.UpdateInvitationPromotionResponse
@@ -146,6 +150,8 @@ type (
 		JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
 		GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
+		CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
+		UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -282,4 +288,14 @@ func (m *defaultPromotionZrpcClient) QuitPromotion(ctx context.Context, in *Quit
 func (m *defaultPromotionZrpcClient) GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetPromotionBaseInfo(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.CreateExternalPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateExternalPromotion(ctx, in, opts...)
 }

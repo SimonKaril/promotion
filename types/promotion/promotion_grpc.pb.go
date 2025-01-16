@@ -46,6 +46,8 @@ const (
 	Promotion_JoinPromotion_FullMethodName                      = "/promotion.promotion/JoinPromotion"
 	Promotion_QuitPromotion_FullMethodName                      = "/promotion.promotion/QuitPromotion"
 	Promotion_GetPromotionBaseInfo_FullMethodName               = "/promotion.promotion/GetPromotionBaseInfo"
+	Promotion_CreateExternalPromotion_FullMethodName            = "/promotion.promotion/CreateExternalPromotion"
+	Promotion_UpdateExternalPromotion_FullMethodName            = "/promotion.promotion/UpdateExternalPromotion"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -77,6 +79,8 @@ type PromotionClient interface {
 	JoinPromotion(ctx context.Context, in *JoinPromotionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	QuitPromotion(ctx context.Context, in *QuitPromotionRequest, opts ...grpc.CallOption) (*QuitPromotionResponse, error)
 	GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
+	CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
+	UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
 }
 
 type promotionClient struct {
@@ -312,6 +316,24 @@ func (c *promotionClient) GetPromotionBaseInfo(ctx context.Context, in *GetPromo
 	return out, nil
 }
 
+func (c *promotionClient) CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error) {
+	out := new(CreateExternalPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_CreateExternalPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error) {
+	out := new(CreateExternalPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateExternalPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -341,6 +363,8 @@ type PromotionServer interface {
 	JoinPromotion(context.Context, *JoinPromotionRequest) (*BaseResponse, error)
 	QuitPromotion(context.Context, *QuitPromotionRequest) (*QuitPromotionResponse, error)
 	GetPromotionBaseInfo(context.Context, *GetPromotionBaseInfoRequest) (*GetPromotionBaseInfoResponse, error)
+	CreateExternalPromotion(context.Context, *CreateExternalPromotionRequest) (*CreateExternalPromotionResponse, error)
+	UpdateExternalPromotion(context.Context, *UpdateExternalPromotionRequest) (*CreateExternalPromotionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -422,6 +446,12 @@ func (UnimplementedPromotionServer) QuitPromotion(context.Context, *QuitPromotio
 }
 func (UnimplementedPromotionServer) GetPromotionBaseInfo(context.Context, *GetPromotionBaseInfoRequest) (*GetPromotionBaseInfoResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionBaseInfo not implemented")
+}
+func (UnimplementedPromotionServer) CreateExternalPromotion(context.Context, *CreateExternalPromotionRequest) (*CreateExternalPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateExternalPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateExternalPromotion(context.Context, *UpdateExternalPromotionRequest) (*CreateExternalPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateExternalPromotion not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -886,6 +916,42 @@ func _Promotion_GetPromotionBaseInfo_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_CreateExternalPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateExternalPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).CreateExternalPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_CreateExternalPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).CreateExternalPromotion(ctx, req.(*CreateExternalPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateExternalPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateExternalPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateExternalPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateExternalPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateExternalPromotion(ctx, req.(*UpdateExternalPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -992,6 +1058,14 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPromotionBaseInfo",
 			Handler:    _Promotion_GetPromotionBaseInfo_Handler,
+		},
+		{
+			MethodName: "CreateExternalPromotion",
+			Handler:    _Promotion_CreateExternalPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateExternalPromotion",
+			Handler:    _Promotion_UpdateExternalPromotion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

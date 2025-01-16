@@ -113,6 +113,7 @@ type PromotionDao interface {
 	Get(ctx context.Context, id int64) (*model.Promotion, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
 	Count(ctx context.Context, scope ...Scopef) (int64, error)
+	Save(ctx context.Context, prom *model.Promotion) error
 }
 
 type PromotionTransactionDao interface {
@@ -184,4 +185,8 @@ type UserJoinRecordDao interface {
 
 type TransactionDao interface {
 	TransactionWithSessionForward(ctx context.Context, fs []func() error, operators ...mixin.SessionMixinInterface) error
+}
+
+type ExternalPromotionDao interface {
+	mixin.SessionMixinInterface
 }

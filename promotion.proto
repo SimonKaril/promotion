@@ -13,6 +13,7 @@ enum PromotionType {
   PromotionTypeRegister = 3;
   PromotionTypeInvite = 4;
   PromotionTypeLuckyWheel = 5;
+  PromotionTypeExternal = 6;
 }
 
 enum PromotionJoinType {
@@ -848,6 +849,36 @@ message GetPromotionBaseInfoResponse {
   Promotion prom = 2;
 }
 
+message CreateExternalPromotionRequest {
+  PromotionCreate promotion = 1;
+  string redirectUrlA = 2;
+  string redirectUrlB = 3;
+  int64 UserId = 4;
+}
+
+message UpdateExternalPromotionRequest {
+  PromotionUpdate promotion = 1;
+  string redirectUrlA = 2;
+  string redirectUrlB = 3;
+  int64 userId = 4;
+}
+
+message ExternalPromotion {
+  Promotion promotion = 1;
+  string redirectUrlA = 2;
+  string redirectUrlB = 3;
+  int64 promotionId = 4;
+  int64 creatorId = 5;
+  int64 updaterId = 6;
+  int64 createTime = 7;
+  int64 updateTime = 8;
+}
+
+message CreateExternalPromotionResponse {
+  BaseResponse baseResp = 1;
+  ExternalPromotion promotion = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -874,4 +905,6 @@ service promotion {
   rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
   rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
   rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
+  rpc CreateExternalPromotion(CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
+  rpc UpdateExternalPromotion(UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
 }

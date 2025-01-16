@@ -35,6 +35,10 @@ func (d *PromotionOperator) Count(ctx context.Context, scope ...Scopef) (int64, 
 	return count, d.GetSessionContext(ctx).Model(&model.Promotion{}).Scopes(scope...).Count(&count).Error
 }
 
+func (d *PromotionOperator) Save(ctx context.Context, prom *model.Promotion) error {
+	return d.GetSessionContext(ctx).Save(prom).Error
+}
+
 func newPromotionOpr(conn gorm.DB) *PromotionOperator {
 	opr := PromotionOperator{}
 	opr.SetTable(model.TableNamePromotion)

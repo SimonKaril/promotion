@@ -274,6 +274,15 @@ func LuckyWheelPromotionDto(m *model.LuckyWheelPromotion) *promotion.LuckyWheelP
 	}
 }
 
+func ExternalPromotionDto(m *model.Promotion) *promotion.ExternalPromotion {
+	prom := PromotionDto(m)
+	return &promotion.ExternalPromotion{
+		Promotion: prom,
+		PromotionId: prom.Id,
+		CreatorId: m
+	}
+}
+
 func luckyWheelConditionListDto(ms []model.LuckyWheelCondition) []*promotion.LuckyWheelPromotionCondition {
 	res := make([]*promotion.LuckyWheelPromotionCondition, 0, len(ms))
 	for _, m := range ms {
