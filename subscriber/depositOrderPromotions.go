@@ -259,7 +259,7 @@ func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMs
 		txn := reward.ToPromotionTransaction()
 		transactions = append(transactions, txn)
 		promotionInfo := reward.ToCashFlowPromotionInfo()
-		promotionInfo.TransactionId = txn.GetUniqueKey()
+		promotionInfo.TransactionId = txn.GetNewUniqueKey()
 		promotionInfoList = append(promotionInfoList, promotionInfo)
 	}
 	req := &cashFlow.GrantPromotionRequest{
