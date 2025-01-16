@@ -68,6 +68,14 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 			return &res, nil
 		}
 		res.LuckyWheelPromotion = dto.LuckyWheelPromotionDto(prom)
+	case promotion.PromotionType_PromotionTypeExternal:
+		prom, err := l.svcCtx.Dao.ExternalPromotionDao().GetByPromotionId(l.ctx, in.Id)
+		if err != nil {
+			l.Errorf("get external promotion err: %+v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return &res, nil
+		}
+		res.ExternalPromotion = dto.ExternalPromotionDto(prom)
 	default:
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return &res, nil

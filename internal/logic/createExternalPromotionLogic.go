@@ -2,8 +2,13 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
 	"gorm.io/datatypes"
 	"time"
 
@@ -55,15 +60,49 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		Description: in.Promotion.Description,
 	}
 
-	err := l.svcCtx.Dao.PromotionDao().Save(l.ctx, &prom)
+	externalPromotion := &model.ExternalPromotion{
+		Promotion: prom,
+		UpdaterId: in.UserId,
+		CreatorId: in.UserId,
+		Extra: datatypes.NewJSONType(model.ExternalPromotionExtra{
+			RedirectUrlA: in.RedirectUrlA,
+			RedirectUrlB: in.RedirectUrlB,
+		}),
+	}
+
+	externalPromotion, err := l.svcCtx.Dao.ExternalPromotionDao().Save(l.ctx, externalPromotion)
 	if err != nil {
-		l.Errorf("PromotionDao.Save error:%v", err)
+		l.Errorf("ExternalPromotionDao.Save error:%v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 
 	// 记录操作日志
-	go l.RecordOperationLog(m, in.Promotion.CompanyId)
-	res.Promotion = promotion.
+	go l.RecordOperationLog(externalPromotion, in.Promotion.CompanyId)
+	res.ExternalPromotion = dto.ExternalPromotionDto(externalPromotion)
 	return res, nil
+}
+
+func (l *CreateExternalPromotionLogic) RecordOperationLog(updated *model.ExternalPromotion, targetUserId int64) error {
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	_, udt, _ := fetchModelDiff(nil, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "活动设置",
+		ActionType:        int32(opsLog.ActionType_ADD),
+		ActionContent:     "新增活动/外部活动",
+		OriginJson:        nil,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "promotion.CreateExternalPromotion",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
+	}
+
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

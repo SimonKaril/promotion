@@ -226,6 +226,7 @@ message GetPromotionResponse {
   FirstDepositPromotion firstDepositPromotion = 4;
   InvitationPromotion invitationPromotion = 5;
   LuckyWheelPromotion luckyWheelPromotion = 6;
+  ExternalPromotion externalPromotion = 7;
 }
 
 message RegisterPromotion {
@@ -861,22 +862,24 @@ message UpdateExternalPromotionRequest {
   string redirectUrlA = 2;
   string redirectUrlB = 3;
   int64 userId = 4;
+  int64 id = 5;
 }
 
 message ExternalPromotion {
-  Promotion promotion = 1;
-  string redirectUrlA = 2;
-  string redirectUrlB = 3;
-  int64 promotionId = 4;
-  int64 creatorId = 5;
-  int64 updaterId = 6;
-  int64 createTime = 7;
-  int64 updateTime = 8;
+  int64 id = 1;
+  Promotion promotion = 2;
+  string redirectUrlA = 3;
+  string redirectUrlB = 4;
+  int64 promotionId = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
 }
 
 message CreateExternalPromotionResponse {
   BaseResponse baseResp = 1;
-  ExternalPromotion promotion = 2;
+  ExternalPromotion externalPromotion = 2;
 }
 
 service promotion {

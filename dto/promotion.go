@@ -274,12 +274,19 @@ func LuckyWheelPromotionDto(m *model.LuckyWheelPromotion) *promotion.LuckyWheelP
 	}
 }
 
-func ExternalPromotionDto(m *model.Promotion) *promotion.ExternalPromotion {
-	prom := PromotionDto(m)
+func ExternalPromotionDto(m *model.ExternalPromotion) *promotion.ExternalPromotion {
+	extra := m.Extra.Data()
+	prom := PromotionDto(&m.Promotion)
 	return &promotion.ExternalPromotion{
-		Promotion: prom,
-		PromotionId: prom.Id,
-		CreatorId: m
+		Id:           m.Id,
+		Promotion:    prom,
+		PromotionId:  prom.Id,
+		CreatorId:    m.CreatorId,
+		UpdaterId:    m.UpdaterId,
+		CreateTime:   m.CreateTime,
+		UpdateTime:   m.UpdateTime,
+		RedirectUrlA: extra.RedirectUrlA,
+		RedirectUrlB: extra.RedirectUrlB,
 	}
 }
 
