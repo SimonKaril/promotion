@@ -60,7 +60,7 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 				GameTypeList:               gameTypeList,
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: g.CashRequireAmountFlow.String(),
-				TransactionId:              g.PromTransaction.GetUniqueKey(),
+				TransactionId:              g.PromTransaction.GetNewUniqueKey(),
 			},
 		},
 	}
