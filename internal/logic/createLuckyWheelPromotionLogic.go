@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"gorm.io/datatypes"
 	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -58,11 +59,9 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
 		Sort:                in.Promotion.Sort,
-		ImageLink:           in.Promotion.ImageLink,
-		Description:         in.Promotion.Description,
-		Title:               in.Promotion.Title,
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
+		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -140,17 +139,6 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
-
-	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionTitleScope(in.Promotion.Title),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

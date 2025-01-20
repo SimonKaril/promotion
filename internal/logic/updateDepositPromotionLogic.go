@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -87,18 +88,6 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId),
-		db.NotIdScope(promo.Promotion.Id))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
-
-	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionTitleScope(in.Promotion.Title),
 		db.PromotionCompanyScope(in.Promotion.CompanyId),
 		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
@@ -218,12 +207,10 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		TypeList:            in.Promotion.TypeList,
 		Sort:                in.Promotion.Sort,
 		DailyPromotionLimit: jsonData,
-		ImageLink:           in.Promotion.ImageLink,
-		Title:               in.Promotion.Title,
-		Description:         in.Promotion.Description,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:                in.Promotion.Mode,
 		Join:                in.Promotion.Join,
+		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 	}
 	//统计已经失效的的GameType
 	existGameTypeIds := make(map[int64]struct{})

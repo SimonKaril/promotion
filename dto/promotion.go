@@ -27,6 +27,17 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 	var promotionLimit map[string]int64
 	_ = json.Unmarshal(m.DailyPromotionLimit, &promotionLimit)
 
+	extra := m.Extra.Data()
+
+	localizedContents := make(map[string]*promotion.LocalizedContent)
+	for k, v := range extra.Contents {
+		localizedContents[k] = &promotion.LocalizedContent{
+			Title:       v.Title,
+			ImageLink:   v.ImageLink,
+			Description: v.Description,
+		}
+	}
+
 	return &promotion.Promotion{
 		Id:                   m.Id,
 		Key:                  promotion.PromotionType(m.Key),
@@ -39,9 +50,6 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		TypeList:             m.TypeList,
 		Sort:                 m.Sort,
 		DailyPromotionLimit:  promotionLimit,
-		ImageLink:            m.ImageLink,
-		Description:          m.Description,
-		Title:                m.Title,
 		Disabled:             m.Disabled,
 		GameTypeList:         gameTypeListDto(m.GameTypeList),
 		CreateTime:           m.CreateTime,
@@ -49,6 +57,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		Mode:                 m.Mode,
 		Join:                 m.Join,
 		RequireEveryCurrency: m.RequireEveryCurrency,
+		LocalizedContents:    localizedContents,
 	}
 }
 
@@ -328,4 +337,17 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		AmountLimit:                          m.AmountLimit,
 		AmountAwarded:                        m.AmountAwarded,
 	}
+}
+
+func LocalizedContentsDto(LocalizedContents map[string]*promotion.LocalizedContent) model.PromotionExtra {
+	extra := model.PromotionExtra{}
+	for k, v := range LocalizedContents {
+		extra.Contents[k] = model.LocalizedContent{
+			Title:       v.Title,
+			ImageLink:   v.ImageLink,
+			Description: v.Description,
+		}
+	}
+
+	return extra
 }

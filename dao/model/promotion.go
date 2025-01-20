@@ -28,7 +28,15 @@ type AutoTimeStamp struct {
 	DeleteTime soft_delete.DeletedAt `gorm:"softDelete:milli"`
 }
 
-type PromotionExtra struct{}
+type LocalizedContent struct {
+	Title       string
+	ImageLink   string
+	Description string
+}
+
+type PromotionExtra struct {
+	Contents map[string]LocalizedContent
+}
 
 type Promotion struct {
 	Id        int64 `gorm:"primary_key"`
