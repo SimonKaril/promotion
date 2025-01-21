@@ -340,7 +340,7 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 }
 
 func LocalizedContentsDto(LocalizedContents map[string]*promotion.LocalizedContent) model.PromotionExtra {
-	extra := model.PromotionExtra{}
+	extra := model.PromotionExtra{Contents: make(map[string]model.LocalizedContent)}
 	for k, v := range LocalizedContents {
 		extra.Contents[k] = model.LocalizedContent{
 			Title:       v.Title,
