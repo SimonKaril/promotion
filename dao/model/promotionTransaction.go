@@ -83,7 +83,7 @@ func (d *PromotionTransaction) GetUniqueKey() string {
 }
 
 func (d *PromotionTransaction) GetNewUniqueKey() string {
-	return idMaker.GenerateOrderId(d.CompanyId, idMaker.Promotion, d.UniqueKey)
+	return idMaker.GenerateOrderId(d.CompanyId, idMaker.Promotion, d.GetUniqueKey())
 }
 
 func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
