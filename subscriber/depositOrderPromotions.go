@@ -461,6 +461,8 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 		if len(list) >= len(firstDepositProm.FirstDepositPromotionConditionList[0].CurrencyAmountInfoList)-1 {
 			reward.UserJoinRecord = joinRecord
 		}
+	} else if len(list) == 0 { // 单币种需要更新参与完成状态，同样这里订单数量会少1
+		reward.UserJoinRecord = joinRecord
 	}
 
 	// 该笔订单必须是用户自注册以来该币种的第一笔充值订单
