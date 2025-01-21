@@ -159,7 +159,10 @@ message Promotion {
   PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
   bool requireEveryCurrency = 16;//首充送特有的配置，是否是多币种首充
-  map<string, LocalizedContent> localizedContents = 17;//本地化多语言支持
+  string imageLink = 17;
+  string description = 18;
+  string title = 19;
+  map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
 }
 
 message DepositPromotionConditionCurrency {
