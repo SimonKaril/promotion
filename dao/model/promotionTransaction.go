@@ -23,6 +23,7 @@ type PromotionTransactionExtra struct {
 	RegisterPromotionSnapshot     *RegisterPromotion
 	InvitePromotionSnapshot       *InvitePromotion
 	LuckyWheelPromotionSnapshot   *LuckyWheelPromotion
+	NewUniqueKey                  string // 新版本的唯一标识是统一公司规则的订单号
 }
 
 type PromotionTransaction struct {
@@ -50,17 +51,20 @@ func (d *PromotionTransaction) TableName() string {
 
 func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
 	//对promotion做快照
+	var data PromotionTransactionExtra
 	if d.PromotionId > 0 {
 		promotion := Promotion{}
 		tx.Model(&Promotion{}).Where("id=?", d.PromotionId).First(&promotion)
 		if promotion.Id != 0 {
-			data := d.Extra.Data()
+			data = d.Extra.Data()
 			data.PromotionSnapshot = &promotion
-			d.Extra = datatypes.NewJSONType(data)
 		}
+
 	}
 
 	d.UniqueKey = d.GetUniqueKey()
+	data.NewUniqueKey = d.GetNewUniqueKey()
+	d.Extra = datatypes.NewJSONType(data)
 
 	return nil
 }

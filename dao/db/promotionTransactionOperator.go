@@ -24,7 +24,7 @@ func (d *PromotionTransactionOperator) GetByModel(ctx context.Context, where mod
 
 func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error) {
 	var m model.PromotionTransaction
-	return &m, d.GetSessionContext(ctx).Where("unique_key = ?", uniqueKey).First(&m).Error
+	return &m, d.GetSessionContext(ctx).Where("unique_key = ?", uniqueKey).Or("extra->'$.NewUniqueKey' = ?", uniqueKey).First(&m).Error
 }
 
 func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction ...*model.PromotionTransaction) error {
