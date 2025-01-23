@@ -58,6 +58,7 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		ImageLink:   in.Promotion.ImageLink,
 		Title:       in.Promotion.Title,
 		Description: in.Promotion.Description,
+		Sort:        in.Promotion.Sort,
 	}
 
 	externalPromotion := &model.ExternalPromotion{
