@@ -12,7 +12,9 @@ type ExternalPromotionOperator struct {
 }
 
 func (e *ExternalPromotionOperator) Save(ctx context.Context, promotion *model.ExternalPromotion) (*model.ExternalPromotion, error) {
-	return promotion, e.GetSessionContext(ctx).Save(promotion).Error
+	return promotion, e.GetSessionContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx *gorm.DB) error {
+		return tx.Save(promotion).Error
+	})
 }
 
 func (e *ExternalPromotionOperator) GetByPromotionId(ctx context.Context, promotionId int64) (*model.ExternalPromotion, error) {

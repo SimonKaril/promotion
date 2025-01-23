@@ -64,6 +64,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 		Title:       in.Promotion.Title,
 		Description: in.Promotion.Description,
 		Id:          externalPromotion.PromotionId,
+		Sort:        in.Promotion.Sort,
 	}
 
 	externalPromotion.Promotion = prom

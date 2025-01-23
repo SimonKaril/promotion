@@ -20,7 +20,7 @@ type ExternalPromotion struct {
 
 	AutoTimeStamp
 
-	Promotion Promotion `gorm:"constraint:OnUpdate:CASCADE"`
+	Promotion Promotion
 }
 
 func (d *ExternalPromotion) TableName() string {
