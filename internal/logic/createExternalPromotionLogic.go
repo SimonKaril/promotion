@@ -51,14 +51,12 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 	}
 
 	prom := model.Promotion{
-		Key:         int32(promotion.PromotionType_PromotionTypeExternal),
-		CompanyId:   in.Promotion.CompanyId,
-		EventStart:  in.Promotion.EventStart,
-		EventEnd:    in.Promotion.EventEnd,
-		ImageLink:   in.Promotion.ImageLink,
-		Title:       in.Promotion.Title,
-		Description: in.Promotion.Description,
-		Sort:        in.Promotion.Sort,
+		Key:        int32(promotion.PromotionType_PromotionTypeExternal),
+		CompanyId:  in.Promotion.CompanyId,
+		EventStart: in.Promotion.EventStart,
+		EventEnd:   in.Promotion.EventEnd,
+		Extra:      datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		Sort:       in.Promotion.Sort,
 	}
 
 	externalPromotion := &model.ExternalPromotion{

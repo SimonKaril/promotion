@@ -56,15 +56,13 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 	}
 
 	prom := model.Promotion{
-		Key:         int32(promotion.PromotionType_PromotionTypeExternal),
-		CompanyId:   in.Promotion.CompanyId,
-		EventStart:  in.Promotion.EventStart,
-		EventEnd:    in.Promotion.EventEnd,
-		ImageLink:   in.Promotion.ImageLink,
-		Title:       in.Promotion.Title,
-		Description: in.Promotion.Description,
-		Id:          externalPromotion.PromotionId,
-		Sort:        in.Promotion.Sort,
+		Key:        int32(promotion.PromotionType_PromotionTypeExternal),
+		CompanyId:  in.Promotion.CompanyId,
+		EventStart: in.Promotion.EventStart,
+		EventEnd:   in.Promotion.EventEnd,
+		Extra:      datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		Id:         externalPromotion.PromotionId,
+		Sort:       in.Promotion.Sort,
 	}
 
 	externalPromotion.Promotion = prom
