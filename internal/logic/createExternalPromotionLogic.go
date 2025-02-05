@@ -55,6 +55,7 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		CompanyId:  in.Promotion.CompanyId,
 		EventStart: in.Promotion.EventStart,
 		EventEnd:   in.Promotion.EventEnd,
+		TypeList:   datatypes.NewJSONSlice(in.Promotion.TypeList),
 		Extra:      datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		Sort:       in.Promotion.Sort,
 	}

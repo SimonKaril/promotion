@@ -60,6 +60,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 		CompanyId:  in.Promotion.CompanyId,
 		EventStart: in.Promotion.EventStart,
 		EventEnd:   in.Promotion.EventEnd,
+		TypeList:   datatypes.NewJSONSlice(in.Promotion.TypeList),
 		Extra:      datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		Id:         externalPromotion.PromotionId,
 		Sort:       in.Promotion.Sort,
