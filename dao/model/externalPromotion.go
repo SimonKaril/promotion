@@ -7,6 +7,7 @@ import (
 type ExternalPromotionExtra struct {
 	RedirectUrlA string `json:"redirectUrlA"`
 	RedirectUrlB string `json:"redirectUrlB"`
+	UniqueCode   string `json:"uniqueCode"`
 }
 
 type ExternalPromotion struct {

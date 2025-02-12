@@ -855,6 +855,7 @@ message CreateExternalPromotionRequest {
   string redirectUrlA = 2;
   string redirectUrlB = 3;
   int64 UserId = 4;
+  string uniqueCode = 5;
 }
 
 message UpdateExternalPromotionRequest {
@@ -863,11 +864,13 @@ message UpdateExternalPromotionRequest {
   string redirectUrlB = 3;
   int64 userId = 4;
   int64 id = 5;
+  string uniqueCode = 6;
 }
 
 message ExternalPromotion {
   int64 id = 1;
   Promotion promotion = 2;
+  string uniqueCode = 10;
   string redirectUrlA = 3;
   string redirectUrlB = 4;
   int64 promotionId = 5;

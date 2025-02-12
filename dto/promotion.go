@@ -287,6 +287,7 @@ func ExternalPromotionDto(m *model.ExternalPromotion) *promotion.ExternalPromoti
 		UpdateTime:   m.UpdateTime,
 		RedirectUrlA: extra.RedirectUrlA,
 		RedirectUrlB: extra.RedirectUrlB,
+		UniqueCode:   extra.UniqueCode,
 	}
 }
 

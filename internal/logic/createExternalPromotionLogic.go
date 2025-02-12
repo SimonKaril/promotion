@@ -68,6 +68,7 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		Extra: datatypes.NewJSONType(model.ExternalPromotionExtra{
 			RedirectUrlA: in.RedirectUrlA,
 			RedirectUrlB: in.RedirectUrlB,
+			UniqueCode:   in.UniqueCode,
 		}),
 	}
 

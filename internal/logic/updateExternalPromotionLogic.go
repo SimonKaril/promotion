@@ -73,6 +73,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 	externalPromotion.Extra = datatypes.NewJSONType(model.ExternalPromotionExtra{
 		RedirectUrlA: in.RedirectUrlA,
 		RedirectUrlB: in.RedirectUrlB,
+		UniqueCode:   in.UniqueCode,
 	})
 
 	externalPromotion, err = l.svcCtx.Dao.ExternalPromotionDao().Save(l.ctx, externalPromotion)
