@@ -13,6 +13,7 @@ enum PromotionType {
   PromotionTypeRegister = 3;
   PromotionTypeInvite = 4;
   PromotionTypeLuckyWheel = 5;
+  PromotionTypeExternal = 6;
 }
 
 enum PromotionJoinType {
@@ -225,6 +226,7 @@ message GetPromotionResponse {
   FirstDepositPromotion firstDepositPromotion = 4;
   InvitationPromotion invitationPromotion = 5;
   LuckyWheelPromotion luckyWheelPromotion = 6;
+  ExternalPromotion externalPromotion = 7;
 }
 
 message RegisterPromotion {
@@ -848,6 +850,41 @@ message GetPromotionBaseInfoResponse {
   Promotion prom = 2;
 }
 
+message CreateExternalPromotionRequest {
+  PromotionCreate promotion = 1;
+  string redirectUrlA = 2;
+  string redirectUrlB = 3;
+  int64 UserId = 4;
+  string uniqueCode = 5;
+}
+
+message UpdateExternalPromotionRequest {
+  PromotionUpdate promotion = 1;
+  string redirectUrlA = 2;
+  string redirectUrlB = 3;
+  int64 userId = 4;
+  int64 id = 5;
+  string uniqueCode = 6;
+}
+
+message ExternalPromotion {
+  int64 id = 1;
+  Promotion promotion = 2;
+  string uniqueCode = 10;
+  string redirectUrlA = 3;
+  string redirectUrlB = 4;
+  int64 promotionId = 5;
+  int64 creatorId = 6;
+  int64 updaterId = 7;
+  int64 createTime = 8;
+  int64 updateTime = 9;
+}
+
+message CreateExternalPromotionResponse {
+  BaseResponse baseResp = 1;
+  ExternalPromotion externalPromotion = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -874,4 +911,6 @@ service promotion {
   rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
   rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
   rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
+  rpc CreateExternalPromotion(CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
+  rpc UpdateExternalPromotion(UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
 }

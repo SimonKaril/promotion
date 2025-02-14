@@ -146,3 +146,13 @@ func (s *PromotionServer) GetPromotionBaseInfo(ctx context.Context, in *promotio
 	l := logic.NewGetPromotionBaseInfoLogic(ctx, s.svcCtx)
 	return l.GetPromotionBaseInfo(in)
 }
+
+func (s *PromotionServer) CreateExternalPromotion(ctx context.Context, in *promotion.CreateExternalPromotionRequest) (*promotion.CreateExternalPromotionResponse, error) {
+	l := logic.NewCreateExternalPromotionLogic(ctx, s.svcCtx)
+	return l.CreateExternalPromotion(in)
+}
+
+func (s *PromotionServer) UpdateExternalPromotion(ctx context.Context, in *promotion.UpdateExternalPromotionRequest) (*promotion.CreateExternalPromotionResponse, error) {
+	l := logic.NewUpdateExternalPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateExternalPromotion(in)
+}

@@ -1,0 +1,69 @@
+Name: cash.promotion.rpc
+ListenOn: :8891
+Etcd:
+  Hosts:
+    - localhost:2379
+  Key: cash.promotion.rpc
+Timeout: 50000 # 超时时间5s
+
+MysqlConfig:
+  DataSource:
+    - "corey:123456@tcp(localhost:3306)/cash?charset=utf8mb4&parseTime=true"
+  MaxIdleConns: 10000
+  MaxOpenConns: 10000
+  MaxLifeTime: 10000
+
+Redis:
+  Host: localhost:6379
+  Type: node
+  Pass: ohEoQzPLaj
+  Key:
+
+Kafka:
+  Address:
+    - "localhost:9092"
+
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9071
+  Path: /metrics
+
+GamesRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.games.rpc
+  Timeout: 50000 # 5秒
+
+FinanceRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.finance.rpc
+  Timeout: 50000 # 5秒
+
+UsersRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.users.rpc
+
+CashFlowRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.cashFlow.rpc
+
+Telemetry:
+  Name: cash.promotion.rpc
+  Endpoint: http://jaeger:14268/api/traces
+  Sampler: 1.0
+  Batcher: jaeger
+
+Log:
+  ServiceName: promotion-svc
+  Mode: console
+  Path: logs
+  Level: info
+  Encoding: json
+  KeepDays: 7

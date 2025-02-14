@@ -45,7 +45,6 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 		return res, nil
 	}
 
-	// todo set clearer response code and message
 	stats, err := getPromotionsStatus(l, promotions, in.UserId)
 	if errors.Is(err, MySqlError) {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

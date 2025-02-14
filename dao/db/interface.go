@@ -64,6 +64,10 @@ func (d *DaoManager) TransactionDao() TransactionDao {
 	return newTransactionOperator(d.conn)
 }
 
+func (d *DaoManager) ExternalPromotionDao() ExternalPromotionDao {
+	return newExternalPromotionOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -113,6 +117,7 @@ type PromotionDao interface {
 	Get(ctx context.Context, id int64) (*model.Promotion, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
 	Count(ctx context.Context, scope ...Scopef) (int64, error)
+	Save(ctx context.Context, prom *model.Promotion) error
 }
 
 type PromotionTransactionDao interface {
@@ -184,4 +189,11 @@ type UserJoinRecordDao interface {
 
 type TransactionDao interface {
 	TransactionWithSessionForward(ctx context.Context, fs []func() error, operators ...mixin.SessionMixinInterface) error
+}
+
+type ExternalPromotionDao interface {
+	mixin.SessionMixinInterface
+	Save(ctx context.Context, promotion *model.ExternalPromotion) (*model.ExternalPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.ExternalPromotion, error)
+	Get(ctx context.Context, id int64) (*model.ExternalPromotion, error)
 }
