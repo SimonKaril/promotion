@@ -2,6 +2,10 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/utils"
@@ -99,5 +103,30 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		return res, nil
 	}
 
+	// 记录操作日志
+	go l.recordOperationLog(prom.Key, in.UserId)
+
 	return res, nil
+}
+
+func (l *QuitPromotionLogic) recordOperationLog(key int32, userId int64) error {
+	origin := map[string]interface{}{"Key": key}
+	originJson, _ := json.Marshal(origin)
+
+	ori, _, _ := fetchModelDiff(origin, nil)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
+		SecondModule:      "优惠活动",
+		ActionType:        int32(opsLog.ActionType_UnKnownAction),
+		ActionContent:     "退出活动",
+		OriginJson:        ori,
+		UpdatedJson:       nil,
+		CrrRpcApi:         "promotion.QuitPromotion",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: nil},
+	}
+	return mqLogic.NewLogInfo(params).RecordOperationLog(userId)
 }
