@@ -2,7 +2,11 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -118,7 +122,32 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		}
 	}
 
+	// 记录操作日志
+	go l.recordOperationLog(prom.Key, in.UserId)
+
 	res.Code = svcErr.Success
 	res.Message = svcErr.SuccessTxt
 	return res, nil
+}
+
+func (l *JoinPromotionLogic) recordOperationLog(key int32, userId int64) error {
+	updated := map[string]interface{}{"Key": key}
+	updatedJson, _ := json.Marshal(updated)
+
+	_, udt, _ := fetchModelDiff(nil, updated)
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
+		SecondModule:      "优惠活动",
+		ActionType:        int32(opsLog.ActionType_UnKnownAction),
+		ActionContent:     "参与活动",
+		OriginJson:        nil,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "promotion.JoinPromotion",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
+	}
+	return mqLogic.NewLogInfo(params).RecordOperationLog(userId)
 }
