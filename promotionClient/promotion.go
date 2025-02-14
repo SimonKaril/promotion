@@ -88,6 +88,7 @@ type (
 	ListPromotionByTransactionIdsResponse        = promotion.ListPromotionByTransactionIdsResponse
 	ListPromotionRequest                         = promotion.ListPromotionRequest
 	ListPromotionResponse                        = promotion.ListPromotionResponse
+	LocalizedContent                             = promotion.LocalizedContent
 	LuckyWheelPromotion                          = promotion.LuckyWheelPromotion
 	LuckyWheelPromotionCondition                 = promotion.LuckyWheelPromotionCondition
 	LuckyWheelPromotionConditionCreate           = promotion.LuckyWheelPromotionConditionCreate

@@ -55,7 +55,6 @@ message GameTypeCreate {
 }
 
 message PromotionCreate {
-  int64 companyId = 12;
   int64 eventStart = 1;
   int64 eventEnd = 2;
   int64 memberCreateStart = 3;
@@ -64,13 +63,12 @@ message PromotionCreate {
   repeated int32 typeList = 6;
   int32 sort = 7;
   map<string, int64> dailyPromotionLimit = 8;
-  string imageLink = 9;
-  string title = 13;
-  string description = 10;
-  repeated GameTypeCreate gameTypes = 11;
-  PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 16;
+  repeated GameTypeCreate gameTypes = 9;
+  PromotionMode mode = 10;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 11;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 12;
+  int64 companyId = 13;
+  map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
 }
 
 message DepositPromotionConditionCreate {
@@ -136,6 +134,12 @@ message GameType {
   int64 createTime = 5;
 }
 
+message LocalizedContent {
+  string title = 1;
+  string imageLink = 2;
+  string description = 3;
+}
+
 message Promotion {
   int64 id = 1;
   int64 companyId = 21;
@@ -148,16 +152,17 @@ message Promotion {
   repeated int32 typeList = 7;
   int32 sort = 8;
   map<string, int64> dailyPromotionLimit = 9;
-  string imageLink = 10;
-  string description = 11;
-  bool disabled = 12;
-  repeated GameType gameTypeList = 17;
-  int64 createTime = 18;
-  int64 updateTime = 19;
-  string title = 22;
-  PromotionMode mode = 23;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 24;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 25;
+  bool disabled = 10;
+  repeated GameType gameTypeList = 11;
+  int64 createTime = 12;
+  int64 updateTime = 13;
+  PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 16;//首充送特有的配置，是否是多币种首充
+  string imageLink = 17;
+  string description = 18;
+  string title = 19;
+  map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
 }
 
 message DepositPromotionConditionCurrency {
@@ -596,13 +601,11 @@ message PromotionUpdate {
   repeated int32 typeList = 8;
   int32 sort = 9;
   map<string, int64> dailyPromotionLimit = 10;
-  string imageLink = 11;
-  string title = 12;
-  string description = 13;
-  repeated GameTypeUpdate gameTypes = 14;
-  PromotionMode mode = 15;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 16;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 17;
+  repeated GameTypeUpdate gameTypes = 11;
+  PromotionMode mode = 12;// 活动形式 1.现金活动 2.游戏活动
+  PromotionJoinType join = 13;// 参与方式 1.默认参与 2.主动参与
+  bool requireEveryCurrency = 14;
+  map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
 }
 
 message GameTypeUpdate {

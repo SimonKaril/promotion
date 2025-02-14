@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"gorm.io/datatypes"
 	"sort"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -78,12 +79,10 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		CurrencyCode:      in.Promotion.CurrencyCode,
 		TypeList:          in.Promotion.TypeList,
 		Sort:              in.Promotion.Sort,
-		ImageLink:         in.Promotion.ImageLink,
-		Description:       in.Promotion.Description,
-		Title:             in.Promotion.Title,
 		GameTypeList:      upsertGameTypes,
 		Mode:              in.Promotion.Mode,
 		Join:              in.Promotion.Join,
+		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,
@@ -238,18 +237,6 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId),
-		db.NotIdScope(promo.Promotion.Id))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
-
-	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionTitleScope(in.Promotion.Title),
 		db.PromotionCompanyScope(in.Promotion.CompanyId),
 		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {

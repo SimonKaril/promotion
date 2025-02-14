@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"gorm.io/datatypes"
 	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -73,16 +74,6 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 	}
 
-	count, err = l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionTitleScope(in.Promotion.Title),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
 	return nil
 }
 
@@ -129,13 +120,11 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		CurrencyCode:         in.Promotion.CurrencyCode,
 		TypeList:             in.Promotion.TypeList,
 		Sort:                 in.Promotion.Sort,
-		ImageLink:            in.Promotion.ImageLink,
-		Description:          in.Promotion.Description,
-		Title:                in.Promotion.Title,
 		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
 		Mode:                 in.Promotion.Mode,
 		Join:                 in.Promotion.Join,
+		Extra:                datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 	}
 
 	for _, v := range in.Promotion.GameTypes {
