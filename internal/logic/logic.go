@@ -2,14 +2,18 @@ package logic
 
 import (
 	"fmt"
+	"reflect"
+	"time"
+
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
+
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
-	"reflect"
-	"time"
 )
 
 func convertConditionsToAbstract(conditions interface{}) []AbstractPromotionCondition {
@@ -86,75 +90,173 @@ var (
 func getPromotionsStatus(l Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
 	items := make([]*promotion.UserPromotionStat, 0, len(promotions))
 
-	//获取用户参加（参加过和退出的）的有效的活动
-	joinedPromotions, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId, db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
+	// Get joined promotions and game wallet status
+	joinedPromotions, joinedIdToRecord, err := getJoinedPromotions(l, userId)
 	if err != nil {
-		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
-		return items, MySqlError
+		return items, err
 	}
-	joinedIdToRecord := make(map[int64]*model.UserJoinRecord)
+
 	gameWalletExist, err := isPromotionGameWalletExist(l, userId)
 	if err != nil {
 		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, userId)
 		return items, RpcError
 	}
 
-	promotionIds := make([]int64, 0)
+	// Get transaction counts
+	promotionIds := make([]int64, 0, len(joinedPromotions))
 	for _, v := range joinedPromotions {
-		v := v
-		joinedIdToRecord[v.PromotionId] = &v
 		promotionIds = append(promotionIds, v.PromotionId)
 	}
+
 	transactionCountsMap, err := getTransactionCount(l, promotionIds, userId)
 	if err != nil {
 		return nil, MySqlError
 	}
 
-	hasProcessingGamePromotion := false
-	for _, record := range joinedPromotions {
-		// 进行中的活动
-		if record.QuitTime == 0 && record.CompleteTime == 0 && record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-			hasProcessingGamePromotion = true
-		}
-	}
-	l.Infof("getPromotionsStatus joinedPromotions:%v, hasProcessingGamePromotion:%d, transactionCountsMap", joinedPromotions, hasProcessingGamePromotion, transactionCountsMap)
+	hasProcessingGamePromotion := hasActiveGamePromotion(joinedPromotions)
+	l.Infof("getPromotionsStatus joinedPromotions:%v, hasProcessingGamePromotion:%v, transactionCountsMap:%v",
+		joinedPromotions, hasProcessingGamePromotion, transactionCountsMap)
 
+	// Process each promotion
 	for _, v := range promotions {
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
-		switch v.Join {
-		case promotion.PromotionJoinType_PromotionJoinTypeDefault:
-			status, err := getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
-			if err != nil {
-				return items, err
+
+		if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
+			var message promotionStatus.PromotionMessage
+			stat.Status, message, err = getDefaultJoinPromotionStatus(l, &v, userId, transactionCountsMap)
+			stat.Message = createMessageMap(message)
+		} else {
+			ctx := &PromotionStatusContext{
+				Mode:                       v.Mode,
+				GameWalletExist:            gameWalletExist,
+				HasProcessingGamePromotion: hasProcessingGamePromotion,
+				DefaultStatus:              promotion.PromotionStatus_PromotionStatusCanJoin,
+				Logic:                      l,
+				UserId:                     userId,
+				PromotionType:              promotion.PromotionType(v.Key),
+				Message:                    promotionStatus.DepositStatusVerificationFailed,
 			}
-			stat.Status = status
-		case promotion.PromotionJoinType_PromotionJoinTypeManual:
+
 			if record, ok := joinedIdToRecord[v.Id]; ok {
-				status, canQuit := getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap, hasProcessingGamePromotion)
-				stat.Status = status
-				stat.CanQuit = canQuit
-			} else { //未参与的
-				if v.Mode == promotion.PromotionMode_PromotionModeGame {
-					if gameWalletExist {
-						stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-					} else {
-						if hasProcessingGamePromotion {
-							stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-						} else {
-							stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
-						}
-					}
-				} else {
-					stat.Status = promotion.PromotionStatus_PromotionStatusCanJoin
+				var message promotionStatus.PromotionMessage
+				stat.Status, stat.CanQuit, message = getManualJoinPromotionStatus(record, gameWalletExist, transactionCountsMap, hasProcessingGamePromotion)
+				stat.Message = createMessageMap(message)
+			} else {
+				status, err := determineUnjoinedPromotionStatus(ctx)
+				if err != nil {
+					return items, err
 				}
+				stat.Status = status
+				stat.Message = createMessageMap(ctx.Message)
 			}
 		}
 
+		if err != nil {
+			return items, err
+		}
 		items = append(items, stat)
 	}
-
 	return items, nil
+}
+
+func getJoinedPromotions(l Logic, userId int64) ([]model.UserJoinRecord, map[int64]*model.UserJoinRecord, error) {
+	joinedPromotions, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId,
+		db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
+	if err != nil {
+		l.Errorf("GetUserPromotionStatus PromotionDao List failed: %+v, userId: %d", err, userId)
+		return nil, nil, MySqlError
+	}
+
+	joinedIdToRecord := make(map[int64]*model.UserJoinRecord)
+	for _, v := range joinedPromotions {
+		v := v
+		joinedIdToRecord[v.PromotionId] = &v
+	}
+
+	return joinedPromotions, joinedIdToRecord, nil
+}
+
+func hasActiveGamePromotion(records []model.UserJoinRecord) bool {
+	for _, record := range records {
+		if record.QuitTime == 0 && record.CompleteTime == 0 &&
+			record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
+			return true
+		}
+	}
+	return false
+}
+
+type PromotionStatusContext struct {
+	Mode                       promotion.PromotionMode
+	GameWalletExist            bool
+	HasProcessingGamePromotion bool
+	DefaultStatus              promotion.PromotionStatus
+	Logic                      Logic
+	UserId                     int64
+	PromotionType              promotion.PromotionType
+	Message                    promotionStatus.PromotionMessage
+}
+
+type PromotionStatusRule func(ctx *PromotionStatusContext) (promotion.PromotionStatus, bool)
+
+func EvaluatePromotionStatus(ctx *PromotionStatusContext, rules []PromotionStatusRule) (promotion.PromotionStatus, bool) {
+	for _, rule := range rules {
+		status, canQuit := rule(ctx)
+		if status != promotion.PromotionStatus_PromotionStatusUnknown {
+			return status, canQuit
+		}
+	}
+
+	return ctx.DefaultStatus, false
+}
+
+func UnjoinedPromotionStatusRule(ctx *PromotionStatusContext) (promotion.PromotionStatus, bool) {
+	// Check first deposit status only for FirstDeposit promotions
+	if ctx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
+		firstDepositResp, err := cashFlow.NewCashFlowClient(ctx.Logic.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(
+			ctx.Logic.GetCtx(),
+			&cashFlow.GetFirstDepositOrderRequest{UserId: ctx.UserId},
+		)
+		if err != nil {
+			ctx.Logic.Errorf("GetFirstDepositOrder failed: %+v, userId: %d", err, ctx.UserId)
+			ctx.Message = promotionStatus.DepositStatusVerificationFailed
+			return promotion.PromotionStatus_PromotionStatusForbiddenJoin, false
+		}
+
+		if firstDepositResp.BaseResp.Code != svcErr.Success {
+			ctx.Message = promotionStatus.DepositStatusVerificationFailed
+			return promotion.PromotionStatus_PromotionStatusForbiddenJoin, true
+		}
+
+		if firstDepositResp.DepositOrder != nil {
+			ctx.Message = promotionStatus.AlreadyDeposited
+			return promotion.PromotionStatus_PromotionStatusForbiddenJoin, true
+		}
+	}
+
+	// Original game promotion check
+	if ctx.Mode == promotion.PromotionMode_PromotionModeGame {
+		if ctx.GameWalletExist {
+			ctx.Message = promotionStatus.ActiveGameWallet
+			return promotion.PromotionStatus_PromotionStatusForbiddenJoin, true
+		}
+		if ctx.HasProcessingGamePromotion {
+			ctx.Message = promotionStatus.OngoingGamePromotion
+			return promotion.PromotionStatus_PromotionStatusForbiddenJoin, true
+		}
+	}
+
+	return promotion.PromotionStatus_PromotionStatusCanJoin, false
+}
+
+func determineUnjoinedPromotionStatus(ctx *PromotionStatusContext) (promotion.PromotionStatus, error) {
+	rules := []PromotionStatusRule{
+		UnjoinedPromotionStatusRule,
+	}
+
+	status, _ := EvaluatePromotionStatus(ctx, rules)
+	return status, nil
 }
 
 func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotionIdToCountMap map[int64]int64, err error) {
@@ -166,7 +268,7 @@ func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotion
 		db.Selects("COUNT(*) as count", "promotion_id"),
 	)
 	if err != nil {
-		l.Errorf("getTransactionCount failed: %+v, userId: %d, promotionId: %v", err, userId, promotionIds)
+		l.Errorf("getTransactionCount failed: %+v, userId: %d, promotionIds: %v", err, userId, promotionIds)
 		return
 	}
 
@@ -178,31 +280,31 @@ func getTransactionCount(l Logic, promotionIds []int64, userId int64) (promotion
 	return
 }
 
-func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, err error) {
+func getDefaultJoinPromotionStatus(l Logic, prom *model.Promotion, userId int64, promotionIdToCountMap map[int64]int64) (status promotion.PromotionStatus, message promotionStatus.PromotionMessage, err error) {
 	switch prom.Key {
 	case int32(promotion.PromotionType_PromotionTypeRegister):
 		status = promotion.PromotionStatus_PromotionStatusCompleted
+		message = promotionStatus.RegisterPromotionCompleted
+
 	case int32(promotion.PromotionType_PromotionTypeFirstDeposit):
-		//检查 首充送的完成状态
 		firstDepositPromotionStatus, errs := getFirstDepositPromotionStatus(l, prom, userId, promotionIdToCountMap)
-		err = errs
 		if errs != nil {
-			return
+			return 0, message, errs
 		}
 		status = firstDepositPromotionStatus
-	case int32(promotion.PromotionType_PromotionTypeInvite), int32(promotion.PromotionType_PromotionTypeDeposit):
-		////如果有任意一笔当前活动的优惠金记录，则已领取了奖励
-		//transactions, errs := l.GetSvcCtx().Dao.PromotionTransactionDao().List(l.GetCtx(), model.PromotionTransaction{PromotionId: prom.Id, UserId: userId}, prom.Promotion.EventStart, prom.Promotion.EventEnd)
-		//err = errs
-		//if errs != nil {
-		//	l.Errorf("PromotionTransactionDao GetByModel err(%+v), promotionId: %d, userId: %d key: %d", err, prom.Promotion.Id, userId, prom.Promotion.Key)
-		//	return
-		//}
+		if status == promotion.PromotionStatus_PromotionStatusCompleted {
+			message = promotionStatus.FirstDepositPromotionCompleted
+		} else {
+			message = promotionStatus.DepositPromotionProcessing
+		}
 
+	case int32(promotion.PromotionType_PromotionTypeInvite),
+		int32(promotion.PromotionType_PromotionTypeDeposit):
 		status = promotion.PromotionStatus_PromotionStatusProcessing
+		message = promotionStatus.PromotionProcessing
 	}
 
-	return status, nil
+	return
 }
 
 func isPromotionGameWalletExist(l Logic, userId int64) (bool, error) {
@@ -248,24 +350,27 @@ func getSingleManualJoinPromotionStatus(l Logic, record *model.UserJoinRecord, u
 		}
 	}
 
-	status, canQuit = getManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap, hasProcessingGamePromotion)
+	status, canQuit, _ = getManualJoinPromotionStatus(record, walletExist, promotionIdToCountMap, hasProcessingGamePromotion)
 	return
 }
 
-func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64, hasProcessingGamePromotion bool) (status promotion.PromotionStatus, canQuit bool) {
+func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool, promotionIdToTransactionCountMap map[int64]int64, hasProcessingGamePromotion bool) (status promotion.PromotionStatus, canQuit bool, message promotionStatus.PromotionMessage) {
 	canQuit = false
 	if record.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
+		message = promotionStatus.RegisterPromotionCompleted
 		return
 	}
 	if record.CompleteTime > 0 {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
+		message = promotionStatus.PromotionCompleted
 		return
 	}
 
 	if record.QuitTime > 0 {
 		if promotionIdToTransactionCountMap[record.PromotionId] > 0 {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			message = promotionStatus.CannotQuitWithTransaction
 			return
 		}
 
@@ -273,17 +378,19 @@ func getManualJoinPromotionStatus(record *model.UserJoinRecord, walletExist bool
 		case promotion.PromotionMode_PromotionModeGame:
 			if walletExist || hasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+				message = promotionStatus.OngoingGamePromotion
 			} else {
 				status = promotion.PromotionStatus_PromotionStatusCanJoin
 			}
 		case promotion.PromotionMode_PromotionModeCash:
 			status = promotion.PromotionStatus_PromotionStatusCanJoin
 		}
-
+		message = promotionStatus.PromotionQuitted
 		return
 	}
 
 	status = promotion.PromotionStatus_PromotionStatusProcessing
+	message = promotionStatus.PromotionProcessing
 	if promotionIdToTransactionCountMap[record.PromotionId] == 0 {
 		canQuit = true
 	}
@@ -313,17 +420,10 @@ func getFirstDepositPromotionStatus(l Logic, prom *model.Promotion, userId int64
 	return
 }
 
-func getUserJoinedGamePromotion(l Logic, userId int64) (*model.UserJoinRecord, error) {
-	joinRecords, err := l.GetSvcCtx().Dao.UserJoinRecordDao().List(l.GetCtx(), userId, db.Quit(0), db.Completed(0), db.PromotionFilterScope(db.EventTimeScope(time.Now().UnixMilli()), db.DisabledScope(false)))
-	if err != nil {
-		return nil, MySqlError
+func createMessageMap(msg promotionStatus.PromotionMessage) map[string]string {
+	return map[string]string{
+		"en-US": msg.EN,
+		"vi-VN": msg.VN,
+		"zh-CN": msg.CN,
 	}
-
-	for _, record := range joinRecords {
-		if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame && record.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
-			return &record, nil
-		}
-	}
-
-	return nil, nil
 }
