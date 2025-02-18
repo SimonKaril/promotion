@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -13,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -100,7 +102,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	return nil
 }
 
-func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, prom AbstractPromotion) *promotion.BaseResponse {
+func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.DepositPromotionConditionUpdate, currencies []string, prom types.AbstractPromotion) *promotion.BaseResponse {
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}

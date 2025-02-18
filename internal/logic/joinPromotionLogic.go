@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
@@ -83,7 +84,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		return res, nil
 	}
 
-	stats, err := getPromotionsStatus(l, []model.Promotion{*prom}, in.UserId)
+	stats, err := promotionStatus.GetUserPromotionStatuses(l, []model.Promotion{*prom}, in.UserId)
 	if err != nil {
 		res.Code = svcErr.SvcErrorSystem
 		res.Message = svcErr.ErrorSystemTxt

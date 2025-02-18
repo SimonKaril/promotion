@@ -4,6 +4,7 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
@@ -45,11 +46,11 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 		return res, nil
 	}
 
-	stats, err := getPromotionsStatus(l, promotions, in.UserId)
-	if errors.Is(err, MySqlError) {
+	stats, err := promotionStatus.GetUserPromotionStatuses(l, promotions, in.UserId)
+	if errors.Is(err, promotionStatus.MySqlError) {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
-	} else if errors.Is(err, RpcError) {
+	} else if errors.Is(err, promotionStatus.RpcError) {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
