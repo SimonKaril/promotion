@@ -20,6 +20,8 @@ const (
 const (
 	CashTypeBet   = "bet"
 	CashTypeTopUp = "top_up"
+
+	UserIdsSize = 500
 )
 
 var detailMu sync.Mutex
@@ -112,7 +114,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 	}
 
 	//获取 被邀请人下注和充值 的情况
-	uIdToInviterDetail, err := l.getUIdToInviterDetailMap(inviterId, currencies)
+	uIdToInviterDetail, err := l.getUIdToInviterDetailMap(inviterId, currencies, in)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return res, nil
@@ -236,19 +238,33 @@ func (l *GetInvitePromotionReportDetailListLogic) getUserIdsRelatedInviteeForAch
 	return ids, nil
 }
 
-func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(inviterId int64, currencies []string) (map[int64]*promotion.InvitePromotionReportDetail, error) {
-	stats, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx, db.InviteStatInviter(inviterId))
-	if err != nil {
-		l.Errorf("UserInvitationStatsDao List err:%v", err)
-		return nil, err
-	}
-
+func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(inviterId int64, currencies []string, in *promotion.GetInvitePromotionReportDetailListRequest) (map[int64]*promotion.InvitePromotionReportDetail, error) {
 	uIdSet := make(map[int64]struct{})
-	//统计的是该邀请人的所有被邀请用户的数据 todo: 性能影响？
-	for _, v := range stats {
-		uIdSet[v.InviteeId] = struct{}{}
+	if in.Type == Register { //如果是注册人数，则用users模块返回的users
+		for page := 1; ; page++ {
+			detailRes, err := l.getAllUserIdsRelatedInvitee(in, int64(page))
+			if err != nil {
+				l.Errorf("getAllUserIdsRelatedInvitee err:%v", err)
+				return nil, err
+			}
+			if detailRes.Total < int64(page)*UserIdsSize {
+				break
+			}
+			for _, v := range detailRes.InviteeIds {
+				uIdSet[v] = struct{}{}
+			}
+		}
+	} else {
+		stats, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx, db.InviteStatInviter(inviterId))
+		if err != nil {
+			l.Errorf("UserInvitationStatsDao List err:%v", err)
+			return nil, err
+		}
+		for _, v := range stats {
+			uIdSet[v.InviteeId] = struct{}{}
+		}
 	}
-
+	//统计的是该邀请人的所有被邀请用户的数据 todo: 性能影响？
 	generateFunc := func(source chan<- int64) {
 		for uid := range uIdSet {
 			source <- uid
@@ -270,6 +286,25 @@ func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(invit
 	//获取 邀请人下注和充值 的情况
 	uIdToDetail, err := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(l.GetCtx()), mr.WithWorkers(CONCURRNT_WORKER_SIZE))
 	return uIdToDetail, err
+}
+
+func (l *GetInvitePromotionReportDetailListLogic) getAllUserIdsRelatedInvitee(in *promotion.GetInvitePromotionReportDetailListRequest, page int64) (RelationDetailRes, error) {
+	detailResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListInvitationDetail(l.ctx, &users.ListInvitationDetailRequest{
+		InviterId: in.InviterId,
+		StartTime: in.StartTimeStamp,
+		EndTime:   in.EndTimeStamp,
+		Invitees:  in.InviteeIds,
+		Pagination: &users.Pagination{
+			Page:     page,
+			PageSize: UserIdsSize,
+		},
+	})
+	if err != nil || detailResp.BaseResp.Code != svcErr.Success {
+		l.Errorf("getUserIdsRelatedInviteeForRegisterUser err:%+v response:%+v", err, detailResp)
+		return RelationDetailRes{}, err
+	}
+
+	return RelationDetailRes{InviteeIds: detailResp.InviteeIds, InviterId: detailResp.InviterId, AgentId: detailResp.AgentId, Total: detailResp.Pagination.Total}, nil
 }
 
 func (l *GetInvitePromotionReportDetailListLogic) getUserCashItemMapFunc(uIdSet map[int64]struct{}, currencies []string) func(uid int64, writer mr.Writer[map[int64]map[string]CashItem], cancel func(error)) {
