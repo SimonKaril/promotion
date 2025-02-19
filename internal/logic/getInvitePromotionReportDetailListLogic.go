@@ -97,7 +97,7 @@ func (l *GetInvitePromotionReportDetailListLogic) GetInvitePromotionReportDetail
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
-	logx.Infof("getUserInfoFromUserId:%d, user: %+v", companyInfo.CompanyId, companyInfo)
+	l.Infof("getUserInfoFromUserId:%d, user: %+v", companyInfo.CompanyId, companyInfo)
 	currencies := companyInfo.OpenCurrency
 
 	uIdToUInfo := make(map[int64]*promotion.UserInfo)
@@ -247,11 +247,11 @@ func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(invit
 				l.Errorf("getAllUserIdsRelatedInvitee err:%v", err)
 				return nil, err
 			}
-			if detailRes.Total < int64(page)*UserIdsSize {
-				break
-			}
 			for _, v := range detailRes.InviteeIds {
 				uIdSet[v] = struct{}{}
+			}
+			if detailRes.Total < int64(page)*UserIdsSize {
+				break
 			}
 		}
 	} else {
@@ -264,6 +264,7 @@ func (l *GetInvitePromotionReportDetailListLogic) getUIdToInviterDetailMap(invit
 			uIdSet[v.InviteeId] = struct{}{}
 		}
 	}
+	l.Infof("getUIdToInviterDetailMap uIdSet length:%d", len(uIdSet))
 	//统计的是该邀请人的所有被邀请用户的数据 todo: 性能影响？
 	generateFunc := func(source chan<- int64) {
 		for uid := range uIdSet {
