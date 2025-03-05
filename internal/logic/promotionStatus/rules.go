@@ -32,7 +32,6 @@ func unjoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 		)
 		if rpcErr != nil {
 			ctx.Logic.Errorf("GetFirstDepositOrder failed: %+v, userId: %d", rpcErr, ctx.UserId)
-			ctx.Message = DepositStatusVerificationFailed
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			err = rpcErr
 			return
@@ -43,11 +42,9 @@ func unjoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 		}
 
 		if firstDepositResp.BaseResp.Code != svcErr.Success {
-			ctx.Message = DepositStatusVerificationFailed
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
-		ctx.Message = AlreadyDeposited
 		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 		return
 	}
@@ -55,12 +52,10 @@ func unjoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 	// Original game promotion check
 	if ctx.Mode == promotion.PromotionMode_PromotionModeGame {
 		if ctx.GameWalletExist {
-			ctx.Message = ActiveGameWallet
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
 		if ctx.HasProcessingGamePromotion {
-			ctx.Message = OngoingGamePromotion
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
@@ -73,19 +68,16 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 	canQuit = false
 	if statusCtx.JoinRecord.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
-		statusCtx.Message = RegisterPromotionCompleted
 		return
 	}
 	if statusCtx.JoinRecord.CompleteTime > 0 {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
-		statusCtx.Message = PromotionCompleted
 		return
 	}
 
 	if statusCtx.JoinRecord.QuitTime > 0 {
 		if statusCtx.TransactionCount > 0 {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			statusCtx.Message = CannotQuitWithTransaction
 			return
 		}
 
@@ -93,19 +85,16 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 		case promotion.PromotionMode_PromotionModeGame:
 			if statusCtx.GameWalletExist || statusCtx.HasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-				statusCtx.Message = OngoingGamePromotion
 			} else {
 				status = promotion.PromotionStatus_PromotionStatusCanJoin
 			}
 		case promotion.PromotionMode_PromotionModeCash:
 			status = promotion.PromotionStatus_PromotionStatusCanJoin
 		}
-		statusCtx.Message = PromotionQuitted
 		return
 	}
 
 	status = promotion.PromotionStatus_PromotionStatusProcessing
-	statusCtx.Message = PromotionProcessing
 	if statusCtx.TransactionCount == 0 {
 		canQuit = true
 	}
@@ -117,7 +106,6 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 	switch ctx.PromotionType {
 	case promotion.PromotionType_PromotionTypeRegister:
 		status = promotion.PromotionStatus_PromotionStatusCompleted
-		ctx.Message = RegisterPromotionCompleted
 		return
 
 	case promotion.PromotionType_PromotionTypeFirstDeposit:
@@ -126,17 +114,11 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 			return 0, false, rpcErr
 		}
 		status = firstDepositStatus
-		if status == promotion.PromotionStatus_PromotionStatusCompleted {
-			ctx.Message = FirstDepositPromotionCompleted
-		} else {
-			ctx.Message = DepositPromotionProcessing
-		}
 		return
 
 	case promotion.PromotionType_PromotionTypeInvite,
 		promotion.PromotionType_PromotionTypeDeposit:
 		status = promotion.PromotionStatus_PromotionStatusProcessing
-		ctx.Message = PromotionProcessing
 		return
 	}
 

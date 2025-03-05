@@ -22,7 +22,6 @@ type Context struct {
 	UserId                     int64
 	PromotionType              promotion.PromotionType
 	TransactionCount           int64
-	Message                    PromotionMessage
 }
 
 func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
@@ -72,16 +71,13 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 
 		if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 			stat.Status, _ = determineDefaultJoinPromotionStatus(ctx)
-			stat.Message = createMessageMap(ctx.Message)
 		} else {
 			if record, ok := joinedIdToRecord[v.Id]; ok {
 				ctx.JoinRecord = record
 				stat.Status, stat.CanQuit = determineManuelJoinPromotionStatus(ctx)
-				stat.Message = createMessageMap(ctx.Message)
 			} else {
 				status, _ := determineUnjoinedPromotionStatus(ctx)
 				stat.Status = status
-				stat.Message = createMessageMap(ctx.Message)
 			}
 		}
 
