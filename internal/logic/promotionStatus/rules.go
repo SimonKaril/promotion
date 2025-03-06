@@ -26,26 +26,7 @@ func unjoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 	status = promotion.PromotionStatus_PromotionStatusCanJoin
 	// Check first deposit status only for FirstDeposit promotions
 	if ctx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
-		firstDepositResp, rpcErr := cashFlow.NewCashFlowClient(ctx.Logic.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(
-			ctx.Logic.GetCtx(),
-			&cashFlow.GetFirstDepositOrderRequest{UserId: ctx.UserId},
-		)
-		if rpcErr != nil {
-			ctx.Logic.Errorf("GetFirstDepositOrder failed: %+v, userId: %d", rpcErr, ctx.UserId)
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			err = rpcErr
-			return
-		}
-
-		if firstDepositResp.BaseResp.Code == svcErr.SvcErrorNoRecord && firstDepositResp.DepositOrder == nil {
-			return
-		}
-
-		if firstDepositResp.BaseResp.Code != svcErr.Success {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
-		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		status, err = validateFirstDepositStatus(ctx)
 		return
 	}
 
@@ -86,7 +67,13 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 			if statusCtx.GameWalletExist || statusCtx.HasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
-				status = promotion.PromotionStatus_PromotionStatusCanJoin
+				if statusCtx.PromotionType != promotion.PromotionType_PromotionTypeFirstDeposit {
+					status = promotion.PromotionStatus_PromotionStatusCanJoin
+					return
+				}
+
+				status, err = validateFirstDepositStatus(statusCtx)
+				return
 			}
 		case promotion.PromotionMode_PromotionModeCash:
 			status = promotion.PromotionStatus_PromotionStatusCanJoin
@@ -122,5 +109,30 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 		return
 	}
 
+	return
+}
+
+func validateFirstDepositStatus(ctx *Context) (status promotion.PromotionStatus, err error) {
+	firstDepositResp, rpcErr := cashFlow.NewCashFlowClient(ctx.Logic.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(
+		ctx.Logic.GetCtx(),
+		&cashFlow.GetFirstDepositOrderRequest{UserId: ctx.UserId},
+	)
+	if rpcErr != nil {
+		ctx.Logic.Errorf("GetFirstDepositOrder failed: %+v, userId: %d", rpcErr, ctx.UserId)
+		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		err = rpcErr
+		return
+	}
+
+	if firstDepositResp.BaseResp.Code == svcErr.SvcErrorNoRecord && firstDepositResp.DepositOrder == nil {
+		return
+	}
+
+	if firstDepositResp.BaseResp.Code != svcErr.Success {
+		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		return
+	}
+
+	status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 	return
 }
