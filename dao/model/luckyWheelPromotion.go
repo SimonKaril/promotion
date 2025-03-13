@@ -19,8 +19,8 @@ type LuckyWheelPromotion struct {
 	AutoTimeStamp
 
 	Promotion               Promotion
-	LuckyWheelPrizeList     []LuckyWheelPrize     `gorm:"foreignkey:PromotionReferId"`
-	LuckyWheelConditionList []LuckyWheelCondition `gorm:"foreignkey:PromotionReferId"`
+	LuckyWheelPrizeList     []LuckyWheelPrize     `gorm:"foreignkey:PromotionReferId"` //通过currency分组，对应每个币种的奖金
+	LuckyWheelConditionList []LuckyWheelCondition `gorm:"foreignkey:PromotionReferId"` //不通过currency分组
 }
 
 func (LuckyWheelPromotion) TableName() string {
@@ -34,9 +34,9 @@ type LuckyWheelCondition struct {
 	//TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
 	//TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
 	PromotionTimesLimit int32
-	Extra               datatypes.JSONType[LuckyWheelConditionExtra]
+	Extra               datatypes.JSONType[LuckyWheelConditionExtra] //？在这里加上限制中奖开关 每个账号中奖天/周/月次数限制
 
-	CurrencyAmountInfo LuckyWheelConditionCurrency `gorm:"foreignkey:ConditionId"` // 转盘活动不支持多货币
+	CurrencyAmountInfo []LuckyWheelConditionCurrency `gorm:"foreignkey:ConditionId"` //通过currency分组，每个币种的抽奖次数条件
 	AutoTimeStamp
 }
 
@@ -49,8 +49,10 @@ type LuckyWheelConditionCurrency struct {
 	Id                     int64 `gorm:"primary_key"`
 	ConditionId            int64 `gorm:"<-:create"`
 	Currency               string
-	TotalAmountRequire     decimal.Decimal
-	TotalFlowAmountRequire decimal.Decimal
+	AmountRequire          decimal.Decimal // 单笔充值额
+	TotalAmountRequire     decimal.Decimal // 总充值金额
+	TotalFlowAmountRequire decimal.Decimal // 流水要求
+	PromotionStable        decimal.Decimal // 抽奖次数
 	Extra                  datatypes.JSONType[LuckyWheelConditionCurrencyExtra]
 	AutoTimeStamp
 }

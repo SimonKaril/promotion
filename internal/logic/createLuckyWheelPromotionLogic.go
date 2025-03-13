@@ -59,6 +59,8 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
 		Sort:                in.Promotion.Sort,
+		Mode:                promotion.PromotionMode_PromotionModeCash,
+		Join:                in.Promotion.Join,
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
@@ -132,9 +134,9 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if ok, err := !checkPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
-	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	//}
+	if err := checkPromotionValid(in.LuckyWheelPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeLuckyWheel); err != nil {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
