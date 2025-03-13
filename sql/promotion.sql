@@ -42,7 +42,7 @@ create table `promotion_game_type`
     `id`                          bigint auto_increment comment '主键',
     `promotion_id`                bigint                not null default 0 comment '优惠id',
     `type`                        tinyint               not null default 0 comment '游戏类型',
-    `sub_type`                    tinyint               not null default 0 comment '游戏子类型',
+    `sub_type`                    SMALLINT              not null default 0 comment '游戏子类型',
     `extra`                       json                  null comment '扩展字段',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '修改时间',
