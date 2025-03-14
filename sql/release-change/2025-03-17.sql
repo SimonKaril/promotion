@@ -1,0 +1,1 @@
+ALTER TABLE promotion_game_type MODIFY COLUMN sub_type SMALLINT NOT NULL DEFAULT 0 COMMENT '游戏子类型';
