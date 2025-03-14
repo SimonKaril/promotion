@@ -27,7 +27,14 @@ func (LuckyWheelPromotion) TableName() string {
 	return TableNamePromotionRefer
 }
 
-type LuckyWheelConditionExtra struct{}
+type LuckyWheelConditionExtra struct {
+	Currency          string // 币种
+	LimitedAward      bool   // 是否开启限制抽奖
+	DailyTimesLimit   int32  // 每日限制抽奖次数
+	WeeklyTimesLimit  int32  // 每周限制抽奖次数
+	MonthlyTimesLimit int32  // 每月限制抽奖次数
+}
+
 type LuckyWheelCondition struct {
 	Id               int64 `gorm:"primary_key"`
 	PromotionReferId int64 `gorm:"<-:create"`
