@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/utils"
 	"time"
 
@@ -80,7 +81,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 	}
 
 	//查询此活动的状态
-	status, canQuit, err := getSingleManualJoinPromotionStatus(l, record, in.UserId)
+	status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
 	if err != nil {
 		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)

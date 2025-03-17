@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/rand"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"github.com/shopspring/decimal"
-	"math/rand"
-	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
@@ -19,6 +20,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
 
@@ -139,7 +141,7 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 	return start, nil
 }
 
-func getUserInfoFromUserId(l Logic, userId int64) (*users.User, error) {
+func getUserInfoFromUserId(l types.Logic, userId int64) (*users.User, error) {
 	rpcUser, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil || rpcUser.BaseResp.Code != svcErr.Success {
 		return nil, fmt.Errorf("userClient.GetUserInfoByUserId error! err(%+v) resp(%+v)", err, rpcUser)
@@ -148,7 +150,7 @@ func getUserInfoFromUserId(l Logic, userId int64) (*users.User, error) {
 	return rpcUser.User, err
 }
 
-func getUsersFromUserIds(l Logic, userIdsSet map[int64]struct{}) ([]*users.User, error) {
+func getUsersFromUserIds(l types.Logic, userIdsSet map[int64]struct{}) ([]*users.User, error) {
 	userIds := make([]int64, 0)
 	for id := range userIdsSet {
 		userIds = append(userIds, id)
@@ -162,7 +164,7 @@ func getUsersFromUserIds(l Logic, userIdsSet map[int64]struct{}) ([]*users.User,
 	return rpcUsers.UserList, err
 }
 
-func makeUsersInfo(l Logic, userIds []int64) ([]*users.User, error) {
+func makeUsersInfo(l types.Logic, userIds []int64) ([]*users.User, error) {
 	userInfos := make([]*users.User, 0, len(userIds))
 	for _, userId := range userIds {
 		u := &users.User{
@@ -178,7 +180,7 @@ func makeUsersInfo(l Logic, userIds []int64) ([]*users.User, error) {
 	return userInfos, nil
 }
 
-func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
+func getUserBetSum(l types.Logic, userId int64, currency string) (string, error) {
 	amount, err := l.GetSvcCtx().Cache.ReportCache().GetUserBetTopUpAmount(l.GetCtx(), userId, currency, CashTypeBet)
 	if err == nil && amount != "" {
 		return amount, nil
@@ -210,7 +212,7 @@ func getUserBetSum(l Logic, userId int64, currency string) (string, error) {
 	return sum, nil
 }
 
-func getUserTopUpSum(l Logic, userId int64, currency string) (string, error) {
+func getUserTopUpSum(l types.Logic, userId int64, currency string) (string, error) {
 	amount, err := l.GetSvcCtx().Cache.ReportCache().GetUserBetTopUpAmount(l.GetCtx(), userId, currency, CashTypeTopUp)
 	if err == nil && amount != "" {
 		return amount, nil

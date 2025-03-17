@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
@@ -75,7 +76,11 @@ func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Conte
 
 func (o *PromotionTransactionOperator) Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error) {
 	var counts []model.PromotionTransactionCountExt
-	return counts, o.GetSessionContext(ctx).Scopes(scope...).Find(&counts).Error
+	return counts, o.GetSessionContext(ctx).Model(&model.PromotionTransaction{}).
+		Group("promotion_id").
+		Select("promotion_id, count(1) as count").
+		Scopes(scope...).
+		Find(&counts).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {
