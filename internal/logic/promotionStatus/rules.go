@@ -73,9 +73,13 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 				}
 
 				status, err = validateFirstDepositStatus(statusCtx)
-				return
 			}
 		case promotion.PromotionMode_PromotionModeCash:
+			if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
+				status, err = validateFirstDepositStatus(statusCtx)
+				return
+			}
+
 			status = promotion.PromotionStatus_PromotionStatusCanJoin
 		}
 		return
