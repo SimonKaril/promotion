@@ -61,6 +61,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		Sort:                in.Promotion.Sort,
 		Mode:                promotion.PromotionMode_PromotionModeCash,
 		Join:                in.Promotion.Join,
+		AutoLottery:         in.Promotion.AutoLottery,
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
@@ -74,19 +75,32 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 	}
 	luckyWheelConditionList := make([]model.LuckyWheelCondition, 0, len(in.LuckyWheelPromotionConditionList))
 	for _, c := range in.LuckyWheelPromotionConditionList {
+		luckyWheelConditionCurrencyList := make([]model.LuckyWheelConditionCurrency, 0, len(c.LuckyWheelPromotionConditionCurrency))
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			luckyWheelConditionCurrencyList = append(luckyWheelConditionCurrencyList, model.LuckyWheelConditionCurrency{
+				Currency:               c.Currency,
+				AmountRequire:          decimal.NewFromInt(cc.AmountRequire),
+				TotalAmountRequire:     decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				TotalFlowAmountRequire: decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				PromotionStable:        decimal.NewFromInt(cc.PromotionStable),
+			})
+		}
 		luckyWheelConditionList = append(luckyWheelConditionList, model.LuckyWheelCondition{
-			CurrencyAmountInfo: model.LuckyWheelConditionCurrency{
-				Currency:               in.Promotion.CurrencyCode[0],
-				TotalAmountRequire:     decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalAmountRequire),
-				TotalFlowAmountRequire: decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalFlowAmountRequire),
-			},
-			PromotionTimesLimit: c.PromotionTimesLimit,
+			CurrencyAmountInfo: luckyWheelConditionCurrencyList,
+			Extra: datatypes.NewJSONType(model.LuckyWheelConditionExtra{
+				Currency:          c.Currency,
+				LimitedAward:      c.LimitedAward,
+				DailyTimesLimit:   c.DailyTimesLimit,
+				WeeklyTimesLimit:  c.WeeklyTimesLimit,
+				MonthlyTimesLimit: c.MonthlyTimesLimit,
+			}),
 		})
 	}
 
 	luckyWheelPrizeList := make([]model.LuckyWheelPrize, 0, len(in.LuckyWheelPromotionPrizeList))
 	for _, p := range in.LuckyWheelPromotionPrizeList {
 		luckyWheelPrizeList = append(luckyWheelPrizeList, model.LuckyWheelPrize{
+			Currency:                             p.Currency,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
 			Probability:                          p.Probability,
@@ -118,11 +132,6 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
-	// 转盘活动只允许一个货币
-	if len(in.Promotion.CurrencyCode) != 1 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
@@ -158,9 +167,11 @@ func (l *CreateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*prom
 	}
 
 	for _, c := range in {
-		// 抽奖次数至少为1
-		if c.PromotionTimesLimit < MinLuckyWheelConditionTimesLimit {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			// 抽奖次数至少为1
+			if cc.PromotionStable < MinLuckyWheelConditionTimesLimit {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
 		}
 	}
 

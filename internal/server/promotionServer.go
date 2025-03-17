@@ -156,3 +156,23 @@ func (s *PromotionServer) UpdateExternalPromotion(ctx context.Context, in *promo
 	l := logic.NewUpdateExternalPromotionLogic(ctx, s.svcCtx)
 	return l.UpdateExternalPromotion(in)
 }
+
+func (s *PromotionServer) ChangeUserLotteryTimes(ctx context.Context, in *promotion.ChangeUserLotteryTimesRequest) (*promotion.ChangeUserLotteryTimesResponse, error) {
+	l := logic.NewChangeUserLotteryTimesLogic(ctx, s.svcCtx)
+	return l.ChangeUserLotteryTimes(in)
+}
+
+func (s *PromotionServer) GetUserResidueLotteryTimes(ctx context.Context, in *promotion.GetUserResidueLotteryTimesRequest) (*promotion.GetUserResidueLotteryTimesResponse, error) {
+	l := logic.NewGetUserResidueLotteryTimesLogic(ctx, s.svcCtx)
+	return l.GetUserResidueLotteryTimes(in)
+}
+
+func (s *PromotionServer) GetUserLotteryTimesRecord(ctx context.Context, in *promotion.GetUserLotteryTimesRecordRequest) (*promotion.GetUserLotteryTimesRecordResponse, error) {
+	l := logic.NewGetUserLotteryTimesRecordLogic(ctx, s.svcCtx)
+	return l.GetUserLotteryTimesRecord(in)
+}
+
+func (s *PromotionServer) GetUserLotteryTimesRecordDetail(ctx context.Context, in *promotion.GetUserLotteryTimesRecordDetailRequest) (*promotion.GetUserLotteryTimesRecordDetailResponse, error) {
+	l := logic.NewGetUserLotteryTimesRecordDetailLogic(ctx, s.svcCtx)
+	return l.GetUserLotteryTimesRecordDetail(in)
+}

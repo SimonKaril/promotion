@@ -37,6 +37,13 @@ enum PromotionStatus {
     PromotionStatusTimeout            = 5;// 活动结束
 }
 
+enum LuckyWheelLotteryTimesOperation {
+    LuckyWheelLotteryTimesOperationUnknown = 0;
+    LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
+    LuckyWheelLotteryTimesOperationManual = 2; //人工派发
+    LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
+}
+
 message BaseResponse {
   int32 code = 1;
   string message = 2;
@@ -69,6 +76,7 @@ message PromotionCreate {
   bool requireEveryCurrency = 12;
   int64 companyId = 13;
   map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
+  bool autoLottery = 15;
 }
 
 message DepositPromotionConditionCreate {
@@ -470,21 +478,28 @@ message LuckyWheelPromotionPrize {
   int32 probability = 5;
   int64 amountLimit = 6;
   int64 amountAwarded = 7;
+  string currency = 8;
 }
 
 message LuckyWheelPromotionCondition {
   int64 id = 1;
   int64 promotionReferId = 2;
-  int32 promotionTimesLimit = 3;
-  LuckyWheelPromotionConditionCurrency luckyWheelPromotionConditionCurrency = 4;
+  repeated LuckyWheelPromotionConditionCurrency luckyWheelPromotionConditionCurrency = 3;
+  string currency = 4;
+  bool limitedAward = 5;
+  int32 dailyTimesLimit = 6;
+  int32 weeklyTimesLimit = 7;
+  int32 monthlyTimesLimit = 8;
 }
 
 message LuckyWheelPromotionConditionCurrency {
   int64 id = 1;
   int64 conditionId = 2;
   string currency = 3;
-  int64 totalAmountRequire = 4;
-  int64 totalFlowAmountRequire = 5;
+  int64 amountRequire = 4;// 单笔充值额
+  int64 totalAmountRequire = 5;// 总充值金额
+  int64 totalFlowAmountRequire = 6;// 流水要求
+  int64 promotionStable = 7; //抽奖次数
 }
 
 message LuckyWheelPromotion {
@@ -504,17 +519,23 @@ message LuckyWheelPromotionPrizeCreate {
   int32 promotionRequireAmountFlowMultiplier = 2;
   int32 probability = 3;
   int64 amountLimit = 4;
+  string currency = 5;
 }
 
 message LuckyWheelPromotionConditionCreate {
-  LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;
-  int32 promotionTimesLimit = 2;
+  repeated LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;
+  string currency = 2;
+  bool limitedAward = 3;
+  int32 dailyTimesLimit = 4;
+  int32 weeklyTimesLimit = 5;
+  int32 monthlyTimesLimit = 6;
 }
 
 message LuckyWheelPromotionConditionCurrencyCreate {
-  string currency = 1;
-  int64 totalAmountRequire = 2;
-  int64 totalFlowAmountRequire = 3;
+  int64 amountRequire = 1;// 单笔充值额
+  int64 totalAmountRequire = 2;// 总充值金额
+  int64 totalFlowAmountRequire = 3;// 流水要求
+  int64 promotionStable = 4; //抽奖次数
 }
 
 message CreateLuckyWheelPromotionRequest {
@@ -605,6 +626,7 @@ message PromotionUpdate {
   PromotionMode mode = 12;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType join = 13;// 参与方式 1.默认参与 2.主动参与
   bool requireEveryCurrency = 14;
+  bool autoLottery = 16;//自动抽奖
   map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
 }
 
@@ -691,15 +713,20 @@ message LuckyWheelPromotionPrizeUpdate {
 
 message LuckyWheelPromotionConditionUpdate {
   int64 id = 1;
-  LuckyWheelPromotionConditionCurrencyUpdate luckyWheelPromotionConditionCurrency = 2;
-  int32 promotionTimesLimit = 3;
+  repeated LuckyWheelPromotionConditionCurrencyUpdate luckyWheelPromotionConditionCurrency = 2;
+  string currency = 3;
+  bool limitedAward = 4;
+  int32 dailyTimesLimit = 5;
+  int32 weeklyTimesLimit = 6;
+  int32 monthlyTimesLimit = 7;
 }
 
 message LuckyWheelPromotionConditionCurrencyUpdate {
   int64 id = 1;
-  string currency = 2;
-  int64 totalAmountRequire = 3;
-  int64 totalFlowAmountRequire = 4;
+  int64 amountRequire = 2;// 单笔充值额
+  int64 totalAmountRequire = 3;// 总充值金额
+  int64 totalFlowAmountRequire = 4;// 流水要求
+  int64 promotionStable = 5; //抽奖次数
 }
 
 message UpdateLuckyWheelPromotionRequest {
@@ -888,6 +915,78 @@ message CreateExternalPromotionResponse {
   ExternalPromotion externalPromotion = 2;
 }
 
+message ChangeUserLotteryTimesRequest {
+  LuckyWheelLotteryTimesOperation operation = 1;//操作类型
+  int64 userId = 2;//用户id
+  int64 promotionId = 3;//转盘活动Id
+  int32 times = 4;//需要操作的次数，正数为＋，负数为-
+  string remark = 5;//备注
+}
+
+message ChangeUserLotteryTimesResponse {
+  BaseResponse baseResp = 1;
+  int64 userId = 2;//用户id
+  int32 times = 3;//剩余次数
+}
+
+message GetUserResidueLotteryTimesRequest {
+  repeated int64 UserIds = 1;//用户id
+  int64 PromotionId = 2;//转盘活动Id
+}
+
+message LotteryTimes {
+  string currency = 1;
+  int64 times = 2;
+}
+
+message UserResidueLotteryTimes {
+  int64 userId = 1;
+  repeated LotteryTimes data = 2;
+}
+
+message GetUserResidueLotteryTimesResponse {
+  BaseResponse baseResp = 1;
+  repeated UserResidueLotteryTimes residueTimesInfo = 2;
+}
+
+message GetUserLotteryTimesRecordRequest {
+  string currency = 1;
+  int64 userId = 2;
+}
+
+message UserLotteryTimesRecord {
+  int64 timestamp = 3;
+  int64 lastDayResidueTimes = 4;
+  int64 systemGiftTimes = 5;
+  int64 manualGiftTimes = 6;
+  int64 usedTimes = 7;
+  int64 residueTimes = 8;
+}
+
+message GetUserLotteryTimesRecordResponse {
+  int64 userId = 1;
+  string account = 2;
+  repeated UserLotteryTimesRecord records = 3;
+}
+
+message GetUserLotteryTimesRecordDetailRequest {
+  string currency = 1;
+  int64 userId = 2;
+}
+
+message UserLotteryTimesRecordDetail {
+  int64 timestamp = 1;
+  int64 giftTimes = 2;
+  int64 usedTimes = 3;
+  LuckyWheelLotteryTimesOperation operation = 4;
+}
+
+message GetUserLotteryTimesRecordDetailResponse {
+  int64 userId = 1;
+  string account = 2;
+  repeated UserLotteryTimesRecordDetail records = 3;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -916,4 +1015,8 @@ service promotion {
   rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
   rpc CreateExternalPromotion(CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
   rpc UpdateExternalPromotion(UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
+  rpc ChangeUserLotteryTimes(ChangeUserLotteryTimesRequest) returns (ChangeUserLotteryTimesResponse);
+  rpc GetUserResidueLotteryTimes(GetUserResidueLotteryTimesRequest) returns (GetUserResidueLotteryTimesResponse);
+  rpc GetUserLotteryTimesRecord(GetUserLotteryTimesRecordRequest) returns (GetUserLotteryTimesRecordResponse);
+  rpc GetUserLotteryTimesRecordDetail(GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
 }

@@ -40,8 +40,8 @@ type LuckyWheelCondition struct {
 	PromotionReferId int64 `gorm:"<-:create"`
 	//TotalAmountRequire     decimal.Decimal `gorm:"<-:create"`
 	//TotalFlowAmountRequire decimal.Decimal `gorm:"<-:create"`
-	PromotionTimesLimit int32
-	Extra               datatypes.JSONType[LuckyWheelConditionExtra] //？在这里加上限制中奖开关 每个账号中奖天/周/月次数限制
+	//PromotionTimesLimit int32
+	Extra datatypes.JSONType[LuckyWheelConditionExtra] //？在这里加上限制中奖开关 每个账号中奖天/周/月次数限制
 
 	CurrencyAmountInfo []LuckyWheelConditionCurrency `gorm:"foreignkey:ConditionId"` //通过currency分组，每个币种的抽奖次数条件
 	AutoTimeStamp
@@ -72,9 +72,11 @@ type LuckyWheelPrizeExtra struct{}
 
 // LuckyWheelPrize 幸运转盘奖品表
 type LuckyWheelPrize struct {
-	Id                                   int64                                    `gorm:"column:id;primaryKey;autoIncrement:true" json:"id"`
-	PromotionReferId                     int64                                    `gorm:"column:promotion_refer_id;not null;comment:活动id;<-:create" json:"promotion_refer_id"` // 活动id
-	Bonus                                int64                                    `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"`                             // 奖金
+	Id               int64 `gorm:"column:id;primaryKey;autoIncrement:true" json:"id"`
+	PromotionReferId int64 `gorm:"column:promotion_refer_id;not null;comment:活动id;<-:create" json:"promotion_refer_id"` // 活动id
+	//通过currency来区分属于哪个币种的奖励列表
+	Currency                             string                                   `gorm:"column:currency;not null;comment:币种;" json:"currency"`    // 币种
+	Bonus                                int64                                    `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"` // 奖金
 	AmountLimit                          int64                                    `gorm:"column:amount_limit;not null;default:0;comment:奖励上限" json:"amount_limit"`
 	AmountAwarded                        int64                                    `gorm:"column:amount_awarded;not null;default:0;comment:已发放奖励" json:"amount_awarded"`
 	Probability                          int32                                    `gorm:"column:probability;not null;comment:概率" json:"probability"`                                                                    // 概率

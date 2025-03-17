@@ -15,6 +15,8 @@ import (
 type (
 	BaseResponse                                 = promotion.BaseResponse
 	CashItem                                     = promotion.CashItem
+	ChangeUserLotteryTimesRequest                = promotion.ChangeUserLotteryTimesRequest
+	ChangeUserLotteryTimesResponse               = promotion.ChangeUserLotteryTimesResponse
 	CreateDepositPromotionRequest                = promotion.CreateDepositPromotionRequest
 	CreateDepositPromotionResponse               = promotion.CreateDepositPromotionResponse
 	CreateExternalPromotionRequest               = promotion.CreateExternalPromotionRequest
@@ -61,8 +63,14 @@ type (
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
+	GetUserLotteryTimesRecordDetailRequest       = promotion.GetUserLotteryTimesRecordDetailRequest
+	GetUserLotteryTimesRecordDetailResponse      = promotion.GetUserLotteryTimesRecordDetailResponse
+	GetUserLotteryTimesRecordRequest             = promotion.GetUserLotteryTimesRecordRequest
+	GetUserLotteryTimesRecordResponse            = promotion.GetUserLotteryTimesRecordResponse
 	GetUserPromotionStatusRequest                = promotion.GetUserPromotionStatusRequest
 	GetUserPromotionStatusResponse               = promotion.GetUserPromotionStatusResponse
+	GetUserResidueLotteryTimesRequest            = promotion.GetUserResidueLotteryTimesRequest
+	GetUserResidueLotteryTimesResponse           = promotion.GetUserResidueLotteryTimesResponse
 	InvitationPromotion                          = promotion.InvitationPromotion
 	InvitePromotionCondition                     = promotion.InvitePromotionCondition
 	InvitePromotionConditionCreate               = promotion.InvitePromotionConditionCreate
@@ -89,6 +97,7 @@ type (
 	ListPromotionRequest                         = promotion.ListPromotionRequest
 	ListPromotionResponse                        = promotion.ListPromotionResponse
 	LocalizedContent                             = promotion.LocalizedContent
+	LotteryTimes                                 = promotion.LotteryTimes
 	LuckyWheelPromotion                          = promotion.LuckyWheelPromotion
 	LuckyWheelPromotionCondition                 = promotion.LuckyWheelPromotionCondition
 	LuckyWheelPromotionConditionCreate           = promotion.LuckyWheelPromotionConditionCreate
@@ -123,7 +132,10 @@ type (
 	UpdateRegisterPromotionResponse              = promotion.UpdateRegisterPromotionResponse
 	UserInfo                                     = promotion.UserInfo
 	UserInfoFull                                 = promotion.UserInfoFull
+	UserLotteryTimesRecord                       = promotion.UserLotteryTimesRecord
+	UserLotteryTimesRecordDetail                 = promotion.UserLotteryTimesRecordDetail
 	UserPromotionStat                            = promotion.UserPromotionStat
+	UserResidueLotteryTimes                      = promotion.UserResidueLotteryTimes
 
 	PromotionZrpcClient interface {
 		CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
@@ -153,6 +165,10 @@ type (
 		GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
 		CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
 		UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
+		ChangeUserLotteryTimes(ctx context.Context, in *ChangeUserLotteryTimesRequest, opts ...grpc.CallOption) (*ChangeUserLotteryTimesResponse, error)
+		GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error)
+		GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error)
+		GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -299,4 +315,24 @@ func (m *defaultPromotionZrpcClient) CreateExternalPromotion(ctx context.Context
 func (m *defaultPromotionZrpcClient) UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.UpdateExternalPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ChangeUserLotteryTimes(ctx context.Context, in *ChangeUserLotteryTimesRequest, opts ...grpc.CallOption) (*ChangeUserLotteryTimesResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ChangeUserLotteryTimes(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserResidueLotteryTimes(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserLotteryTimesRecord(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserLotteryTimesRecordDetail(ctx, in, opts...)
 }

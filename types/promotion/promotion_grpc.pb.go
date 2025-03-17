@@ -48,6 +48,10 @@ const (
 	Promotion_GetPromotionBaseInfo_FullMethodName               = "/promotion.promotion/GetPromotionBaseInfo"
 	Promotion_CreateExternalPromotion_FullMethodName            = "/promotion.promotion/CreateExternalPromotion"
 	Promotion_UpdateExternalPromotion_FullMethodName            = "/promotion.promotion/UpdateExternalPromotion"
+	Promotion_ChangeUserLotteryTimes_FullMethodName             = "/promotion.promotion/ChangeUserLotteryTimes"
+	Promotion_GetUserResidueLotteryTimes_FullMethodName         = "/promotion.promotion/GetUserResidueLotteryTimes"
+	Promotion_GetUserLotteryTimesRecord_FullMethodName          = "/promotion.promotion/GetUserLotteryTimesRecord"
+	Promotion_GetUserLotteryTimesRecordDetail_FullMethodName    = "/promotion.promotion/GetUserLotteryTimesRecordDetail"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -81,6 +85,10 @@ type PromotionClient interface {
 	GetPromotionBaseInfo(ctx context.Context, in *GetPromotionBaseInfoRequest, opts ...grpc.CallOption) (*GetPromotionBaseInfoResponse, error)
 	CreateExternalPromotion(ctx context.Context, in *CreateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
 	UpdateExternalPromotion(ctx context.Context, in *UpdateExternalPromotionRequest, opts ...grpc.CallOption) (*CreateExternalPromotionResponse, error)
+	ChangeUserLotteryTimes(ctx context.Context, in *ChangeUserLotteryTimesRequest, opts ...grpc.CallOption) (*ChangeUserLotteryTimesResponse, error)
+	GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error)
+	GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error)
+	GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
 }
 
 type promotionClient struct {
@@ -334,6 +342,42 @@ func (c *promotionClient) UpdateExternalPromotion(ctx context.Context, in *Updat
 	return out, nil
 }
 
+func (c *promotionClient) ChangeUserLotteryTimes(ctx context.Context, in *ChangeUserLotteryTimesRequest, opts ...grpc.CallOption) (*ChangeUserLotteryTimesResponse, error) {
+	out := new(ChangeUserLotteryTimesResponse)
+	err := c.cc.Invoke(ctx, Promotion_ChangeUserLotteryTimes_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error) {
+	out := new(GetUserResidueLotteryTimesResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserResidueLotteryTimes_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error) {
+	out := new(GetUserLotteryTimesRecordResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserLotteryTimesRecord_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error) {
+	out := new(GetUserLotteryTimesRecordDetailResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserLotteryTimesRecordDetail_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -365,6 +409,10 @@ type PromotionServer interface {
 	GetPromotionBaseInfo(context.Context, *GetPromotionBaseInfoRequest) (*GetPromotionBaseInfoResponse, error)
 	CreateExternalPromotion(context.Context, *CreateExternalPromotionRequest) (*CreateExternalPromotionResponse, error)
 	UpdateExternalPromotion(context.Context, *UpdateExternalPromotionRequest) (*CreateExternalPromotionResponse, error)
+	ChangeUserLotteryTimes(context.Context, *ChangeUserLotteryTimesRequest) (*ChangeUserLotteryTimesResponse, error)
+	GetUserResidueLotteryTimes(context.Context, *GetUserResidueLotteryTimesRequest) (*GetUserResidueLotteryTimesResponse, error)
+	GetUserLotteryTimesRecord(context.Context, *GetUserLotteryTimesRecordRequest) (*GetUserLotteryTimesRecordResponse, error)
+	GetUserLotteryTimesRecordDetail(context.Context, *GetUserLotteryTimesRecordDetailRequest) (*GetUserLotteryTimesRecordDetailResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -452,6 +500,18 @@ func (UnimplementedPromotionServer) CreateExternalPromotion(context.Context, *Cr
 }
 func (UnimplementedPromotionServer) UpdateExternalPromotion(context.Context, *UpdateExternalPromotionRequest) (*CreateExternalPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateExternalPromotion not implemented")
+}
+func (UnimplementedPromotionServer) ChangeUserLotteryTimes(context.Context, *ChangeUserLotteryTimesRequest) (*ChangeUserLotteryTimesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ChangeUserLotteryTimes not implemented")
+}
+func (UnimplementedPromotionServer) GetUserResidueLotteryTimes(context.Context, *GetUserResidueLotteryTimesRequest) (*GetUserResidueLotteryTimesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserResidueLotteryTimes not implemented")
+}
+func (UnimplementedPromotionServer) GetUserLotteryTimesRecord(context.Context, *GetUserLotteryTimesRecordRequest) (*GetUserLotteryTimesRecordResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserLotteryTimesRecord not implemented")
+}
+func (UnimplementedPromotionServer) GetUserLotteryTimesRecordDetail(context.Context, *GetUserLotteryTimesRecordDetailRequest) (*GetUserLotteryTimesRecordDetailResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserLotteryTimesRecordDetail not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -952,6 +1012,78 @@ func _Promotion_UpdateExternalPromotion_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_ChangeUserLotteryTimes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangeUserLotteryTimesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).ChangeUserLotteryTimes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_ChangeUserLotteryTimes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).ChangeUserLotteryTimes(ctx, req.(*ChangeUserLotteryTimesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetUserResidueLotteryTimes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserResidueLotteryTimesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserResidueLotteryTimes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserResidueLotteryTimes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserResidueLotteryTimes(ctx, req.(*GetUserResidueLotteryTimesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetUserLotteryTimesRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserLotteryTimesRecordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserLotteryTimesRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserLotteryTimesRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserLotteryTimesRecord(ctx, req.(*GetUserLotteryTimesRecordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetUserLotteryTimesRecordDetail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserLotteryTimesRecordDetailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserLotteryTimesRecordDetail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserLotteryTimesRecordDetail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserLotteryTimesRecordDetail(ctx, req.(*GetUserLotteryTimesRecordDetailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1066,6 +1198,22 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateExternalPromotion",
 			Handler:    _Promotion_UpdateExternalPromotion_Handler,
+		},
+		{
+			MethodName: "ChangeUserLotteryTimes",
+			Handler:    _Promotion_ChangeUserLotteryTimes_Handler,
+		},
+		{
+			MethodName: "GetUserResidueLotteryTimes",
+			Handler:    _Promotion_GetUserResidueLotteryTimes_Handler,
+		},
+		{
+			MethodName: "GetUserLotteryTimesRecord",
+			Handler:    _Promotion_GetUserLotteryTimesRecord_Handler,
+		},
+		{
+			MethodName: "GetUserLotteryTimesRecordDetail",
+			Handler:    _Promotion_GetUserLotteryTimesRecordDetail_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -305,18 +305,29 @@ func ExternalPromotionDto(m *model.ExternalPromotion) *promotion.ExternalPromoti
 
 func luckyWheelConditionListDto(ms []model.LuckyWheelCondition) []*promotion.LuckyWheelPromotionCondition {
 	res := make([]*promotion.LuckyWheelPromotionCondition, 0, len(ms))
-	for _, m := range ms {
+	for _, c := range ms {
+		condCurrencies := make([]*promotion.LuckyWheelPromotionConditionCurrency, 0, len(c.CurrencyAmountInfo))
+		for _, cc := range c.CurrencyAmountInfo {
+			condCurrencies = append(condCurrencies, &promotion.LuckyWheelPromotionConditionCurrency{
+				Id:                     cc.Id,
+				ConditionId:            cc.ConditionId,
+				AmountRequire:          cc.AmountRequire.IntPart(),
+				TotalAmountRequire:     cc.TotalAmountRequire.IntPart(),
+				TotalFlowAmountRequire: cc.TotalFlowAmountRequire.IntPart(),
+				PromotionStable:        cc.PromotionStable.IntPart(),
+				Currency:               c.Extra.Data().Currency,
+			})
+		}
+		extra := c.Extra.Data()
 		res = append(res, &promotion.LuckyWheelPromotionCondition{
-			Id:                  m.Id,
-			PromotionReferId:    m.PromotionReferId,
-			PromotionTimesLimit: m.PromotionTimesLimit,
-			LuckyWheelPromotionConditionCurrency: &promotion.LuckyWheelPromotionConditionCurrency{
-				Id:                     m.CurrencyAmountInfo.Id,
-				ConditionId:            m.CurrencyAmountInfo.ConditionId,
-				Currency:               m.CurrencyAmountInfo.Currency,
-				TotalAmountRequire:     m.CurrencyAmountInfo.TotalAmountRequire.IntPart(),
-				TotalFlowAmountRequire: m.CurrencyAmountInfo.TotalFlowAmountRequire.IntPart(),
-			},
+			Id:                                   c.Id,
+			PromotionReferId:                     c.PromotionReferId,
+			LuckyWheelPromotionConditionCurrency: condCurrencies,
+			Currency:                             extra.Currency,
+			LimitedAward:                         extra.LimitedAward,
+			DailyTimesLimit:                      extra.DailyTimesLimit,
+			WeeklyTimesLimit:                     extra.WeeklyTimesLimit,
+			MonthlyTimesLimit:                    extra.MonthlyTimesLimit,
 		})
 	}
 	return res

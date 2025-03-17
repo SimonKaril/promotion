@@ -1,4 +1,46 @@
 ALTER TABLE promotion
-    ADD COLUMN `auto_spin` bool default false COMMENT '转盘专用的自动抽奖';
+    ADD COLUMN `auto_lottery` bool default false COMMENT '转盘专用的自动抽奖' AFTER `join`;
 ALTER TABLE lucky_wheel_prize
-    ADD COLUMN `currency` varchar(16) default '' COMMENT '转盘currency下的奖项';
+    ADD COLUMN `currency` varchar(16) default '' COMMENT '转盘currency下的奖项' AFTER `promotion_refer_id`;
+
+CREATE TABLE `user_spin_times_detail_record`
+(
+    `id`                          bigint                auto_increment comment '主键',
+    `user_id`                     bigint                not null default 0 comment '用户id',
+    `user_account`                varchar(32)           not null default '' comment '用户账户名',
+    `promotion_id`                bigint                not null default 0 comment '活动id',
+    `currency`                    varchar(16)           not null default '' comment '币种',
+    `condition_id`                bigint                not null default 0 comment '优惠规则Id，系统派发时会记录',
+    `condition_currency_id`       bigint                not null default 0 comment '优惠规则下的currency条件Id，系统派发时会记录',
+    `prizeId`                     bigint                not null default '' comment '系统派发时中奖的Id',
+    `times`                       tinyint               not null default 0 comment '抽奖次数的变动',
+    `operation_type`              tinyint               not null default 0 comment '操作类型 1：系统派发 2：人工派发 3：用户抽奖',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '更新时间',
+    primary key (`id`),
+    index `idx_user_promotion` (`user_id`, `promotion_id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '用户抽奖次数变动的记录表';
+
+CREATE TABLE `user_spin_times_record`
+(
+    `id`                          bigint                auto_increment comment '主键',
+    `user_id`                     bigint                not null default 0 comment '用户id',
+    `user_account`                varchar(32)           not null default '' comment '用户账户名',
+    `promotion_id`                bigint                not null default 0 comment '活动id',
+    `currency`                    varchar(16)           not null default '' comment '币种',
+    `last_day_residue_times`      tinyint               not null default 0 comment '前日剩余次数',
+    `system_gift_times`           tinyint               not null default 0 comment '系统派发次数',
+    `manual_gift_times`           tinyint               not null default 0 comment '人工派发次数',
+    `used_times`                  tinyint               not null default 0 comment '使用的次数',
+    `residue_times`               tinyint               not null default 0 comment '剩余次数',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '更新时间',
+    primary key (`id`),
+    index `idx_user_promotion` (`user_id`, `promotion_id`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '用户抽奖次数的每日统计表';

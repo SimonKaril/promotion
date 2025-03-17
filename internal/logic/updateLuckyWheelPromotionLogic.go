@@ -68,6 +68,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        upsertGameTypes,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		AutoLottery:         in.Promotion.AutoLottery,
 	}
 	update := &model.LuckyWheelPromotion{
 		Id:                      wheelPromo.Id,
@@ -99,37 +100,57 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 
 func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promotion.LuckyWheelPromotionConditionUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelCondition, []model.LuckyWheelCondition, []model.LuckyWheelConditionCurrency) {
 	prevConditionMap := make(map[int64]model.LuckyWheelCondition)
+	prevCondCurrencyMap := make(map[int64]model.LuckyWheelConditionCurrency)
 	for _, c := range promo.LuckyWheelConditionList {
 		prevConditionMap[c.Id] = c
+		for _, cc := range c.CurrencyAmountInfo {
+			prevCondCurrencyMap[cc.Id] = cc
+		}
 	}
 	upsertConditions := make([]model.LuckyWheelCondition, 0)
 	deleteConditions := make([]model.LuckyWheelCondition, 0)
 	deleteCondCurrencies := make([]model.LuckyWheelConditionCurrency, 0)
 	for _, c := range in {
-		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
-			Id:                  c.Id,
-			PromotionReferId:    promo.Id,
-			PromotionTimesLimit: c.PromotionTimesLimit,
-			CurrencyAmountInfo: model.LuckyWheelConditionCurrency{
-				Id:                     c.LuckyWheelPromotionConditionCurrency.Id,
+		condCurrencies := make([]model.LuckyWheelConditionCurrency, 0, len(c.LuckyWheelPromotionConditionCurrency))
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			condCurrency := model.LuckyWheelConditionCurrency{
+				Id:                     cc.Id,
 				ConditionId:            c.Id,
-				Currency:               c.LuckyWheelPromotionConditionCurrency.Currency,
-				TotalAmountRequire:     decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalAmountRequire),
-				TotalFlowAmountRequire: decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalFlowAmountRequire),
-			},
+				Currency:               c.Currency,
+				AmountRequire:          decimal.NewFromInt(cc.AmountRequire),
+				TotalAmountRequire:     decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				TotalFlowAmountRequire: decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				PromotionStable:        decimal.NewFromInt(cc.PromotionStable),
+			}
+			condCurrencies = append(condCurrencies, condCurrency)
+			if _, ok := prevCondCurrencyMap[cc.Id]; ok {
+				//如果之前的还在，就不用删除，如果不在则会跟着condition自动插入
+				delete(prevCondCurrencyMap, c.Id)
+			}
+		}
+		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
+			Id:                 c.Id,
+			PromotionReferId:   promo.Id,
+			CurrencyAmountInfo: condCurrencies,
+			Extra: datatypes.NewJSONType(model.LuckyWheelConditionExtra{
+				Currency:          c.Currency,
+				LimitedAward:      c.LimitedAward,
+				DailyTimesLimit:   c.DailyTimesLimit,
+				WeeklyTimesLimit:  c.WeeklyTimesLimit,
+				MonthlyTimesLimit: c.MonthlyTimesLimit,
+			}),
 		})
 
 		if cond, ok := prevConditionMap[c.Id]; ok {
-			// 如果货币id为0，说明是新的货币信息，删除旧的货币信息
-			if c.LuckyWheelPromotionConditionCurrency.Id == 0 {
-				deleteCondCurrencies = append(deleteCondCurrencies, cond.CurrencyAmountInfo)
-			}
 			delete(prevConditionMap, cond.Id)
 		}
 	}
 
 	for _, c := range prevConditionMap {
 		deleteConditions = append(deleteConditions, c)
+	}
+	for _, cc := range prevCondCurrencyMap {
+		deleteCondCurrencies = append(deleteCondCurrencies, cc)
 	}
 
 	return upsertConditions, deleteConditions, deleteCondCurrencies
@@ -221,9 +242,11 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*prom
 	}
 
 	for _, c := range in {
-		// 抽奖次数至少为1
-		if c.PromotionTimesLimit < MinLuckyWheelConditionTimesLimit {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			// 抽奖次数至少为1
+			if cc.PromotionStable < MinLuckyWheelConditionTimesLimit {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
 		}
 	}
 
