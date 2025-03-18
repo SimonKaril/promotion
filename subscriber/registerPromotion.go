@@ -35,6 +35,20 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
+	//
+	//c, err := client.Dial(client.Options{})
+	//if err != nil {
+	//	logx.WithContext(ctx).Errorf("Unable to create Temporal client err(%+v)", err)
+	//	return
+	//}
+	//
+	//_, err = c.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.RegisterPromotionWorkflowTaskQueue}, workflows.RegisterPromotionWorkflow, receiveData.UserId)
+	//if err != nil {
+	//	logx.WithContext(ctx).Errorf("Unable to start RegisterPromotionWorkflow err(%+v)", err)
+	//	return
+	//}
+	//
+	//return nil
 
 	logx.WithContext(ctx).Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
 
