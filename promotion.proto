@@ -554,7 +554,7 @@ message DrawLuckyWheelRequest {
   int64 promotionId = 1;
   int64 promotionReferId = 2;
   int64 userId = 3;
-  int32 grantedSpins = 4;
+  string currency = 4;
   string timezone = 5;
 }
 
@@ -587,6 +587,7 @@ message GetLuckyWheelUserSpinsRequest {
   int64 userId = 1;
   int64 promotionId = 2;
   string timezone = 3;
+  string currency = 4;
 }
 
 message GetLuckyWheelUserSpinsResponse {
@@ -709,6 +710,7 @@ message LuckyWheelPromotionPrizeUpdate {
   int32 promotionRequireAmountFlowMultiplier = 3;
   int32 probability = 4;
   int64 amountLimit = 5;
+  string currency = 6;
 }
 
 message LuckyWheelPromotionConditionUpdate {
@@ -921,6 +923,8 @@ message ChangeUserLotteryTimesRequest {
   int64 promotionId = 3;//转盘活动Id
   int32 times = 4;//需要操作的次数，正数为＋，负数为-
   string remark = 5;//备注
+  string currency = 6;//币种
+  string timezone = 7;//时区
 }
 
 message ChangeUserLotteryTimesResponse {
@@ -965,8 +969,7 @@ message UserLotteryTimesRecord {
 
 message GetUserLotteryTimesRecordResponse {
   int64 userId = 1;
-  string account = 2;
-  repeated UserLotteryTimesRecord records = 3;
+  repeated UserLotteryTimesRecord records = 2;
 }
 
 message GetUserLotteryTimesRecordDetailRequest {
@@ -975,10 +978,11 @@ message GetUserLotteryTimesRecordDetailRequest {
 }
 
 message UserLotteryTimesRecordDetail {
-  int64 timestamp = 1;
-  int64 giftTimes = 2;
-  int64 usedTimes = 3;
-  LuckyWheelLotteryTimesOperation operation = 4;
+  int64 userId = 1;
+  int64 timestamp = 2;
+  int64 giftTimes = 3;
+  int64 usedTimes = 4;
+  LuckyWheelLotteryTimesOperation operation = 5;
 }
 
 message GetUserLotteryTimesRecordDetailResponse {

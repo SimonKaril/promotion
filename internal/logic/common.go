@@ -89,6 +89,35 @@ func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
 	return start, end
 }
 
+func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Promotion) (start, end int64) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+	if day == 1 {
+		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		return
+	}
+
+	eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+	eventStartMidnight := utils.TruncateToDayByTimezone(eventStartTime)
+	todayMidnight := utils.TruncateToDayByTimezone(now)
+
+	daysGap := int32(todayMidnight.Sub(eventStartMidnight).Hours() / 24)
+	// 进行地板除，计算出当前时间，处于第N个优惠周期内
+	n := daysGap / day
+	start = eventStartTime.UnixMilli()
+	end = eventStartMidnight.Add(time.Hour * 24 * time.Duration(day)).UnixMilli()
+	if n > 0 {
+		start = eventStartMidnight.Add(time.Hour * 24 * time.Duration(n*day)).UnixMilli()
+		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*day)).UnixMilli()
+	}
+
+	return
+}
+
 func UniqueStringSlice(s []string) []string {
 	seen := make(map[string]bool)
 

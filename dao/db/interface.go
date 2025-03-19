@@ -68,6 +68,14 @@ func (d *DaoManager) ExternalPromotionDao() ExternalPromotionDao {
 	return newExternalPromotionOpr(d.conn)
 }
 
+func (d *DaoManager) UserSpinTimesRecordDao() UserSpinTimesRecordDao {
+	return newUserSpinTimesRecordOpr(d.conn)
+}
+
+func (d *DaoManager) UserSpinTimesDetailRecordDao() UserSpinTimesDetailRecordDao {
+	return newUserSpinTimesDetailRecordOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -167,7 +175,8 @@ type LuckyWheelPromotionDao interface {
 type LuckyWheelPrizeDao interface {
 	mixin.SessionMixinInterface
 	GetByPromotionReferId(ctx context.Context, referId int64) ([]model.LuckyWheelPrize, error)
-	AwardPrize(ctx context.Context, userId, promotionId, prizeId int64, transactionId, currency string) (bool, error)
+	AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId int64, transactionId, currency, timezone string) (bool, error)
+	GetTodayUserSpinTimesRecord(ctx context.Context, db *gorm.DB, userId, promotionId int64, currency, timezone string) (*model.UserSpinTimesRecord, error)
 }
 
 type UserSpinsDao interface {
@@ -196,4 +205,15 @@ type ExternalPromotionDao interface {
 	Save(ctx context.Context, promotion *model.ExternalPromotion) (*model.ExternalPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.ExternalPromotion, error)
 	Get(ctx context.Context, id int64) (*model.ExternalPromotion, error)
+}
+
+type UserSpinTimesRecordDao interface {
+	GetByModel(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
+	Save(ctx context.Context, m *model.UserSpinTimesRecord) error
+}
+
+type UserSpinTimesDetailRecordDao interface {
+	GetByModel(ctx context.Context, where model.UserSpinTimesDetailRecord) (*model.UserSpinTimesDetailRecord, error)
+	Count(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) (int64, error)
+	Save(ctx context.Context, m *model.UserSpinTimesDetailRecord) error
 }

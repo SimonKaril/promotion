@@ -346,6 +346,7 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		Id:                                   m.Id,
 		PromotionReferId:                     m.PromotionReferId,
 		Amount:                               m.Bonus,
+		Currency:                             m.Currency,
 		PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 		Probability:                          m.Probability,
 		AmountLimit:                          m.AmountLimit,

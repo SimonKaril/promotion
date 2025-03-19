@@ -176,6 +176,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			PromotionReferId:                     promo.Id,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
+			Currency:                             p.Currency,
 			AmountAwarded:                        amountAwarded,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
@@ -217,9 +218,9 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if ok, err := !checkPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
-	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	//}
+	if err := checkPromotionValid(in.LuckyWheelPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeLuckyWheel); err != nil {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),

@@ -14,8 +14,10 @@ import (
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"gorm.io/gorm"
 	"time"
 )
 
@@ -56,9 +58,9 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 1. 判断是否还有抽奖机会
-	isDraw, currency, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.GrantedSpins, in.Timezone)
+	isDraw, currency, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
 	if err != nil {
-		l.Logger.Errorf("check draw chance failed, err: %v", err)
+		l.Errorf("check draw chance failed, err: %v", err)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
@@ -70,12 +72,12 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	// 2. 获取奖品列表
 	prizes, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetByPromotionReferId(l.ctx, in.PromotionReferId)
 	if err != nil {
-		l.Logger.Errorf("get lucky wheel prize failed, err: %v", err)
+		l.Errorf("get lucky wheel prize failed, err: %v", err)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
 	if len(prizes) == 0 {
-		l.Logger.Infof("no prize record, referId: %d", in.PromotionReferId)
+		l.Infof("no prize record, referId: %d", in.PromotionReferId)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt)}, nil
 	}
 
@@ -84,10 +86,23 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	if prize == nil {
 		return &promotion.DrawLuckyWheelResponse{BaseResp: successResp()}, nil
 	}
+	// 获取该currency的conditionId和conditionCurrencyId
+	promo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	if err != nil {
+		l.Errorf("LuckyWheelPromotionDao.GetByPromotionId, err: %v", err)
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+	var conditionId int64
+	for _, con := range promo.LuckyWheelConditionList {
+		if d := con.Extra.Data(); d.Currency == currency {
+			conditionId = con.Id
+			break
+		}
+	}
 
 	// 4. 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金
 	transactionId := getLuckWheelTransactionId(in.UserId, in.PromotionId, prize.Id)
-	awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, transactionId, currency)
+	awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, transactionId, currency, in.Timezone)
 	if err != nil {
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
@@ -107,7 +122,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		Body: data,
 	})
 	if err != nil {
-		l.Logger.Errorf("publish mq publish err(%+v)", err)
+		l.Errorf("publish mq publish err(%+v)", err)
 	}
 
 	return &promotion.DrawLuckyWheelResponse{
@@ -129,40 +144,81 @@ func (l *DrawLuckyWheelLogic) spin(prizes []model.LuckyWheelPrize) *model.LuckyW
 	return nil
 }
 
-func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, grantedSpins int32, timezone string) (bool, string, error) {
+func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (bool, string, error) {
 	// 获取用户抽奖次数
-	var currency string
-	totalSpins, err := l.svcCtx.Dao.UserSpinsDao().Count(ctx, db.UserIdScope(userId), db.PromotionIdScope(promotionId))
+	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, model.UserSpinTimesRecord{
+		UserId:      userId,
+		PromotionId: promotionId,
+		Currency:    currency,
+	}, db.DescOrder("id DESC"))
 	if err != nil {
-		l.Logger.Errorf("get user spins failed, err: %v", err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, "", nil
+		}
+		return false, "", err
+	}
+	if record.ResidueTimes < 1 {
+		return false, "", nil
+	}
+
+	promo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotionId)
+	if err != nil {
+		l.Errorf("get promotion failed, err: %v", err)
 		return false, currency, err
 	}
-	promo, err := l.svcCtx.Dao.PromotionDao().Get(ctx, promotionId)
+
+	data := model.LuckyWheelConditionExtra{}
+	for _, con := range promo.LuckyWheelConditionList {
+		if d := con.Extra.Data(); d.Currency == currency {
+			data = d
+			break
+		}
+	}
+
+	//检查是否开启限制中奖
+	if !data.LimitedAward {
+		return true, currency, nil
+	}
+
+	if data.DailyTimesLimit > 0 {
+		start, end := GetStartAndEndOfTodayByTimezone(timezone)
+		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+		return permitted, currency, err
+	}
+
+	if data.WeeklyTimesLimit > 0 {
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &promo.Promotion)
+		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+		return permitted, currency, err
+	}
+
+	if data.MonthlyTimesLimit > 0 {
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &promo.Promotion)
+		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+		return permitted, currency, err
+	}
+
+	return true, currency, nil
+}
+
+func (l *DrawLuckyWheelLogic) isDrawPermittedByLimitAward(ctx context.Context, userId, promotionId int64, currency string, start, end int64, limit int32) (bool, error) {
+	where := model.UserSpinTimesDetailRecord{
+		UserId:        userId,
+		PromotionId:   promotionId,
+		Currency:      currency,
+		OperationType: int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
+	}
+	spinsToday, err := l.svcCtx.Dao.UserSpinTimesDetailRecordDao().Count(ctx, where, db.CreateTimeBetweenScope(start, end))
 	if err != nil {
-		l.Logger.Errorf("get promotion failed, err: %v", err)
-		return false, currency, err
-	}
-	currency = promo.CurrencyCode[0]
-
-	start, end := GetStartAndEndOfTodayByTimezone(timezone)
-	spinsToday, err := l.svcCtx.Dao.UserSpinsDao().Count(ctx, db.UserIdScope(userId), db.PromotionIdScope(promotionId), db.CreateTimeBetweenScope(start, end))
-	if err != nil {
-		l.Logger.Errorf("get user spins today failed, err: %v", err)
-		return false, currency, err
+		l.Errorf("get user spins today failed, err: %v", err)
+		return false, err
 	}
 
-	// 没有每日限制则只判断总次数
-	limitMap := promo.GetDailyPromotionLimitMap()
-
-	if limitMap == nil || len(limitMap) == 0 { // 没有每日限制
-		return int32(totalSpins) < grantedSpins, currency, nil
-	}
-	if limitMap[currency] == 0 { // 没有每日限制
-		return int32(totalSpins) < grantedSpins, currency, nil
-	} else {
-		return int32(totalSpins) < grantedSpins && spinsToday < limitMap[currency], currency, nil
+	if int32(spinsToday) >= limit {
+		return false, nil
 	}
 
+	return true, nil
 }
 
 func getLuckWheelTransactionId(userId, promotionId, prizeId int64) string {

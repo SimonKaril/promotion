@@ -20,6 +20,8 @@ const (
 	TableNameInvitePromotionConditionCurrency = "invite_promotion_condition_currency"
 	TableNameInvitePromotionCustomCurrency    = "invite_promotion_custom_currency"
 	TableNameUserJoinRecord                   = "user_join_record"
+	TableNameUserSpinTimesRecord              = "user_spin_times_record"
+	TableNameUserSpinTimesDetailRecord        = "user_spin_times_detail_record"
 )
 
 type AutoTimeStamp struct {
