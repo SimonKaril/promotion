@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -13,8 +14,10 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/client"
 )
 
 // RegisterPromotionHandler 流程中设计到的增改操作，需要做到幂等，后续优化需要考虑分布式一致性
@@ -35,20 +38,14 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
-	//
-	//c, err := client.Dial(client.Options{})
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("Unable to create Temporal client err(%+v)", err)
-	//	return
-	//}
-	//
-	//_, err = c.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.RegisterPromotionWorkflowTaskQueue}, workflows.RegisterPromotionWorkflow, receiveData.UserId)
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("Unable to start RegisterPromotionWorkflow err(%+v)", err)
-	//	return
-	//}
-	//
-	//return nil
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.RegisterPromotionWorkflowTaskQueue}, workflows.RegisterPromotionWorkflow, receiveData.UserId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start RegisterPromotionWorkflow err(%+v)", err)
+		return
+	}
+
+	return nil
 
 	logx.WithContext(ctx).Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
 

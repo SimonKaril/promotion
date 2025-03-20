@@ -12,6 +12,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
+	"go.temporal.io/sdk/client"
 )
 
 type ServiceContext struct {
@@ -24,6 +25,7 @@ type ServiceContext struct {
 	CashFlowCli zrpc.Client
 	Kafka       broker.Broker
 	RDLSource   *dao.RDLSource
+	TemporalCli client.Client
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -85,6 +87,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(0)
 	}
 
+	cli, err := client.Dial(client.Options{
+		HostPort:  c.Temporal.HostPort,
+		Namespace: c.Temporal.Namespace,
+	})
+	if err != nil {
+		logx.Errorf("Unable to create Temporal client (%+v)", err)
+		panic(0)
+	}
+
 	return &ServiceContext{
 		Config:      c,
 		Dao:         daoManager,
@@ -95,5 +106,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		CashFlowCli: cashFlowCli,
 		RDLSource:   rdlSource,
 		Kafka:       kafkaBroker,
+		TemporalCli: cli,
 	}
 }

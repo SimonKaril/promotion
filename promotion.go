@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/promotion/scheduledTask"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -27,6 +28,8 @@ func main() {
 	conf.MustLoad(*configFile, &c)
 
 	ctx := svc.NewServiceContext(c)
+
+	workflows.Init(ctx)
 
 	scheduledTask.InitScheduledTask(ctx)
 	subscriber.NewMQSubHandler(ctx).Subscriber()
