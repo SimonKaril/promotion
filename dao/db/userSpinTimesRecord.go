@@ -24,9 +24,10 @@ func (u *UserSpinTimesRecordOperator) GetByModel(ctx context.Context, where mode
 	return &m, u.GetSessionContext(ctx).Where(&where).Scopes(scopes...).First(&m).Error
 }
 
-func (u *UserSpinTimesRecordOperator) List(ctx context.Context, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error) {
+func (u *UserSpinTimesRecordOperator) List(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) ([]*model.UserSpinTimesRecord, int64, error) {
 	var m []*model.UserSpinTimesRecord
-	return m, u.GetSessionContext(ctx).Scopes(scopes...).Scan(&m).Error
+	var total int64
+	return m, total, u.GetSessionContext(ctx).Where(&where).Scopes(scopes...).Find(&m).Offset(-1).Limit(-1).Count(&total).Error
 }
 
 func (u *UserSpinTimesRecordOperator) Save(ctx context.Context, m *model.UserSpinTimesRecord) error {

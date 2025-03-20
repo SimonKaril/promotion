@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"gorm.io/gorm"
@@ -26,6 +27,12 @@ func (u *UserSpinTimesDetailRecordOperator) GetByModel(ctx context.Context, wher
 func (u *UserSpinTimesDetailRecordOperator) Count(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) (int64, error) {
 	var count int64
 	return count, u.GetSessionContext(ctx).Scopes(scopes...).Where(&where).Count(&count).Error
+}
+
+func (u *UserSpinTimesDetailRecordOperator) List(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) ([]*model.UserSpinTimesDetailRecord, int64, error) {
+	var m []*model.UserSpinTimesDetailRecord
+	var total int64
+	return m, total, u.GetSessionContext(ctx).Where(&where).Scopes(scopes...).Find(&m).Offset(-1).Limit(-1).Count(&total).Error
 }
 
 func (u *UserSpinTimesDetailRecordOperator) Save(ctx context.Context, m *model.UserSpinTimesDetailRecord) error {

@@ -961,6 +961,7 @@ message GetUserResidueLotteryTimesResponse {
 message GetUserLotteryTimesRecordRequest {
   string currency = 1;
   int64 userId = 2;
+  Pagination pagination = 3;
 }
 
 message UserLotteryTimesRecord {
@@ -973,13 +974,17 @@ message UserLotteryTimesRecord {
 }
 
 message GetUserLotteryTimesRecordResponse {
-  int64 userId = 1;
+  BaseResponse baseResp = 1;
   repeated UserLotteryTimesRecord records = 2;
+  Pagination pagination = 3;
 }
 
 message GetUserLotteryTimesRecordDetailRequest {
-  string currency = 1;
-  int64 userId = 2;
+  int64 timestamp = 1;
+  string currency = 2;
+  int64 userId = 3;
+  Pagination pagination = 4;
+  string timezone = 5;//时区
 }
 
 message UserLotteryTimesRecordDetail {
@@ -991,9 +996,9 @@ message UserLotteryTimesRecordDetail {
 }
 
 message GetUserLotteryTimesRecordDetailResponse {
-  int64 userId = 1;
-  string account = 2;
-  repeated UserLotteryTimesRecordDetail records = 3;
+  BaseResponse baseResp = 1;
+  repeated UserLotteryTimesRecordDetail records = 2;
+  Pagination pagination = 3;
 }
 
 service promotion {

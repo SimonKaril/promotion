@@ -211,11 +211,12 @@ type ExternalPromotionDao interface {
 type UserSpinTimesRecordDao interface {
 	GetByModel(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
 	Save(ctx context.Context, m *model.UserSpinTimesRecord) error
-	List(ctx context.Context, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)
+	List(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) ([]*model.UserSpinTimesRecord, int64, error)
 }
 
 type UserSpinTimesDetailRecordDao interface {
 	GetByModel(ctx context.Context, where model.UserSpinTimesDetailRecord) (*model.UserSpinTimesDetailRecord, error)
 	Count(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) (int64, error)
+	List(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) ([]*model.UserSpinTimesDetailRecord, int64, error)
 	Save(ctx context.Context, m *model.UserSpinTimesDetailRecord) error
 }
