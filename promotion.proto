@@ -936,6 +936,7 @@ message ChangeUserLotteryTimesResponse {
 message GetUserResidueLotteryTimesRequest {
   repeated int64 UserIds = 1;//用户id
   int64 PromotionId = 2;//转盘活动Id
+  string timezone = 3;//时区
 }
 
 message LotteryTimes {
@@ -948,9 +949,13 @@ message UserResidueLotteryTimes {
   repeated LotteryTimes data = 2;
 }
 
+message userResidueTimes {
+  map<string, string> userResidueTimes = 1;
+}
+
 message GetUserResidueLotteryTimesResponse {
   BaseResponse baseResp = 1;
-  repeated UserResidueLotteryTimes residueTimesInfo = 2;
+  map<int64, userResidueTimes> userResidueTimes = 2;
 }
 
 message GetUserLotteryTimesRecordRequest {

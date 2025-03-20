@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
@@ -210,6 +211,7 @@ type ExternalPromotionDao interface {
 type UserSpinTimesRecordDao interface {
 	GetByModel(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
 	Save(ctx context.Context, m *model.UserSpinTimesRecord) error
+	List(ctx context.Context, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)
 }
 
 type UserSpinTimesDetailRecordDao interface {
