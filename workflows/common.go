@@ -2,6 +2,9 @@ package workflows
 
 import (
 	"context"
+	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/worker"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
@@ -16,8 +19,26 @@ var (
 	svcCtx *svc.ServiceContext
 )
 
-func Init(svc *svc.ServiceContext) {
+func Init(svc *svc.ServiceContext) worker.Worker {
 	svcCtx = svc
+
+	w := worker.New(svc.TemporalCli, RegisterPromotionWorkflowTaskQueue, worker.Options{})
+
+	// This worker hosts both Workflow and Activity functions.
+	w.RegisterWorkflow(RegisterPromotionWorkflow)
+	w.RegisterActivity(GetUser)
+	w.RegisterActivity(GetRegisterPromotionActivity)
+	w.RegisterActivity(CreatePromotionTransactionActivity)
+	w.RegisterActivity(GrantPromotionBonusActivity)
+
+	// Start listening to the Task Queue.
+	err := w.Start()
+	if err != nil {
+		logx.Errorf("unable to start Worker (%+v)", err)
+		panic(0)
+	}
+
+	return w
 }
 
 func CreatePromotionTransactionActivity(ctx context.Context, promTrans *model.PromotionTransaction) error {

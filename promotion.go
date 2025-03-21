@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/server"
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -29,7 +30,9 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 
-	workflows.Init(ctx)
+	worker := workflows.Init(ctx)
+	defer worker.Stop()
+	fmt.Printf("Starting temporal worker at %s, %s...\n", ctx.Config.Temporal.HostPort, ctx.Config.Temporal.Namespace)
 
 	scheduledTask.InitScheduledTask(ctx)
 	subscriber.NewMQSubHandler(ctx).Subscriber()
@@ -42,6 +45,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor)
 	defer s.Stop()
 	logx.DisableStat()
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
