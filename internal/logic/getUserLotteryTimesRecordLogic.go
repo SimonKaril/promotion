@@ -2,11 +2,11 @@ package logic
 
 import (
 	"context"
-
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 
@@ -28,11 +28,40 @@ func NewGetUserLotteryTimesRecordLogic(ctx context.Context, svcCtx *svc.ServiceC
 }
 
 func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion.GetUserLotteryTimesRecordRequest) (*promotion.GetUserLotteryTimesRecordResponse, error) {
-	list, total, err := l.svcCtx.Dao.UserSpinTimesRecordDao().List(l.ctx, model.UserSpinTimesRecord{UserId: in.UserId, Currency: in.Currency}, db.DescOrder("create_time"), db.PaginationScope(pageTo(in.Pagination)))
+	res := &promotion.GetUserLotteryTimesRecordResponse{}
+
+	records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
+		UserId:      in.UserId,
+		PromotionId: in.PromotionId,
+		Currency:    in.Currency,
+	},
+		db.PaginationScope(pageTo(in.Pagination)),
+		db.DescOrder("id desc"))
 	if err != nil {
-		l.Errorf("list user spin time record err: %v", err)
-		return &promotion.GetUserLotteryTimesRecordResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+		l.Errorf("UserSpinTimesRecordDao.PageListByModel err: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
 	}
-	in.Pagination.Total = total
-	return &promotion.GetUserLotteryTimesRecordResponse{BaseResp: successResp(), Pagination: in.Pagination, Records: dto.UserSpinTimesRecordsDto(list)}, nil
+	res.Records = make([]*promotion.UserLotteryTimesRecord, 0, len(records))
+	res.UserId = in.UserId
+	for _, record := range records {
+		record := record
+		res.Records = append(res.Records, dto.UserSpinTimesRecordDto(&record))
+	}
+
+	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(l.ctx, &model.UserSpinTimesRecord{
+		UserId:      in.UserId,
+		PromotionId: in.PromotionId,
+		Currency:    in.Currency,
+	})
+	if err != nil {
+		l.Errorf("UserSpinTimesRecordDao.CountByModel err: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	in.Pagination.Total = count
+	res.Pagination = in.Pagination
+
+	return res, nil
 }

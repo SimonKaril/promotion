@@ -36,9 +36,24 @@ func AcquireLockIfNeeded(h Handler, ctx context.Context, promo *model.Promotion,
 	return lock, nil
 }
 
-func UnlockPromotion(ctx context.Context, lock *redis.RedisLock) {
+func Unlock(ctx context.Context, lock *redis.RedisLock) {
 	if lock != nil {
 		_, err := lock.ReleaseCtx(context.WithoutCancel(ctx))
 		logx.WithContext(ctx).Errorf("PromotionParticipateDL release err: %+v", err)
 	}
+}
+
+// AcquireLockIfNeeded 主动参与的活动则获取锁
+func AcquireLockForGrantLuckyLotteryTimes(h Handler, ctx context.Context, promotionId int64) (*redis.RedisLock, error) {
+	lock := h.GetSvcCtx().RDLSource.GrantLotteryTimesLock(promotionId)
+	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("apply promotion GrantLotteryTimesLock err: %+v", err)
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("acquire GrantLotteryTimesLock failed")
+	}
+
+	return lock, nil
 }

@@ -177,3 +177,13 @@ func (s *PromotionServer) GetUserLotteryTimesRecordDetail(ctx context.Context, i
 	l := logic.NewGetUserLotteryTimesRecordDetailLogic(ctx, s.svcCtx)
 	return l.GetUserLotteryTimesRecordDetail(in)
 }
+
+func (s *PromotionServer) RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *promotion.RecordUserInitialWithdrawAmountFlowRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewRecordUserInitialWithdrawAmountFlowLogic(ctx, s.svcCtx)
+	return l.RecordUserInitialWithdrawAmountFlow(in)
+}
+
+func (s *PromotionServer) GetUserPromotionAmountFlow(ctx context.Context, in *promotion.GetUserPromotionAmountFlowRequest) (*promotion.GetUserPromotionAmountFlowResponse, error) {
+	l := logic.NewGetUserPromotionAmountFlowLogic(ctx, s.svcCtx)
+	return l.GetUserPromotionAmountFlow(in)
+}

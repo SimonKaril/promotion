@@ -21,37 +21,39 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Promotion_CreateDepositPromotion_FullMethodName             = "/promotion.promotion/CreateDepositPromotion"
-	Promotion_UpdateDepositPromotion_FullMethodName             = "/promotion.promotion/UpdateDepositPromotion"
-	Promotion_CreateFirstDepositPromotion_FullMethodName        = "/promotion.promotion/CreateFirstDepositPromotion"
-	Promotion_UpdateFirstDepositPromotion_FullMethodName        = "/promotion.promotion/UpdateFirstDepositPromotion"
-	Promotion_CreateRegisterPromotion_FullMethodName            = "/promotion.promotion/CreateRegisterPromotion"
-	Promotion_CreateInvitationPromotion_FullMethodName          = "/promotion.promotion/CreateInvitationPromotion"
-	Promotion_CreateLuckyWheelPromotion_FullMethodName          = "/promotion.promotion/CreateLuckyWheelPromotion"
-	Promotion_GetPromotion_FullMethodName                       = "/promotion.promotion/GetPromotion"
-	Promotion_DeletePromotionRefer_FullMethodName               = "/promotion.promotion/DeletePromotionRefer"
-	Promotion_ListPromotion_FullMethodName                      = "/promotion.promotion/ListPromotion"
-	Promotion_DrawLuckyWheel_FullMethodName                     = "/promotion.promotion/DrawLuckyWheel"
-	Promotion_ListInteractivePromotions_FullMethodName          = "/promotion.promotion/ListInteractivePromotions"
-	Promotion_GetLuckyWheelUserSpins_FullMethodName             = "/promotion.promotion/GetLuckyWheelUserSpins"
-	Promotion_ListPromotionByTransactionIds_FullMethodName      = "/promotion.promotion/ListPromotionByTransactionIds"
-	Promotion_UpdateRegisterPromotion_FullMethodName            = "/promotion.promotion/UpdateRegisterPromotion"
-	Promotion_UpdateInvitationPromotion_FullMethodName          = "/promotion.promotion/UpdateInvitationPromotion"
-	Promotion_UpdateLuckyWheelPromotion_FullMethodName          = "/promotion.promotion/UpdateLuckyWheelPromotion"
-	Promotion_GetPromotionByTransactionUniqueKey_FullMethodName = "/promotion.promotion/GetPromotionByTransactionUniqueKey"
-	Promotion_GetUserInvitePromotionInfo_FullMethodName         = "/promotion.promotion/GetUserInvitePromotionInfo"
-	Promotion_GetInvitePromotionReportList_FullMethodName       = "/promotion.promotion/GetInvitePromotionReportList"
-	Promotion_GetInvitePromotionReportDetailList_FullMethodName = "/promotion.promotion/GetInvitePromotionReportDetailList"
-	Promotion_GetUserPromotionStatus_FullMethodName             = "/promotion.promotion/GetUserPromotionStatus"
-	Promotion_JoinPromotion_FullMethodName                      = "/promotion.promotion/JoinPromotion"
-	Promotion_QuitPromotion_FullMethodName                      = "/promotion.promotion/QuitPromotion"
-	Promotion_GetPromotionBaseInfo_FullMethodName               = "/promotion.promotion/GetPromotionBaseInfo"
-	Promotion_CreateExternalPromotion_FullMethodName            = "/promotion.promotion/CreateExternalPromotion"
-	Promotion_UpdateExternalPromotion_FullMethodName            = "/promotion.promotion/UpdateExternalPromotion"
-	Promotion_ChangeUserLotteryTimes_FullMethodName             = "/promotion.promotion/ChangeUserLotteryTimes"
-	Promotion_GetUserResidueLotteryTimes_FullMethodName         = "/promotion.promotion/GetUserResidueLotteryTimes"
-	Promotion_GetUserLotteryTimesRecord_FullMethodName          = "/promotion.promotion/GetUserLotteryTimesRecord"
-	Promotion_GetUserLotteryTimesRecordDetail_FullMethodName    = "/promotion.promotion/GetUserLotteryTimesRecordDetail"
+	Promotion_CreateDepositPromotion_FullMethodName              = "/promotion.promotion/CreateDepositPromotion"
+	Promotion_UpdateDepositPromotion_FullMethodName              = "/promotion.promotion/UpdateDepositPromotion"
+	Promotion_CreateFirstDepositPromotion_FullMethodName         = "/promotion.promotion/CreateFirstDepositPromotion"
+	Promotion_UpdateFirstDepositPromotion_FullMethodName         = "/promotion.promotion/UpdateFirstDepositPromotion"
+	Promotion_CreateRegisterPromotion_FullMethodName             = "/promotion.promotion/CreateRegisterPromotion"
+	Promotion_CreateInvitationPromotion_FullMethodName           = "/promotion.promotion/CreateInvitationPromotion"
+	Promotion_CreateLuckyWheelPromotion_FullMethodName           = "/promotion.promotion/CreateLuckyWheelPromotion"
+	Promotion_GetPromotion_FullMethodName                        = "/promotion.promotion/GetPromotion"
+	Promotion_DeletePromotionRefer_FullMethodName                = "/promotion.promotion/DeletePromotionRefer"
+	Promotion_ListPromotion_FullMethodName                       = "/promotion.promotion/ListPromotion"
+	Promotion_DrawLuckyWheel_FullMethodName                      = "/promotion.promotion/DrawLuckyWheel"
+	Promotion_ListInteractivePromotions_FullMethodName           = "/promotion.promotion/ListInteractivePromotions"
+	Promotion_GetLuckyWheelUserSpins_FullMethodName              = "/promotion.promotion/GetLuckyWheelUserSpins"
+	Promotion_ListPromotionByTransactionIds_FullMethodName       = "/promotion.promotion/ListPromotionByTransactionIds"
+	Promotion_UpdateRegisterPromotion_FullMethodName             = "/promotion.promotion/UpdateRegisterPromotion"
+	Promotion_UpdateInvitationPromotion_FullMethodName           = "/promotion.promotion/UpdateInvitationPromotion"
+	Promotion_UpdateLuckyWheelPromotion_FullMethodName           = "/promotion.promotion/UpdateLuckyWheelPromotion"
+	Promotion_GetPromotionByTransactionUniqueKey_FullMethodName  = "/promotion.promotion/GetPromotionByTransactionUniqueKey"
+	Promotion_GetUserInvitePromotionInfo_FullMethodName          = "/promotion.promotion/GetUserInvitePromotionInfo"
+	Promotion_GetInvitePromotionReportList_FullMethodName        = "/promotion.promotion/GetInvitePromotionReportList"
+	Promotion_GetInvitePromotionReportDetailList_FullMethodName  = "/promotion.promotion/GetInvitePromotionReportDetailList"
+	Promotion_GetUserPromotionStatus_FullMethodName              = "/promotion.promotion/GetUserPromotionStatus"
+	Promotion_JoinPromotion_FullMethodName                       = "/promotion.promotion/JoinPromotion"
+	Promotion_QuitPromotion_FullMethodName                       = "/promotion.promotion/QuitPromotion"
+	Promotion_GetPromotionBaseInfo_FullMethodName                = "/promotion.promotion/GetPromotionBaseInfo"
+	Promotion_CreateExternalPromotion_FullMethodName             = "/promotion.promotion/CreateExternalPromotion"
+	Promotion_UpdateExternalPromotion_FullMethodName             = "/promotion.promotion/UpdateExternalPromotion"
+	Promotion_ChangeUserLotteryTimes_FullMethodName              = "/promotion.promotion/ChangeUserLotteryTimes"
+	Promotion_GetUserResidueLotteryTimes_FullMethodName          = "/promotion.promotion/GetUserResidueLotteryTimes"
+	Promotion_GetUserLotteryTimesRecord_FullMethodName           = "/promotion.promotion/GetUserLotteryTimesRecord"
+	Promotion_GetUserLotteryTimesRecordDetail_FullMethodName     = "/promotion.promotion/GetUserLotteryTimesRecordDetail"
+	Promotion_RecordUserInitialWithdrawAmountFlow_FullMethodName = "/promotion.promotion/RecordUserInitialWithdrawAmountFlow"
+	Promotion_GetUserPromotionAmountFlow_FullMethodName          = "/promotion.promotion/GetUserPromotionAmountFlow"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -89,6 +91,8 @@ type PromotionClient interface {
 	GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error)
 	GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error)
 	GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
+	RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error)
 }
 
 type promotionClient struct {
@@ -378,6 +382,24 @@ func (c *promotionClient) GetUserLotteryTimesRecordDetail(ctx context.Context, i
 	return out, nil
 }
 
+func (c *promotionClient) RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, Promotion_RecordUserInitialWithdrawAmountFlow_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error) {
+	out := new(GetUserPromotionAmountFlowResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserPromotionAmountFlow_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -413,6 +435,8 @@ type PromotionServer interface {
 	GetUserResidueLotteryTimes(context.Context, *GetUserResidueLotteryTimesRequest) (*GetUserResidueLotteryTimesResponse, error)
 	GetUserLotteryTimesRecord(context.Context, *GetUserLotteryTimesRecordRequest) (*GetUserLotteryTimesRecordResponse, error)
 	GetUserLotteryTimesRecordDetail(context.Context, *GetUserLotteryTimesRecordDetailRequest) (*GetUserLotteryTimesRecordDetailResponse, error)
+	RecordUserInitialWithdrawAmountFlow(context.Context, *RecordUserInitialWithdrawAmountFlowRequest) (*BaseResponse, error)
+	GetUserPromotionAmountFlow(context.Context, *GetUserPromotionAmountFlowRequest) (*GetUserPromotionAmountFlowResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -512,6 +536,12 @@ func (UnimplementedPromotionServer) GetUserLotteryTimesRecord(context.Context, *
 }
 func (UnimplementedPromotionServer) GetUserLotteryTimesRecordDetail(context.Context, *GetUserLotteryTimesRecordDetailRequest) (*GetUserLotteryTimesRecordDetailResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserLotteryTimesRecordDetail not implemented")
+}
+func (UnimplementedPromotionServer) RecordUserInitialWithdrawAmountFlow(context.Context, *RecordUserInitialWithdrawAmountFlowRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordUserInitialWithdrawAmountFlow not implemented")
+}
+func (UnimplementedPromotionServer) GetUserPromotionAmountFlow(context.Context, *GetUserPromotionAmountFlowRequest) (*GetUserPromotionAmountFlowResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserPromotionAmountFlow not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -1084,6 +1114,42 @@ func _Promotion_GetUserLotteryTimesRecordDetail_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_RecordUserInitialWithdrawAmountFlow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordUserInitialWithdrawAmountFlowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).RecordUserInitialWithdrawAmountFlow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_RecordUserInitialWithdrawAmountFlow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).RecordUserInitialWithdrawAmountFlow(ctx, req.(*RecordUserInitialWithdrawAmountFlowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetUserPromotionAmountFlow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserPromotionAmountFlowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserPromotionAmountFlow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserPromotionAmountFlow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserPromotionAmountFlow(ctx, req.(*GetUserPromotionAmountFlowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1214,6 +1280,14 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserLotteryTimesRecordDetail",
 			Handler:    _Promotion_GetUserLotteryTimesRecordDetail_Handler,
+		},
+		{
+			MethodName: "RecordUserInitialWithdrawAmountFlow",
+			Handler:    _Promotion_RecordUserInitialWithdrawAmountFlow_Handler,
+		},
+		{
+			MethodName: "GetUserPromotionAmountFlow",
+			Handler:    _Promotion_GetUserPromotionAmountFlow_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

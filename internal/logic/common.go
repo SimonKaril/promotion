@@ -9,6 +9,7 @@ import (
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -75,18 +76,6 @@ func paginate[T any](slice []T, page, size int) []T {
 	}
 
 	return slice[start:end]
-}
-
-func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
-	//now := time.Now().UTC()
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	now := time.Now().In(loc)
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
-	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
-	return start, end
 }
 
 func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Promotion) (start, end int64) {
@@ -392,4 +381,28 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
 		}
 	}()
+}
+
+func getAvailableLuckyWheelPromotion(l Logic, ctx context.Context, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
+	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(ctx,
+		db.PromotionCompanyScope(companyId),
+		db.EventTimeScope(happenedTime),
+		db.DisabledScope(false),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)))
+	if err != nil {
+		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
+		return nil, err
+	}
+	if len(promotions) == 0 {
+		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		return nil, nil
+	}
+
+	luckyWheelPromotion, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotions[0].Id)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
+		return nil, err
+	}
+
+	return luckyWheelPromotion, nil
 }

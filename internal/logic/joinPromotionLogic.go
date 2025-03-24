@@ -73,7 +73,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		res.Message = svcErr.ErrorSystemTxt
 		return res, nil
 	}
-	defer utils.UnlockPromotion(l.ctx, redisLock)
+	defer utils.Unlock(l.ctx, redisLock)
 
 	// 查询是否参加该活动
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId))

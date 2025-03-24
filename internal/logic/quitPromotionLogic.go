@@ -61,7 +61,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return nil, err
 	}
-	defer utils.UnlockPromotion(l.ctx, redisLock)
+	defer utils.Unlock(l.ctx, redisLock)
 
 	// 检查是否参与此活动并且非退出非完成
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId), db.Quit(0), db.Completed(0), db.PromotionFilterScope(

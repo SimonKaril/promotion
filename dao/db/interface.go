@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
@@ -73,8 +72,12 @@ func (d *DaoManager) UserSpinTimesRecordDao() UserSpinTimesRecordDao {
 	return newUserSpinTimesRecordOpr(d.conn)
 }
 
-func (d *DaoManager) UserSpinTimesDetailRecordDao() UserSpinTimesDetailRecordDao {
-	return newUserSpinTimesDetailRecordOpr(d.conn)
+func (d *DaoManager) UserSpinTimesRecordDetailDao() UserSpinTimesRecordDetailDao {
+	return newUserSpinTimesRecordDetailOpr(d.conn)
+}
+
+func (d *DaoManager) UserAmountFlowDao() UserAmountFlowDao {
+	return newUserAmountFlowOpr(d.conn)
 }
 
 func NewDaoManager(conn gorm.DB) DaoManager {
@@ -169,6 +172,7 @@ type LuckyWheelPromotionDao interface {
 	mixin.SessionMixinInterface
 	Create(ctx context.Context, promotion *model.LuckyWheelPromotion) (*model.LuckyWheelPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error)
+	ListByPromotionIds(ctx context.Context, promotionIds []int64) ([]model.LuckyWheelPromotion, error)
 	Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error)
 	BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error
 }
@@ -195,6 +199,7 @@ type UserJoinRecordDao interface {
 	Count(ctx context.Context, userId int64, scopes ...Scopef) (int64, error)
 	Get(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserJoinRecord, error)
 	Save(ctx context.Context, record ...*model.UserJoinRecord) error
+	ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
 }
 
 type TransactionDao interface {
@@ -209,14 +214,30 @@ type ExternalPromotionDao interface {
 }
 
 type UserSpinTimesRecordDao interface {
-	GetByModel(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
-	Save(ctx context.Context, m *model.UserSpinTimesRecord) error
-	List(ctx context.Context, where model.UserSpinTimesRecord, scopes ...Scopef) ([]*model.UserSpinTimesRecord, int64, error)
+	GetByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
+	Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error
+	Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error
+	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserSpinTimesRecord, error)
+	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) ([]model.UserSpinTimesRecord, error)
+	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
+	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]model.UserSpinTimesRecord, error)
 }
 
-type UserSpinTimesDetailRecordDao interface {
-	GetByModel(ctx context.Context, where model.UserSpinTimesDetailRecord) (*model.UserSpinTimesDetailRecord, error)
-	Count(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) (int64, error)
-	List(ctx context.Context, where model.UserSpinTimesDetailRecord, scopes ...Scopef) ([]*model.UserSpinTimesDetailRecord, int64, error)
-	Save(ctx context.Context, m *model.UserSpinTimesDetailRecord) error
+type UserSpinTimesRecordDetailDao interface {
+	GetByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail) (*model.UserSpinTimesRecordDetail, error)
+	Exist(ctx context.Context, where *model.UserSpinTimesRecordDetail) (bool, error)
+	Count(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error)
+	Save(ctx context.Context, m ...*model.UserSpinTimesRecordDetail) error
+	Create(ctx context.Context, m ...*model.UserSpinTimesRecordDetail) error
+	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) ([]model.UserSpinTimesRecordDetail, error)
+	CountByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error)
+}
+
+type UserAmountFlowDao interface {
+	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error)
+	ListByUserId(ctx context.Context, userId, promotionId int64) ([]model.UserAmountFlow, error)
+	GetByModel(ctx context.Context, where *model.UserAmountFlow) (*model.UserAmountFlow, error)
+	Save(ctx context.Context, m *model.UserAmountFlow) error
+	UpdateByModel(ctx context.Context, where *model.UserAmountFlow, addAmountFlow int64) error
+	Create(ctx context.Context, data []*model.UserAmountFlow) error
 }

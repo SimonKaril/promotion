@@ -366,3 +366,28 @@ func LocalizedContentsDto(LocalizedContents map[string]*promotion.LocalizedConte
 
 	return extra
 }
+
+func UserSpinTimesRecordDto(m *model.UserSpinTimesRecord) *promotion.UserLotteryTimesRecord {
+	return &promotion.UserLotteryTimesRecord{
+		Timestamp:           m.CreateTime,
+		LastDayResidueTimes: m.LastDayResidueTimes,
+		SystemGiftTimes:     m.SystemGiftTimes,
+		ManualGiftTimes:     m.ManualGiftTimes,
+		UsedTimes:           m.UsedTimes,
+		ResidueTimes:        m.ResidueTimes,
+	}
+}
+
+func UserSpinTimesRecordDetailDto(m *model.UserSpinTimesRecordDetail) *promotion.UserLotteryTimesRecordDetail {
+	detail := &promotion.UserLotteryTimesRecordDetail{
+		UserId:    m.UserId,
+		Operation: promotion.LuckyWheelLotteryTimesOperation(m.OperationType),
+		Timestamp: m.CreateTime,
+	}
+	if detail.Operation == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery {
+		detail.UsedTimes = m.Times
+	} else {
+		detail.GiftTimes = m.Times
+	}
+	return detail
+}

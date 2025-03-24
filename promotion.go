@@ -29,7 +29,9 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 
 	scheduledTask.InitScheduledTask(ctx)
-	subscriber.NewMQSubHandler(ctx).Subscriber()
+	mqHandler := subscriber.NewMQSubHandler(ctx)
+	mqHandler.Subscriber()
+	mqHandler.UserIdCollector()
 
 	c.MustSetUp()
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {

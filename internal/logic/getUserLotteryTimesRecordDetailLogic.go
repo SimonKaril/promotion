@@ -2,12 +2,11 @@ package logic
 
 import (
 	"context"
-	"time"
-
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 
@@ -29,18 +28,38 @@ func NewGetUserLotteryTimesRecordDetailLogic(ctx context.Context, svcCtx *svc.Se
 }
 
 func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(in *promotion.GetUserLotteryTimesRecordDetailRequest) (*promotion.GetUserLotteryTimesRecordDetailResponse, error) {
-	loc, err := time.LoadLocation(in.Timezone)
+	res := &promotion.GetUserLotteryTimesRecordDetailResponse{}
+	records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{
+		UserId:      in.UserId,
+		PromotionId: in.PromotionId,
+		Currency:    in.Currency,
+	},
+		db.PaginationScope(pageTo(in.Pagination)),
+		db.DescOrder("id desc"))
 	if err != nil {
-		loc = time.UTC
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
 	}
-	now := time.UnixMilli(in.Timestamp).In(loc)
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
-	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
-	list, total, err := l.svcCtx.Dao.UserSpinTimesDetailRecordDao().List(l.ctx, model.UserSpinTimesDetailRecord{UserId: in.UserId, Currency: in.Currency}, db.DescOrder("create_time"), db.PaginationScope(pageTo(in.Pagination)), db.CreateTimeBetweenScope(start, end))
+	res.Records = make([]*promotion.UserLotteryTimesRecordDetail, 0, len(records))
+	res.UserId = in.UserId
+	for _, record := range records {
+		record := record
+		res.Records = append(res.Records, dto.UserSpinTimesRecordDetailDto(&record))
+	}
+
+	count, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().CountByModel(l.ctx, &model.UserSpinTimesRecordDetail{
+		UserId:      in.UserId,
+		PromotionId: in.PromotionId,
+		Currency:    in.Currency,
+	})
 	if err != nil {
-		l.Errorf("list user spin time record err: %v", err)
-		return &promotion.GetUserLotteryTimesRecordDetailResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+		l.Errorf("UserSpinTimesRecordDetailDao.CountByModel err: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
 	}
-	in.Pagination.Total = total
-	return &promotion.GetUserLotteryTimesRecordDetailResponse{BaseResp: successResp(), Pagination: in.Pagination, Records: dto.UserSpinTimesDetailRecordsDto(list)}, nil
+
+	in.Pagination.Total = count
+	res.Pagination = in.Pagination
+
+	return res, nil
 }

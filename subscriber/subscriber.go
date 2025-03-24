@@ -12,16 +12,18 @@ import (
 )
 
 const (
-	TopicDepositOrderPromotions     = "cash.topic.promotion.deposit-order"
-	TopicDepositOrderPromotionsDied = "cash.topic.promotion.deposit-order.died"
-	TopicRegisterPromotion          = "cash.topic.promotion.register"
-	TopicRegisterPromotionDied      = "cash.topic.promotion.register.died"
-	TopicInvitePromotion            = "cash.topic.promotion.invite"
-	TopicInvitePromotionDied        = "cash.topic.promotion.invite.died"
-	TopicLuckyWheelDisbursement     = "cash.topic.promotion.lucky-wheel-disbursement"
-	TopicLuckyWheelDisbursementDied = "cash.topic.promotion.lucky-wheel-disbursement.died"
-	TopicInviteDisbursement         = "cash.topic.promotion.invite-disbursement"
-	TopicInviteDisbursementDied     = "cash.topic.promotion.invite-disbursement.died"
+	TopicDepositOrderPromotions             = "cash.topic.promotion.deposit-order"
+	TopicDepositOrderPromotionsDied         = "cash.topic.promotion.deposit-order.died"
+	TopicRegisterPromotion                  = "cash.topic.promotion.register"
+	TopicRegisterPromotionDied              = "cash.topic.promotion.register.died"
+	TopicInvitePromotion                    = "cash.topic.promotion.invite"
+	TopicInvitePromotionDied                = "cash.topic.promotion.invite.died"
+	TopicLuckyWheelDisbursement             = "cash.topic.promotion.lucky-wheel-disbursement"
+	TopicLuckyWheelDisbursementDied         = "cash.topic.promotion.lucky-wheel-disbursement.died"
+	TopicInviteDisbursement                 = "cash.topic.promotion.invite-disbursement"
+	TopicInviteDisbursementDied             = "cash.topic.promotion.invite-disbursement.died"
+	TopicGamesBetSettlementApprovalSync     = "cash.topic.games.bet-settlement-approval.sync"
+	TopicGamesBetSettlementApprovalSyncDied = "cash.topic.games.bet-settlement-approval.sync.died"
 )
 
 type MQSubHandler struct {
@@ -29,8 +31,8 @@ type MQSubHandler struct {
 	bk     broker.Broker
 }
 
-func (m *MQSubHandler) GetSvcCtx() *svc.ServiceContext {
-	return m.svcCtx
+func (p *MQSubHandler) GetSvcCtx() *svc.ServiceContext {
+	return p.svcCtx
 }
 
 func NewMQSubHandler(svcCtx *svc.ServiceContext) *MQSubHandler {
@@ -106,6 +108,24 @@ func (p *MQSubHandler) Subscriber() {
 		logx.Errorf("invite promotion disbursement sync subscriber err(%v)", err)
 		panic(0)
 	}
+
+	if _, err := p.bk.Subscribe(TopicGamesBetSettlementApprovalSync, p.BetSettlementHandler, func(opt *broker.SubscribeOptions) {
+		opt.AutoAck = false
+		opt.Queue = "group.id.promotion.lucky-wheel-promotion-bet.sync"
+	}); err != nil {
+		logx.Errorf("lucky wheelo promotion bet sync subscriber err(%v)", err)
+		panic(0)
+	}
+
+}
+
+func (p *MQSubHandler) UserIdCollector() {
+	go func() {
+		err := p.userLuckyWheelEventCollector()
+		if err != nil {
+			logx.Errorf("userLuckyWheelEventCollector err(%v)", err)
+		}
+	}()
 }
 
 func (p *MQSubHandler) retry(retryTopic, diedTopic string, event broker.Event, subscriberErr error) {

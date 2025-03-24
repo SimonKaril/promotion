@@ -70,6 +70,25 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
+	prom, err := p.getAvailableLuckyWheelPromotion(ctx, userResp.User.CompanyId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("getAvailableLuckyWheelPromotion err: %v", err)
+	} else {
+		if userResp.User.CreateTime <= prom.Promotion.MemberCreateEnd && userResp.User.CreateTime >= prom.Promotion.MemberCreateStart {
+			//发送到转盘活动去统计
+			userEvent := UserLuckyWheelEventCollector{
+				UserId:       userResp.User.Id,
+				Currency:     order.Currency,
+				MsgType:      msgTypeFromDeposit,
+				HappenedTime: order.CreateTime,
+				Event:        event,
+			}
+			eventCollector <- userEvent
+		} else {
+			logx.WithContext(ctx).Errorf("user: %d is not suitable for prom: %d", userResp.User.Id, prom.PromotionId)
+		}
+	}
+
 	logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler GetCompanyDetails %d", userResp.User.CompanyId)
 	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: userResp.User.CompanyId})
 	if err != nil {
@@ -161,7 +180,7 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 	var locks []*redis.RedisLock
 	defer func() {
 		for _, l := range locks {
-			pUtils.UnlockPromotion(ctx, l)
+			pUtils.Unlock(ctx, l)
 		}
 	}()
 

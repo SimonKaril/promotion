@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
@@ -146,11 +147,11 @@ func (l *DrawLuckyWheelLogic) spin(prizes []model.LuckyWheelPrize) *model.LuckyW
 
 func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (bool, string, error) {
 	// 获取用户抽奖次数
-	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, model.UserSpinTimesRecord{
+	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{
 		UserId:      userId,
 		PromotionId: promotionId,
 		Currency:    currency,
-	}, db.DescOrder("id DESC"))
+	}, db.DescOrder("id"))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return false, "", nil
@@ -181,7 +182,7 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 	}
 
 	if data.DailyTimesLimit > 0 {
-		start, end := GetStartAndEndOfTodayByTimezone(timezone)
+		start, end := instrument.GetStartAndEndOfTodayByTimezone(timezone)
 		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		return permitted, currency, err
 	}
@@ -202,13 +203,13 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 }
 
 func (l *DrawLuckyWheelLogic) isDrawPermittedByLimitAward(ctx context.Context, userId, promotionId int64, currency string, start, end int64, limit int32) (bool, error) {
-	where := model.UserSpinTimesDetailRecord{
+	where := model.UserSpinTimesRecordDetail{
 		UserId:        userId,
 		PromotionId:   promotionId,
 		Currency:      currency,
 		OperationType: int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
 	}
-	spinsToday, err := l.svcCtx.Dao.UserSpinTimesDetailRecordDao().Count(ctx, where, db.CreateTimeBetweenScope(start, end))
+	spinsToday, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().Count(ctx, &where, db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		l.Errorf("get user spins today failed, err: %v", err)
 		return false, err

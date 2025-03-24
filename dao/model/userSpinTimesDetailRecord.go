@@ -2,10 +2,10 @@ package model
 
 import "gorm.io/datatypes"
 
-type UserSpinTimesDetailRecordExtra struct {
+type UserSpinTimesRecordDetailExtra struct {
 	Remark string
 }
-type UserSpinTimesDetailRecord struct {
+type UserSpinTimesRecordDetail struct {
 	Id                  int64 `gorm:"primary_key"`
 	UserId              int64 `gorm:"<-:create"`
 	PromotionId         int64
@@ -15,10 +15,10 @@ type UserSpinTimesDetailRecord struct {
 	PrizeId             int64
 	Times               int32
 	OperationType       int32
-	Extra               datatypes.JSONType[UserSpinTimesDetailRecordExtra]
+	Extra               datatypes.JSONType[UserSpinTimesRecordDetailExtra]
 	AutoTimeStamp
 }
 
-func (UserSpinTimesDetailRecord) TableName() string {
-	return TableNameUserSpinTimesDetailRecord
+func (UserSpinTimesRecordDetail) TableName() string {
+	return TableNameUserSpinTimesRecordDetail
 }

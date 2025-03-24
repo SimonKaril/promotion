@@ -30,6 +30,11 @@ func (l *LuckyWheelPromotionOperator) GetByPromotionId(ctx context.Context, prom
 	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).Where(promotion).Find(promotion).Error
 }
 
+func (l *LuckyWheelPromotionOperator) ListByPromotionIds(ctx context.Context, promotionIds []int64) ([]model.LuckyWheelPromotion, error) {
+	promotions := make([]model.LuckyWheelPromotion, 0)
+	return promotions, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).Where("promotion_id IN (?)", promotionIds).Find(promotions).Error
+}
+
 func (l *LuckyWheelPromotionOperator) Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error) {
 	promotion := &model.LuckyWheelPromotion{Id: id}
 	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).First(promotion).Error

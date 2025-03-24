@@ -3,8 +3,9 @@ ALTER TABLE promotion
 ALTER TABLE lucky_wheel_prize
     ADD COLUMN `currency` varchar(16) default '' COMMENT '转盘currency下的奖项' AFTER `promotion_refer_id`;
 
-DROP TABLE IF EXISTS `user_spin_times_detail_record`;
-CREATE TABLE `user_spin_times_detail_record`
+
+DROP TABLE IF EXISTS `user_spin_times_record_detail`;
+CREATE TABLE `user_spin_times_record_detail`
 (
     `id`                          bigint                auto_increment comment '主键',
     `user_id`                     bigint                not null default 0 comment '用户id',
@@ -23,7 +24,7 @@ CREATE TABLE `user_spin_times_detail_record`
     index `idx_user_promotion` (`user_id`, `promotion_id`)
 ) engine = InnoDB
   charset = utf8mb4
-  row_format = dynamic comment '用户抽奖次数变动的记录表';
+  row_format = dynamic comment '用户抽奖次数变动的记录详情表';
 
 DROP TABLE IF EXISTS `user_spin_times_record`;
 CREATE TABLE `user_spin_times_record`
@@ -42,7 +43,26 @@ CREATE TABLE `user_spin_times_record`
     `update_time`                 bigint                not null default 0 comment '更新时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
     primary key (`id`),
-    index `idx_user_promotion` (`user_id`, `promotion_id`)
+    idx `idx_user_promotion` (`user_id`, `promotion_id`)
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '用户抽奖次数的每日统计表';
+
+DROP TABLE IF EXISTS `user_amount_flow`;
+CREATE TABLE `user_amount_flow`
+(
+    `id`                          bigint                auto_increment comment '主键',
+    `user_id`                     bigint                not null default 0 comment '用户id',
+    `promotion_id`                bigint                not null default 0 comment '活动id',
+    `currency`                    varchar(16)           not null default '' comment '币种',
+    `withdraw_amount_flow`        decimal(20,6)         not null default 0 comment '提款要求的流水的负数',
+    `promotion_amount_flow`       decimal(20,6)         not null default 0 comment '活动产生的流水',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    `update_time`                 bigint                not null default 0 comment '更新时间',
+    `delete_time`                 bigint                not null default 0 comment '删除时间',
+    primary key (`id`),
+    unique `idx_user_promotion` (`user_id`, `promotion_id`, `currency`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '用户流水值记录表';

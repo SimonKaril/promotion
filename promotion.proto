@@ -171,6 +171,7 @@ message Promotion {
   string description = 18;
   string title = 19;
   map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
+  bool autoLottery = 23;//自动抽奖
 }
 
 message DepositPromotionConditionCurrency {
@@ -936,12 +937,12 @@ message ChangeUserLotteryTimesResponse {
 message GetUserResidueLotteryTimesRequest {
   repeated int64 UserIds = 1;//用户id
   int64 PromotionId = 2;//转盘活动Id
-  string timezone = 3;//时区
 }
 
 message LotteryTimes {
   string currency = 1;
-  int64 times = 2;
+  int32 usedTimes = 2;
+  int32 residueTimes = 3;
 }
 
 message UserResidueLotteryTimes {
@@ -949,56 +950,76 @@ message UserResidueLotteryTimes {
   repeated LotteryTimes data = 2;
 }
 
-message userResidueTimes {
-  map<string, string> userResidueTimes = 1;
-}
-
 message GetUserResidueLotteryTimesResponse {
   BaseResponse baseResp = 1;
-  map<int64, userResidueTimes> userResidueTimes = 2;
+  repeated UserResidueLotteryTimes residueTimesInfo = 2;
 }
 
 message GetUserLotteryTimesRecordRequest {
   string currency = 1;
   int64 userId = 2;
-  Pagination pagination = 3;
+  int64 promotionId = 3;
+  Pagination pagination = 4;
 }
 
 message UserLotteryTimesRecord {
   int64 timestamp = 3;
-  int64 lastDayResidueTimes = 4;
-  int64 systemGiftTimes = 5;
-  int64 manualGiftTimes = 6;
-  int64 usedTimes = 7;
-  int64 residueTimes = 8;
+  int32 lastDayResidueTimes = 4;
+  int32 systemGiftTimes = 5;
+  int32 manualGiftTimes = 6;
+  int32 usedTimes = 7;
+  int32 residueTimes = 8;
 }
 
 message GetUserLotteryTimesRecordResponse {
   BaseResponse baseResp = 1;
-  repeated UserLotteryTimesRecord records = 2;
-  Pagination pagination = 3;
+  int64 userId = 2;
+  repeated UserLotteryTimesRecord records = 3;
+  Pagination pagination = 4;
 }
 
 message GetUserLotteryTimesRecordDetailRequest {
-  int64 timestamp = 1;
-  string currency = 2;
-  int64 userId = 3;
+  string currency = 1;
+  int64 userId = 2;
+  int64 promotionId = 3;
   Pagination pagination = 4;
-  string timezone = 5;//时区
 }
 
 message UserLotteryTimesRecordDetail {
   int64 userId = 1;
   int64 timestamp = 2;
-  int64 giftTimes = 3;
-  int64 usedTimes = 4;
+  int32 giftTimes = 3;
+  int32 usedTimes = 4;
   LuckyWheelLotteryTimesOperation operation = 5;
 }
 
 message GetUserLotteryTimesRecordDetailResponse {
   BaseResponse baseResp = 1;
-  repeated UserLotteryTimesRecordDetail records = 2;
-  Pagination pagination = 3;
+  int64 userId = 2;
+  repeated UserLotteryTimesRecordDetail records = 3;
+  Pagination pagination = 4;
+}
+
+message RecordUserInitialWithdrawAmountFlowRequest {
+  string currency = 1;
+  string amountFLow = 2;
+  int64 userId = 3;
+  int64 promotionId = 4;
+}
+
+message GetUserPromotionAmountFlowRequest {
+  int64 userId = 1;
+  int64 promotionId = 2;
+  string currency = 3;
+}
+
+message GetUserPromotionAmountFlowResponse {
+  BaseResponse baseResp = 1;
+  string currency = 2;
+  string depositTotalAmount = 3; //累计充值
+  string totalAmountFLow = 4; //累计流水
+  string withdrawTotalAmountFlow = 5; //提款需要的流水
+  int64 id = 6;
 }
 
 service promotion {
@@ -1033,4 +1054,6 @@ service promotion {
   rpc GetUserResidueLotteryTimes(GetUserResidueLotteryTimesRequest) returns (GetUserResidueLotteryTimesResponse);
   rpc GetUserLotteryTimesRecord(GetUserLotteryTimesRecordRequest) returns (GetUserLotteryTimesRecordResponse);
   rpc GetUserLotteryTimesRecordDetail(GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
+  rpc RecordUserInitialWithdrawAmountFlow(RecordUserInitialWithdrawAmountFlowRequest) returns (BaseResponse);
+  rpc GetUserPromotionAmountFlow(GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
 }

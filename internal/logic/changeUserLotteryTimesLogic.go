@@ -50,21 +50,32 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		record.ResidueTimes -= in.Times
 	}
 
-	err = l.svcCtx.Dao.UserSpinTimesRecordDao().Save(l.ctx, record)
-	if err != nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
-
-	detailRecord := model.UserSpinTimesDetailRecord{
-		UserId:        in.UserId,
-		PromotionId:   in.PromotionId,
-		Currency:      in.Currency,
-		Times:         in.Times,
-		OperationType: int32(in.Operation),
-		Extra:         datatypes.NewJSONType(model.UserSpinTimesDetailRecordExtra{Remark: in.Remark}),
-	}
-	err = l.svcCtx.Dao.UserSpinTimesDetailRecordDao().Save(l.ctx, &detailRecord)
+	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
+	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
+	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
+		func() error {
+			err = recordDao.Save(l.ctx, record)
+			if err != nil {
+				return err
+			}
+			return nil
+		},
+		func() error {
+			recordDetail := model.UserSpinTimesRecordDetail{
+				UserId:        in.UserId,
+				PromotionId:   in.PromotionId,
+				Currency:      in.Currency,
+				Times:         in.Times,
+				OperationType: int32(in.Operation),
+				Extra:         datatypes.NewJSONType(model.UserSpinTimesRecordDetailExtra{Remark: in.Remark}),
+			}
+			err = detailRecordDao.Save(l.ctx, &recordDetail)
+			if err != nil {
+				return err
+			}
+			return nil
+		},
+	})
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil

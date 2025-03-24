@@ -1,0 +1,22 @@
+package model
+
+import (
+	"github.com/shopspring/decimal"
+	"gorm.io/datatypes"
+)
+
+type UserAmountFlowExtra struct{}
+type UserAmountFlow struct {
+	Id                  int64           `gorm:"primary_key"`
+	UserId              int64           `gorm:"<-:create"`
+	PromotionId         int64           `gorm:"<-:create"`
+	Currency            string          `gorm:"<-:create"`
+	WithdrawAmountFlow  decimal.Decimal `gorm:"<-:create"` //参加活动的时候提款要求流水的负数
+	PromotionAmountFlow decimal.Decimal `gorm:"<-:create"` //活动产生的流水
+	Extra               datatypes.JSONType[UserAmountFlowExtra]
+	AutoTimeStamp
+}
+
+func (UserAmountFlow) TableName() string {
+	return TableNameUserAmountFlow
+}

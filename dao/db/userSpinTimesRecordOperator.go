@@ -1,0 +1,62 @@
+package db
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/database/mixin"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"gorm.io/gorm"
+)
+
+type UserSpinTimesRecordOperator struct {
+	mixin.SessionMixin
+}
+
+func newUserSpinTimesRecordOpr(conn gorm.DB) *UserSpinTimesRecordOperator {
+	opr := &UserSpinTimesRecordOperator{}
+	opr.SetTable(model.TableNameUserSpinTimesRecord)
+	opr.SetConnection(conn)
+	return opr
+}
+
+func (u *UserSpinTimesRecordOperator) GetByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error) {
+	var m model.UserSpinTimesRecord
+	return &m, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).First(&m).Error
+}
+
+func (u *UserSpinTimesRecordOperator) Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error {
+	return u.GetSessionContext(ctx).Save(m).Error
+}
+
+func (u *UserSpinTimesRecordOperator) Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error {
+	return u.GetSessionContext(ctx).Create(m).Error
+}
+
+func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserSpinTimesRecord, error) {
+	list := make([]model.UserSpinTimesRecord, 0, len(userIds))
+
+	subQuery := u.GetSessionContext(ctx).
+		Select("user_id, MAX(id) AS latest_id").
+		Where("user_id IN (?)", userIds).
+		Where("promotion_id = ?", promotionId).
+		Group("user_id").
+		Order("currency")
+
+	return list, u.GetSessionContext(ctx).
+		Joins("JOIN ? AS latest ON user_spin_times_record.user_id = latest.user_id AND user_spin_times_record.id = latest.latest_id", subQuery).
+		Find(&list).Error
+}
+
+func (u *UserSpinTimesRecordOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) ([]model.UserSpinTimesRecord, error) {
+	list := make([]model.UserSpinTimesRecord, 0)
+	return list, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&list).Error
+}
+
+func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error) {
+	var count int64
+	return count, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Count(&count).Error
+}
+
+func (u *UserSpinTimesRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]model.UserSpinTimesRecord, error) {
+	list := make([]model.UserSpinTimesRecord, 0)
+	return list, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Where("promotion_id = ?", promotionId).Scopes(scopes...).Find(&list).Error
+}

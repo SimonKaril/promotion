@@ -68,6 +68,8 @@ type (
 	GetUserLotteryTimesRecordDetailResponse      = promotion.GetUserLotteryTimesRecordDetailResponse
 	GetUserLotteryTimesRecordRequest             = promotion.GetUserLotteryTimesRecordRequest
 	GetUserLotteryTimesRecordResponse            = promotion.GetUserLotteryTimesRecordResponse
+	GetUserPromotionAmountFlowRequest            = promotion.GetUserPromotionAmountFlowRequest
+	GetUserPromotionAmountFlowResponse           = promotion.GetUserPromotionAmountFlowResponse
 	GetUserPromotionStatusRequest                = promotion.GetUserPromotionStatusRequest
 	GetUserPromotionStatusResponse               = promotion.GetUserPromotionStatusResponse
 	GetUserResidueLotteryTimesRequest            = promotion.GetUserResidueLotteryTimesRequest
@@ -115,6 +117,7 @@ type (
 	PromotionUpdate                              = promotion.PromotionUpdate
 	QuitPromotionRequest                         = promotion.QuitPromotionRequest
 	QuitPromotionResponse                        = promotion.QuitPromotionResponse
+	RecordUserInitialWithdrawAmountFlowRequest   = promotion.RecordUserInitialWithdrawAmountFlowRequest
 	RegisterPromotion                            = promotion.RegisterPromotion
 	RegisterPromotionCondition                   = promotion.RegisterPromotionCondition
 	RegisterPromotionConditionCreate             = promotion.RegisterPromotionConditionCreate
@@ -171,6 +174,8 @@ type (
 		GetUserResidueLotteryTimes(ctx context.Context, in *GetUserResidueLotteryTimesRequest, opts ...grpc.CallOption) (*GetUserResidueLotteryTimesResponse, error)
 		GetUserLotteryTimesRecord(ctx context.Context, in *GetUserLotteryTimesRecordRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordResponse, error)
 		GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
+		RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -337,4 +342,14 @@ func (m *defaultPromotionZrpcClient) GetUserLotteryTimesRecord(ctx context.Conte
 func (m *defaultPromotionZrpcClient) GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetUserLotteryTimesRecordDetail(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.RecordUserInitialWithdrawAmountFlow(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserPromotionAmountFlow(ctx, in, opts...)
 }

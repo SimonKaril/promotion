@@ -4,12 +4,12 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
 type LuckyWheelPrizeOperator struct {
@@ -52,7 +52,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			return err
 		}
 		//创建用户抽奖详细记录
-		if err := tx.Create(&model.UserSpinTimesDetailRecord{
+		if err := tx.Create(&model.UserSpinTimesRecordDetail{
 			UserId:              userId,
 			PromotionId:         promotionId,
 			Currency:            currency,
@@ -102,7 +102,8 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 		Currency:    currency,
 	}
 
-	start, end := GetStartAndEndOfTodayByTimezone(timezone)
+	start, end :=
+		instrument.GetStartAndEndOfTodayByTimezone(timezone)
 
 	var record model.UserSpinTimesRecord
 	err := db.Where(&where).Where(CreateTimeBetweenScope(start, end)).First(&record).Error
@@ -111,39 +112,29 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 		record.ResidueTimes -= 1
 		db.Save(&record)
 		return &record, nil
-	} else {
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, err
-		}
-		//没有找到今日的记录，则新生成一个，首先找到前面日期的记录
-		var lastRecord model.UserSpinTimesRecord
-		newRecord := model.UserSpinTimesRecord{
-			UserId:      userId,
-			PromotionId: promotionId,
-			Currency:    currency,
-		}
-		err = db.Where(&where).Order("id DESC").First(&lastRecord).Error
-		if err == nil {
-			newRecord.LastDayResidueTimes = lastRecord.ResidueTimes
-			newRecord.ResidueTimes = lastRecord.ResidueTimes
-		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, err
-		}
-
-		if err := db.Create(&newRecord).Error; err != nil {
-			return nil, err
-		}
-		return &newRecord, nil
 	}
-}
 
-func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
 	}
-	now := time.Now().In(loc)
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
-	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
-	return start, end
+	//没有找到今日的记录，则新生成一个，首先找到前面日期的记录
+	var lastRecord model.UserSpinTimesRecord
+	newRecord := model.UserSpinTimesRecord{
+		UserId:      userId,
+		PromotionId: promotionId,
+		Currency:    currency,
+	}
+	err = db.Where(&where).Order("id DESC").First(&lastRecord).Error
+	if err == nil {
+		newRecord.LastDayResidueTimes = lastRecord.ResidueTimes
+		newRecord.ResidueTimes = lastRecord.ResidueTimes
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	if err := db.Create(&newRecord).Error; err != nil {
+		return nil, err
+	}
+	return &newRecord, nil
+
 }
