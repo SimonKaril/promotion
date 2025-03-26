@@ -4,7 +4,6 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/users"
-	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/worker"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -21,32 +20,33 @@ var (
 	svcCtx *svc.ServiceContext
 )
 
-func Init(svc *svc.ServiceContext) worker.Worker {
+func Init(svc *svc.ServiceContext) []worker.Worker {
 	svcCtx = svc
 
-	w := worker.New(svc.TemporalCli, RegisterPromotionWorkflowTaskQueue, worker.Options{})
+	workers := make([]worker.Worker, 0)
+
+	registerPromW := worker.New(svc.TemporalCli, RegisterPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, registerPromW)
 
 	// This worker hosts both Workflow and Activity functions.
-	w.RegisterWorkflow(RegisterPromotionWorkflow)
-	w.RegisterActivity(GetUserActivity)
-	w.RegisterActivity(GetRegisterPromotionActivity)
-	w.RegisterActivity(CreatePromotionTransactionActivity)
-	w.RegisterActivity(GrantPromotionBonusActivity)
+	registerPromW.RegisterWorkflow(RegisterPromotionWorkflow)
+	registerPromW.RegisterActivity(GetUserActivity)
+	registerPromW.RegisterActivity(GetRegisterPromotionActivity)
+	registerPromW.RegisterActivity(CreatePromotionTransactionActivity)
+	registerPromW.RegisterActivity(GrantPromotionBonusActivity)
 
-	w.RegisterWorkflow(DepositPromotionWorkflow)
-	w.RegisterActivity(ListAvailableDepositPromotionActivity)
-	w.RegisterActivity(GetCompanyActivity)
-	w.RegisterActivity(ApplyEligiblePromotionsActivity)
-	w.RegisterActivity(SumAmountForUserDepositActivity)
+	depositPromW := worker.New(svc.TemporalCli, DepositPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, depositPromW)
 
-	// Start listening to the Task Queue.
-	err := w.Start()
-	if err != nil {
-		logx.Errorf("unable to start Worker (%+v)", err)
-		panic(0)
-	}
+	depositPromW.RegisterWorkflow(DepositPromotionWorkflow)
+	depositPromW.RegisterActivity(GetUserActivity)
+	depositPromW.RegisterActivity(GrantPromotionBonusActivity)
+	depositPromW.RegisterActivity(ListAvailableDepositPromotionActivity)
+	depositPromW.RegisterActivity(GetCompanyActivity)
+	depositPromW.RegisterActivity(ApplyEligiblePromotionsActivity)
+	depositPromW.RegisterActivity(SumAmountForUserDepositActivity)
 
-	return w
+	return workers
 }
 
 func CreatePromotionTransactionActivity(ctx context.Context, promTrans *model.PromotionTransaction) error {

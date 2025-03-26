@@ -11,9 +11,8 @@ import (
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/workflows"
-	"github.com/zeromicro/go-zero/core/logx"
-
 	"github.com/zeromicro/go-zero/core/conf"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -30,9 +29,15 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 
-	worker := workflows.Init(ctx)
-	defer worker.Stop()
-	fmt.Printf("Starting temporal worker at %s, %s...\n", ctx.Config.Temporal.HostPort, ctx.Config.Temporal.Namespace)
+	workers := workflows.Init(ctx)
+	for _, w := range workers {
+		err := w.Start()
+		if err != nil {
+			logx.Errorf("unable to start Worker (%+v)", err)
+			panic(0)
+		}
+		defer w.Stop()
+	}
 
 	scheduledTask.InitScheduledTask(ctx)
 	subscriber.NewMQSubHandler(ctx).Subscriber()
