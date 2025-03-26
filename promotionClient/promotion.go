@@ -140,7 +140,6 @@ type (
 	UserLotteryTimesRecordDetail                 = promotion.UserLotteryTimesRecordDetail
 	UserPromotionStat                            = promotion.UserPromotionStat
 	UserResidueLotteryTimes                      = promotion.UserResidueLotteryTimes
-	UserResidueTimes                             = promotion.UserResidueTimes
 
 	PromotionZrpcClient interface {
 		CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)
