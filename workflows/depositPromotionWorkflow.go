@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
@@ -125,15 +126,19 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, user *users.User, time
 		}
 		// 未触发奖励则跳过
 		if reward == nil {
+			logx.WithContext(ctx).Infof("promotion %d not triggered", promo.Id)
 			continue
 		}
 		rewards = append(rewards, *reward)
 		// 如果是游戏活动，则只触发一次，并且标记合并订单金额
 		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
+			logx.WithContext(ctx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
 			rewards = []PromotionReward{*reward}
 			break
 		}
 	}
+
+	logx.WithContext(ctx).Infof("rewards: %+v for order: %d", rewards, order.Id)
 
 	return grantRewards(ctx, rewards, order)
 }

@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"gorm.io/gorm"
 	"sort"
@@ -29,11 +30,13 @@ func processPromotion(ctx context.Context, promo *model.Promotion, user *users.U
 		record, err := svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, scopes...)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
+				logx.WithContext(ctx).Infof("UserJoinRecord not found, promotionId: %d, userId: %d", promo.Id, user.Id)
 				return nil, nil
 			}
 			return nil, err
 		}
 		if record == nil {
+			logx.WithContext(ctx).Infof("UserJoinRecord not found, promotionId: %d, userId: %d", promo.Id, user.Id)
 			return nil, nil
 		}
 	}
@@ -52,6 +55,8 @@ func processPromotion(ctx context.Context, promo *model.Promotion, user *users.U
 		}
 		return applyFirstDepositPromotion(ctx, firstDeposit, user, order, timezone, record)
 	}
+
+	logx.WithContext(ctx).Infof("Unknown promotion type, promotionId: %d", promo.Id)
 
 	return nil, nil
 }
@@ -281,9 +286,11 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 		return nil, nil
 	}
 	if !utils.SliceHas(depositProm.DepositConfigIdList, order.DepositConfigId) {
+		logx.WithContext(ctx).Infof("DepositConfigIdList not match, promotionId: %d, order: %+v", depositProm.PromotionId, order)
 		return nil, nil
 	}
 	if user.CreateTime < depositProm.Promotion.MemberCreateStart || user.CreateTime > depositProm.Promotion.MemberCreateEnd {
+		logx.WithContext(ctx).Infof("User create time not match, promotionId: %d, user: %+v", depositProm.PromotionId, user)
 		return nil, nil
 	}
 
@@ -293,6 +300,7 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 		return nil, err
 	}
 	if condition == nil {
+		logx.WithContext(ctx).Infof("DepositPromotionCondition not found, promotionId: %d, order: %+v", depositProm.PromotionId, order)
 		return nil, nil
 	}
 
@@ -311,6 +319,7 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 			return nil, err
 		}
 		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
+			logx.WithContext(ctx).Infof("Promotion daily limit exceeded, promotionId: %d, order: %+v", depositProm.PromotionId, order)
 			return nil, nil
 		}
 	}
@@ -339,11 +348,13 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 		return nil, nil
 	}
 	if !utils.SliceHas(firstDepositProm.DepositConfigIdList, order.DepositConfigId) {
+		logx.WithContext(ctx).Infof("DepositConfigIdList not match, promotionId: %d, order: %+v", firstDepositProm.PromotionId, order)
 		return nil, nil
 	}
 
 	// 确定用户创建时间在活动设置区间内，由于优惠活动的设置可能已经发生变更，这里必须要每次进行判断
 	if user.CreateTime < firstDepositProm.Promotion.MemberCreateStart || user.CreateTime > firstDepositProm.Promotion.MemberCreateEnd {
+		logx.WithContext(ctx).Infof("User create time not match, promotionId: %d, user: %+v", firstDepositProm.PromotionId, user)
 		return nil, nil
 	}
 
@@ -393,12 +404,14 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 		return nil, errors.Errorf("GetFirstDepositOrder err(%+v)", orderResp.BaseResp)
 	}
 	if orderResp.DepositOrder.Id != order.Id {
+		logx.WithContext(ctx).Infof("Not first deposit order, promotionId: %d, order: %+v", firstDepositProm.PromotionId, order)
 		return nil, nil
 	}
 
 	// 找出符合当前订单情况的充值条件，优先挑选条件设置中充值金额高的
 	condition, conditionCurrency := lookupFirstDepositPromotionCondition(ctx, order, firstDepositProm)
 	if condition == nil {
+		logx.WithContext(ctx).Infof("FirstDepositPromotionCondition not found, promotionId: %d, order: %+v", firstDepositProm.PromotionId, order)
 		return nil, nil
 	}
 
