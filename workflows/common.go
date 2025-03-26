@@ -2,6 +2,8 @@ package workflows
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/users"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/worker"
 
@@ -26,7 +28,7 @@ func Init(svc *svc.ServiceContext) worker.Worker {
 
 	// This worker hosts both Workflow and Activity functions.
 	w.RegisterWorkflow(RegisterPromotionWorkflow)
-	w.RegisterActivity(GetUser)
+	w.RegisterActivity(GetUserActivity)
 	w.RegisterActivity(GetRegisterPromotionActivity)
 	w.RegisterActivity(CreatePromotionTransactionActivity)
 	w.RegisterActivity(GrantPromotionBonusActivity)
@@ -102,14 +104,139 @@ func MapPromotionModeToWalletType(mode promotion.PromotionMode) cashFlow.WalletT
 	}
 }
 
-func GrantPromotionBonusActivity(ctx context.Context, args grantPromotionBonusArgs) error {
-	req := args.ToCashFlowGrantPromotionRequest()
+func GrantPromotionBonusActivity(ctx context.Context, req *cashFlow.GrantPromotionRequest) (*cashFlow.GrantPromotionResponse, error) {
 	resp, err := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn()).GrantPromotion(ctx, req)
 	if err != nil {
-		return err
+		return nil, errors.Errorf("GrantPromotion err(%+v)", err)
 	}
 	if resp.BaseResp.Code != svcErr.Success {
-		return errors.Errorf("GrantPromotion req(%+v) err(%+v)", req, resp.BaseResp)
+		return nil, errors.Errorf("GrantPromotion err(%+v)", resp.BaseResp)
 	}
-	return nil
+	return resp, nil
+}
+
+func GetUserActivity(ctx context.Context, userId int64) (*users.User, error) {
+	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil {
+		return nil, errors.Errorf("GetUserInfoByUserId err(%+v)", err)
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetUserInfoByUserId err(%+v)", resp.BaseResp)
+	}
+
+	return resp.User, nil
+}
+
+func GetCompanyActivity(ctx context.Context, companyId int64) (*users.Company, error) {
+	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
+	if err != nil {
+		return nil, errors.Errorf("GetCompanyDetails err(%+v)", err)
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetCompanyDetails err(%+v)", resp.BaseResp)
+	}
+
+	return resp.Element.Company, nil
+}
+
+func SumAmountForUserDepositActivity(ctx context.Context, req *cashFlow.SumAmountForUserDepositRequest) (decimal.Decimal, error) {
+	sumResp, err := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, req)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit err(%+v)", err)
+	}
+	if sumResp.BaseResp.Code != svcErr.Success {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit err(%+v)", sumResp.BaseResp)
+	}
+
+	sum, err := decimal.NewFromString(sumResp.Sum)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
+	}
+
+	return sum, nil
+}
+
+func ListPromotionTransactionActivity(ctx context.Context, where model.PromotionTransaction, start, end int64) ([]model.PromotionTransaction, error) {
+	return svcCtx.Dao.PromotionTransactionDao().List(ctx, where, start, end)
+}
+
+type PromotionReward struct {
+	PromotionMode          promotion.PromotionMode
+	Amount                 decimal.Decimal
+	PromotionId            int64
+	BonusRequireAmountFlow decimal.Decimal
+	GameTypeList           []model.GameType
+	MergeOrderAmount       bool
+	ExtraRequireAmountFlow decimal.Decimal
+	TransactionId          string
+	ConditionId            int64
+	ConditionCurrencyId    int64
+	UserId                 int64
+	Currency               string
+	PromotionKey           int32
+	UserJoinRecord         *model.UserJoinRecord
+}
+
+func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
+	gameTypes := make([]*cashFlow.GameType, 0, len(r.GameTypeList))
+	for _, t := range r.GameTypeList {
+		gameTypes = append(gameTypes, &cashFlow.GameType{
+			Type:    t.Type,
+			SubType: t.SubType,
+		})
+	}
+	return &cashFlow.PromotionInfo{
+		WalletType:                 r.PromotionModeToWalletType(),
+		Amount:                     r.Amount.String(),
+		PromotionId:                r.PromotionId,
+		RequireAmountFlow:          r.BonusRequireAmountFlow.String(),
+		GameTypeList:               gameTypes,
+		MergeDeposit:               r.MergeOrderAmount,
+		CashExtraRequireAmountFlow: r.ExtraRequireAmountFlow.String(),
+	}
+}
+
+func (r *PromotionReward) PromotionModeToWalletType() cashFlow.WalletType {
+	return MapPromotionModeToWalletType(r.PromotionMode)
+}
+
+func (r *PromotionReward) ToPromotionTransaction() *model.PromotionTransaction {
+	return &model.PromotionTransaction{
+		TransactionId:       r.TransactionId,
+		PromotionId:         r.PromotionId,
+		ConditionId:         r.ConditionId,
+		ConditionCurrencyId: r.ConditionCurrencyId,
+		UserId:              r.UserId,
+		Amount:              r.Amount,
+		Currency:            r.Currency,
+		Key:                 r.PromotionKey,
+	}
+}
+
+func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
+	transactions := make([]*model.PromotionTransaction, 0, len(rewards))
+	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
+	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
+	for _, reward := range rewards {
+		if reward.UserJoinRecord != nil {
+			reward.UserJoinRecord.CompleteTime = order.CreateTime
+			userJoinRecords = append(userJoinRecords, reward.UserJoinRecord)
+		}
+		// 无效金额和不需要记录交易情况（比如只是记录活动参与）直接返回nil
+		if reward.Amount.IsZero() {
+			continue
+		}
+		txn := reward.ToPromotionTransaction()
+		transactions = append(transactions, txn)
+		promotionInfo := reward.ToCashFlowPromotionInfo()
+		promotionInfo.TransactionId = txn.GetNewUniqueKey()
+		promotionInfoList = append(promotionInfoList, promotionInfo)
+	}
+	req := &cashFlow.GrantPromotionRequest{
+		MerchantUniqueOrderId: order.MerchantUniqueOrderId,
+		Currency:              order.Currency,
+		UserId:                order.UserId,
+		PromotionList:         promotionInfoList,
+	}
+	return transactions, userJoinRecords, req
 }

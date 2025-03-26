@@ -5,11 +5,9 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
-	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"github.com/pkg/errors"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 	"time"
@@ -36,7 +34,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	ctx = workflow.WithActivityOptions(ctx, options)
 
 	var user *users.User
-	err := workflow.ExecuteActivity(ctx, GetUser, userId).Get(ctx, &user)
+	err := workflow.ExecuteActivity(ctx, GetUserActivity, userId).Get(ctx, &user)
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +85,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 				}
 
 				var grantResp *cashFlow.GrantPromotionResponse
-				err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs).Get(ctx, &grantResp)
+				err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
 				if err != nil {
 					return "", err
 				}
@@ -96,19 +94,6 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	}
 
 	return fmt.Sprintf("register promotion for user(%d) success", user.Id), nil
-}
-
-// GetUser 获取用户信息
-func GetUser(ctx context.Context, userId int64) (*users.User, error) {
-	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil {
-		return nil, err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		return nil, errors.Errorf("get user info err(%+v)", resp.BaseResp)
-	}
-
-	return resp.User, nil
 }
 
 // GetRegisterPromotionActivity 获取用户匹配的注册活动
