@@ -41,9 +41,10 @@ func (u *UserSpinTimesRecordDetailOperator) Create(ctx context.Context, m ...*mo
 	return u.GetSessionContext(ctx).Create(m).Error
 }
 
-func (u *UserSpinTimesRecordDetailOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) ([]model.UserSpinTimesRecordDetail, error) {
+func (u *UserSpinTimesRecordDetailOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, []model.UserSpinTimesRecordDetail, error) {
 	list := make([]model.UserSpinTimesRecordDetail, 0)
-	return list, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&list).Error
+	var total int64
+	return total, list, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&list).Limit(-1).Offset(-1).Count(&total).Error
 }
 
 func (u *UserSpinTimesRecordDetailOperator) CountByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error) {

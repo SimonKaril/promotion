@@ -30,7 +30,7 @@ func NewGetUserLotteryTimesRecordLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion.GetUserLotteryTimesRecordRequest) (*promotion.GetUserLotteryTimesRecordResponse, error) {
 	res := &promotion.GetUserLotteryTimesRecordResponse{}
 
-	records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
+	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
 		UserId:      in.UserId,
 		PromotionId: in.PromotionId,
 		Currency:    in.Currency,
@@ -49,18 +49,7 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 		res.Records = append(res.Records, dto.UserSpinTimesRecordDto(&record))
 	}
 
-	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(l.ctx, &model.UserSpinTimesRecord{
-		UserId:      in.UserId,
-		PromotionId: in.PromotionId,
-		Currency:    in.Currency,
-	})
-	if err != nil {
-		l.Errorf("UserSpinTimesRecordDao.CountByModel err: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
-
-	in.Pagination.Total = count
+	in.Pagination.Total = total
 	res.Pagination = in.Pagination
 
 	return res, nil

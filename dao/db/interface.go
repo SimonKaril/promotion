@@ -218,7 +218,7 @@ type UserSpinTimesRecordDao interface {
 	Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserSpinTimesRecord, error)
-	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) ([]model.UserSpinTimesRecord, error)
+	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []model.UserSpinTimesRecord, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
 	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]model.UserSpinTimesRecord, error)
 }
@@ -229,7 +229,7 @@ type UserSpinTimesRecordDetailDao interface {
 	Count(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error)
 	Save(ctx context.Context, m ...*model.UserSpinTimesRecordDetail) error
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecordDetail) error
-	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) ([]model.UserSpinTimesRecordDetail, error)
+	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, []model.UserSpinTimesRecordDetail, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error)
 }
 
