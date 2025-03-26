@@ -33,6 +33,12 @@ func Init(svc *svc.ServiceContext) worker.Worker {
 	w.RegisterActivity(CreatePromotionTransactionActivity)
 	w.RegisterActivity(GrantPromotionBonusActivity)
 
+	w.RegisterWorkflow(DepositPromotionWorkflow)
+	w.RegisterActivity(ListAvailableDepositPromotionActivity)
+	w.RegisterActivity(GetCompanyActivity)
+	w.RegisterActivity(ApplyEligiblePromotionsActivity)
+	w.RegisterActivity(SumAmountForUserDepositActivity)
+
 	// Start listening to the Task Queue.
 	err := w.Start()
 	if err != nil {
