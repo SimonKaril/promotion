@@ -25,7 +25,7 @@ func NewGetUserPromotionAmountFlowLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promotion.GetUserPromotionAmountFlowRequest) (*promotion.GetUserPromotionAmountFlowResponse, error) {
-	res := &promotion.GetUserPromotionAmountFlowResponse{}
+	res := &promotion.GetUserPromotionAmountFlowResponse{BaseResp: successResp()}
 
 	userAmountFlow, err := l.svcCtx.Dao.UserAmountFlowDao().GetByModel(l.ctx, &model.UserAmountFlow{
 		UserId:      in.UserId,
@@ -42,6 +42,8 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 	res.WithdrawTotalAmountFlow = userAmountFlow.WithdrawAmountFlow.String()
 	res.TotalAmountFLow = userAmountFlow.PromotionAmountFlow.String()
 	res.Id = userAmountFlow.Id
+	res.DepositTotalAmount = "0"
+	res.PromotionId = userAmountFlow.PromotionId
 
 	return res, nil
 }

@@ -179,8 +179,10 @@ type LuckyWheelPromotionDao interface {
 
 type LuckyWheelPrizeDao interface {
 	mixin.SessionMixinInterface
-	GetByPromotionReferId(ctx context.Context, referId int64) ([]model.LuckyWheelPrize, error)
+	Get(ctx context.Context, id int64) (*model.LuckyWheelPrize, error)
+	GetByModel(ctx context.Context, where *model.LuckyWheelPrize) ([]*model.LuckyWheelPrize, error)
 	AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId int64, transactionId, currency, timezone string) (bool, error)
+	AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId int64, transactionId string, record *model.UserSpinTimesRecord) (bool, error)
 	GetTodayUserSpinTimesRecord(ctx context.Context, db *gorm.DB, userId, promotionId int64, currency, timezone string) (*model.UserSpinTimesRecord, error)
 }
 
@@ -217,10 +219,11 @@ type UserSpinTimesRecordDao interface {
 	GetByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error)
 	Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error
-	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserSpinTimesRecord, error)
-	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []model.UserSpinTimesRecord, error)
+	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]*model.UserSpinTimesRecord, error)
+	PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error)
+	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
-	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]model.UserSpinTimesRecord, error)
+	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)
 }
 
 type UserSpinTimesRecordDetailDao interface {

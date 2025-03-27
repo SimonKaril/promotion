@@ -1,7 +1,9 @@
 module git.168tzi.com/cash/promotion
 
 go 1.22.3
-
+replace (
+	git.168tzi.com/cash/common => ../common
+)
 require (
 	git.168tzi.com/cash/common v1.1.41-0.20250320065007-5c6578162e50
 	github.com/jinzhu/copier v0.4.0

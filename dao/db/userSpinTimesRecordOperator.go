@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"gorm.io/gorm"
+	"time"
 )
 
 type UserSpinTimesRecordOperator struct {
@@ -31,33 +32,52 @@ func (u *UserSpinTimesRecordOperator) Create(ctx context.Context, m ...*model.Us
 	return u.GetSessionContext(ctx).Create(m).Error
 }
 
-func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserSpinTimesRecord, error) {
-	list := make([]model.UserSpinTimesRecord, 0, len(userIds))
+func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]*model.UserSpinTimesRecord, error) {
+	list := make([]*model.UserSpinTimesRecord, 0, len(userIds))
 
 	subQuery := u.GetSessionContext(ctx).
-		Select("user_id, MAX(id) AS latest_id").
+		Select("user_id AS uid, MAX(id) AS latest_id").
 		Where("user_id IN (?)", userIds).
 		Where("promotion_id = ?", promotionId).
-		Group("user_id").
-		Order("currency")
+		Group("uid").
+		Group("currency")
 
 	return list, u.GetSessionContext(ctx).
-		Joins("JOIN ? AS latest ON user_spin_times_record.user_id = latest.user_id AND user_spin_times_record.id = latest.latest_id", subQuery).
+		Joins("JOIN (?) AS latest ON user_spin_times_record.user_id = latest.uid AND user_spin_times_record.id = latest.latest_id", subQuery).
 		Find(&list).Error
 }
 
-func (u *UserSpinTimesRecordOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []model.UserSpinTimesRecord, error) {
-	list := make([]model.UserSpinTimesRecord, 0)
+func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error) {
+	list := make([]*model.UserSpinTimesRecord, 0, pageSize)
+
+	query := u.GetSessionContext(ctx).
+		Select("id, user_id, currency, residue_time").
+		Where("promotion_id = ?", promotionId).
+		Where("residue_time > 0").
+		Where("create_time <= ?", time.Now()).
+		Where("create_time >= ?", time.Now().Sub(time.UnixMilli(time.Now().UnixMilli()-24*time.Hour.Milliseconds()))).
+		Limit(pageSize).
+		Offset(offset)
+
+	return list, query.Find(&list).Error
+}
+
+func (u *UserSpinTimesRecordOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error) {
+	list := make([]*model.UserSpinTimesRecord, 0)
 	var total int64
 	return total, list, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&list).Limit(-1).Offset(-1).Count(&total).Error
 }
 
 func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error) {
 	var count int64
-	return count, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Count(&count).Error
+	if where != nil {
+		return count, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Count(&count).Error
+	} else {
+		return count, u.GetSessionContext(ctx).Scopes(scopes...).Count(&count).Error
+	}
 }
 
-func (u *UserSpinTimesRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]model.UserSpinTimesRecord, error) {
-	list := make([]model.UserSpinTimesRecord, 0)
+func (u *UserSpinTimesRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error) {
+	list := make([]*model.UserSpinTimesRecord, 0)
 	return list, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Where("promotion_id = ?", promotionId).Scopes(scopes...).Find(&list).Error
 }

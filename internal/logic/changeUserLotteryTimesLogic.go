@@ -42,12 +42,10 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 	switch in.Operation {
 	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationManual:
 		record.ManualGiftTimes += in.Times
-		record.UsedTimes += in.Times
-		record.ResidueTimes -= in.Times
+		record.ResidueTimes += in.Times
 	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationSystem:
 		record.SystemGiftTimes += in.Times
-		record.UsedTimes += in.Times
-		record.ResidueTimes -= in.Times
+		record.ResidueTimes += in.Times
 	}
 
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()

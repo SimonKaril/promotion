@@ -96,7 +96,6 @@ func (p *MQSubHandler) listAvailableLuckyWheelPromotion(ctx context.Context, hap
 		return nil, err
 	}
 	if len(promotions) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 
@@ -120,10 +119,13 @@ func (p *MQSubHandler) userLuckyWheelEventCollector() (err error) {
 		if r := recover(); r != nil {
 			logx.WithContext(ctx).Errorf("Recovered from panic: %v", r)
 		}
+		p.UserIdCollector()
+		return
 	}()
+	var wheelPromotions []model.LuckyWheelPromotion
 	// 定时器，每 N 毫秒触发一次
+	listTicker := time.NewTicker(5 * time.Minute)
 	ticker := time.NewTicker(1000 * time.Millisecond)
-
 	for {
 		select {
 		// 当有新的 user_id 到达时
@@ -149,16 +151,17 @@ func (p *MQSubHandler) userLuckyWheelEventCollector() (err error) {
 		// 定时触发
 		case <-ticker.C:
 			ctx = trace.RecreateTraceContext(context.Background(), trace.Params{})
-			wheelPromotions, err := p.listAvailableLuckyWheelPromotion(ctx, time.Now().UnixMilli())
-			if err != nil {
-				continue
-			}
 			for _, prom := range wheelPromotions {
 				err = p.flushBuffer(ctx, &prom, true)
 				if err != nil {
 					logx.WithContext(ctx).Errorf("flushBuffer err(%+v)", err)
 					continue
 				}
+			}
+		case <-listTicker.C:
+			wheelPromotions, err = p.listAvailableLuckyWheelPromotion(ctx, time.Now().UnixMilli())
+			if err != nil {
+				continue
 			}
 		}
 	}
@@ -451,7 +454,7 @@ func (p *MQSubHandler) batchUpdateUserSpinTimesRecord(ctx context.Context, promo
 		if _, ok := userCurrencyToRecord[r.UserId]; !ok {
 			userCurrencyToRecord[r.UserId] = make(map[string]*model.UserSpinTimesRecord)
 		}
-		userCurrencyToRecord[r.UserId][r.Currency] = &r
+		userCurrencyToRecord[r.UserId][r.Currency] = r
 	}
 	createRecords := make([]*model.UserSpinTimesRecord, 0)
 	updateRecords := make([]*model.UserSpinTimesRecord, 0)
@@ -496,7 +499,7 @@ func (p *MQSubHandler) batchUpdateUserSpinTimesRecord(ctx context.Context, promo
 		if _, ok := nearestUserCurrencyToRecord[r.UserId]; !ok {
 			nearestUserCurrencyToRecord[r.UserId] = make(map[string]*model.UserSpinTimesRecord)
 		}
-		nearestUserCurrencyToRecord[r.UserId][r.Currency] = &r
+		nearestUserCurrencyToRecord[r.UserId][r.Currency] = r
 	}
 	for _, r := range createRecords {
 		r := r

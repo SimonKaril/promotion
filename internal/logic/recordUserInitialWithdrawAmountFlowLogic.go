@@ -3,11 +3,11 @@ package logic
 import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"github.com/shopspring/decimal"
-
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -42,7 +42,7 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 		Currency:           in.Currency,
 		WithdrawAmountFlow: amountFlow,
 	})
-	if err != nil {
+	if err != nil && !utils.IsDuplicateKeyError(err) {
 		baseResp.Code = svcErr.SvcErrorMysql
 		baseResp.Message = svcErr.ErrorMysqlTxt
 		return baseResp, nil

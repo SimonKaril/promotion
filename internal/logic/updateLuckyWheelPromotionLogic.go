@@ -118,7 +118,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promoti
 				ConditionId:            c.Id,
 				Currency:               c.Currency,
 				AmountRequire:          decimal.NewFromInt(cc.AmountRequire),
-				TotalAmountRequire:     decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				TotalAmountRequire:     decimal.NewFromInt(cc.TotalAmountRequire),
 				TotalFlowAmountRequire: decimal.NewFromInt(cc.TotalFlowAmountRequire),
 				PromotionStable:        decimal.NewFromInt(cc.PromotionStable),
 			}
@@ -255,23 +255,29 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*prom
 }
 
 func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotion.LuckyWheelPromotionPrizeUpdate) *promotion.BaseResponse {
-	if len(in) < MinNumberOfLuckyWheelPrize || len(in) > MaxNumberOfLuckyWheelPrize {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	currencyToPrice := make(map[string][]*promotion.LuckyWheelPromotionPrizeUpdate)
+	for _, cc := range in {
+		currencyToPrice[cc.Currency] = append(currencyToPrice[cc.Currency], cc)
 	}
-
-	var totalProbability int32
-	for _, p := range in {
-		if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+	for _, prizeList := range currencyToPrice {
+		if len(prizeList) < MinNumberOfLuckyWheelPrize || len(prizeList) > MaxNumberOfLuckyWheelPrize {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		if p.AmountLimit <= 0 || p.Amount <= 0 {
+
+		var totalProbability int32
+		for _, p := range prizeList {
+			if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			if p.AmountLimit <= 0 || p.Amount <= 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			totalProbability += p.Probability
+		}
+
+		if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		totalProbability += p.Probability
-	}
-
-	if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	return nil

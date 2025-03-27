@@ -1020,6 +1020,7 @@ message GetUserPromotionAmountFlowResponse {
   string totalAmountFLow = 4; //累计流水
   string withdrawTotalAmountFlow = 5; //提款需要的流水
   int64 id = 6;
+  int64 promotionId = 7;
 }
 
 service promotion {

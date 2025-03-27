@@ -28,7 +28,8 @@ func NewGetUserLotteryTimesRecordLogic(ctx context.Context, svcCtx *svc.ServiceC
 }
 
 func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion.GetUserLotteryTimesRecordRequest) (*promotion.GetUserLotteryTimesRecordResponse, error) {
-	res := &promotion.GetUserLotteryTimesRecordResponse{}
+	in.Pagination = paginationCheck(in.Pagination)
+	res := &promotion.GetUserLotteryTimesRecordResponse{BaseResp: successResp()}
 
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
 		UserId:      in.UserId,
@@ -36,7 +37,7 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 		Currency:    in.Currency,
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
-		db.DescOrder("id desc"))
+		db.DescOrder("id"))
 	if err != nil {
 		l.Errorf("UserSpinTimesRecordDao.PageListByModel err: %v", err)
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -46,7 +47,7 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 	res.UserId = in.UserId
 	for _, record := range records {
 		record := record
-		res.Records = append(res.Records, dto.UserSpinTimesRecordDto(&record))
+		res.Records = append(res.Records, dto.UserSpinTimesRecordDto(record))
 	}
 
 	in.Pagination.Total = total

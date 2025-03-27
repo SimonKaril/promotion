@@ -38,7 +38,7 @@ func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promoti
 		if _, ok := recordsMap[record.UserId]; !ok {
 			recordsMap[record.UserId] = make([]*model.UserSpinTimesRecord, 0)
 		}
-		recordsMap[record.UserId] = append(recordsMap[record.UserId], &record)
+		recordsMap[record.UserId] = append(recordsMap[record.UserId], record)
 	}
 	res.ResidueTimesInfo = make([]*promotion.UserResidueLotteryTimes, 0, len(in.UserIds))
 	for _, userId := range in.UserIds {

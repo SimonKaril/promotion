@@ -11,6 +11,7 @@ const (
 	drawLockKey              = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
 	participationLockKey     = "cash:promotion:participation:rdl:user:%d:promotionId%d"
 	grantLotteryTimesLockKey = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
+	disbursementPrize        = "cash:promotion:luckyWheel:disbursementPrize:%d:%d"
 )
 
 type RDLSource struct {
@@ -19,6 +20,12 @@ type RDLSource struct {
 
 func NewRDLSource(store *redis.Redis) *RDLSource {
 	return &RDLSource{store: store}
+}
+
+func (r *RDLSource) DisbursementPrizeDL(promotionId int64, prizeId int64) *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, fmt.Sprintf(drawLockKey, promotionId, prizeId))
+	lock.SetExpire(10)
+	return lock
 }
 
 func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64) *redis.RedisLock {

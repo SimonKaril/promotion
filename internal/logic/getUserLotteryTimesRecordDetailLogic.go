@@ -28,14 +28,15 @@ func NewGetUserLotteryTimesRecordDetailLogic(ctx context.Context, svcCtx *svc.Se
 }
 
 func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(in *promotion.GetUserLotteryTimesRecordDetailRequest) (*promotion.GetUserLotteryTimesRecordDetailResponse, error) {
-	res := &promotion.GetUserLotteryTimesRecordDetailResponse{}
+	in.Pagination = paginationCheck(in.Pagination)
+	res := &promotion.GetUserLotteryTimesRecordDetailResponse{BaseResp: successResp()}
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{
 		UserId:      in.UserId,
 		PromotionId: in.PromotionId,
 		Currency:    in.Currency,
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
-		db.DescOrder("id desc"))
+		db.DescOrder("id"))
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
