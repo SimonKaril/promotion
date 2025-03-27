@@ -9,7 +9,6 @@ import (
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
-	"git.168tzi.com/cash/promotion/dao/db"
 	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -381,28 +380,4 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
 		}
 	}()
-}
-
-func getAvailableLuckyWheelPromotion(l Logic, ctx context.Context, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
-	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(ctx,
-		db.PromotionCompanyScope(companyId),
-		db.EventTimeScope(happenedTime),
-		db.DisabledScope(false),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)))
-	if err != nil {
-		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
-		return nil, err
-	}
-	if len(promotions) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
-		return nil, nil
-	}
-
-	luckyWheelPromotion, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotions[0].Id)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
-		return nil, err
-	}
-
-	return luckyWheelPromotion, nil
 }
