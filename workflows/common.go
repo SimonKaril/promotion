@@ -28,7 +28,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	registerPromW := worker.New(svc.TemporalCli, RegisterPromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, registerPromW)
 
-	// This worker hosts both Workflow and Activity functions.
 	registerPromW.RegisterWorkflow(RegisterPromotionWorkflow)
 	registerPromW.RegisterActivity(GetUserActivity)
 	registerPromW.RegisterActivity(GetRegisterPromotionActivity)
@@ -45,6 +44,22 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	depositPromW.RegisterActivity(GetCompanyActivity)
 	depositPromW.RegisterActivity(ApplyEligiblePromotionsActivity)
 	depositPromW.RegisterActivity(SumAmountForUserDepositActivity)
+
+	invitePromW := worker.New(svc.TemporalCli, InvitePromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, invitePromW)
+
+	invitePromW.RegisterWorkflow(InvitePromotionWorkflow)
+	invitePromW.RegisterActivity(GetUserActivity)
+	invitePromW.RegisterActivity(GetUserInvitationDetailActivity)
+	invitePromW.RegisterActivity(ListInvitePromotionActivity)
+	invitePromW.RegisterActivity(CreateUserInvitationStatActivity)
+
+	invitePromDisW := worker.New(svc.TemporalCli, InvitePromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, invitePromDisW)
+
+	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
+	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
+	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
 
 	return workers
 }
