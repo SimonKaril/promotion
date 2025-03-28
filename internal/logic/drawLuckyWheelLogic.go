@@ -173,7 +173,7 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 	}
 
 	if data.DailyTimesLimit > 0 {
-		start, end := instrument.GetStartAndEndOfTodayByTimezone(timezone)
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 1, nil)
 		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		return true, permitted, err
 	}
@@ -185,7 +185,7 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 	}
 
 	if data.MonthlyTimesLimit > 0 {
-		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &promo.Promotion)
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &promo.Promotion)
 		permitted, err := l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		return true, permitted, err
 	}

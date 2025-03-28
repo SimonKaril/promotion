@@ -61,6 +61,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		Join:                 m.Join,
 		RequireEveryCurrency: m.RequireEveryCurrency,
 		LocalizedContents:    localizedContents,
+		AutoLottery:          m.AutoLottery,
 	}
 }
 

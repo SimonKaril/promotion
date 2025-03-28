@@ -40,7 +40,7 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 
 	res.Currency = userAmountFlow.Currency
 	res.WithdrawTotalAmountFlow = userAmountFlow.WithdrawAmountFlow.String()
-	res.TotalAmountFLow = userAmountFlow.PromotionAmountFlow.String()
+	res.TotalAmountFLow = userAmountFlow.PromotionAmountFlow.Add(userAmountFlow.WithdrawAmountFlow).String()
 	res.Id = userAmountFlow.Id
 	res.DepositTotalAmount = "0"
 	res.PromotionId = userAmountFlow.PromotionId

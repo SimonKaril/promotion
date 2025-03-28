@@ -83,27 +83,37 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 		loc = time.UTC
 	}
 	now := time.Now().In(loc)
-	if day == 1 {
+
+	switch day {
+	case 1:
 		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
 		return
+	case 7:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		offset := int(time.Monday - now.Weekday())
+		if offset > 0 {
+			offset -= 7
+		}
+		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, now.Location())
+		// 计算当前周的结束时间（星期日）
+		weekEnd := weekStart.AddDate(0, 0, 6).Add(time.Hour*23 + time.Minute*59 + time.Second*59)
+		if eventStartTime.After(weekStart) {
+			weekStart = eventStartTime
+		}
+		return weekStart.UnixMilli(), weekEnd.UnixMilli()
+	case 30:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+		// 计算下个月的开始时间，然后减去一秒，得到当前月的结束时间
+		monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Second)
+		if eventStartTime.After(monthStart) {
+			monthStart = eventStartTime
+		}
+		return monthStart.UnixMilli(), monthEnd.UnixMilli()
+	default:
+		return
 	}
-
-	eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
-	eventStartMidnight := utils.TruncateToDayByTimezone(eventStartTime)
-	todayMidnight := utils.TruncateToDayByTimezone(now)
-
-	daysGap := int32(todayMidnight.Sub(eventStartMidnight).Hours() / 24)
-	// 进行地板除，计算出当前时间，处于第N个优惠周期内
-	n := daysGap / day
-	start = eventStartTime.UnixMilli()
-	end = eventStartMidnight.Add(time.Hour * 24 * time.Duration(day)).UnixMilli()
-	if n > 0 {
-		start = eventStartMidnight.Add(time.Hour * 24 * time.Duration(n*day)).UnixMilli()
-		end = eventStartMidnight.Add(time.Hour * 24 * time.Duration((n+1)*day)).UnixMilli()
-	}
-
-	return
 }
 
 func UniqueStringSlice(s []string) []string {

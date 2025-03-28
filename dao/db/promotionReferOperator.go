@@ -82,6 +82,5 @@ func (p *PromotionReferOperator) UpdateFirstDeposit(ctx context.Context, promoti
 func newPromotionReferDao(conn gorm.DB) *PromotionReferOperator {
 	opr := PromotionReferOperator{}
 	opr.SetConnection(conn)
-	opr.SetTable(model.TableNamePromotionRefer)
 	return &opr
 }
