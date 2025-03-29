@@ -1005,11 +1005,12 @@ message RecordUserInitialWithdrawAmountFlowRequest {
   string amountFLow = 2;
   int64 userId = 3;
   int64 promotionId = 4;
+  string exactlyAmountFlow = 5;
 }
 
 message GetUserPromotionAmountFlowRequest {
   int64 userId = 1;
-  int64 promotionId = 2;
+  int64 companyId = 2;
   string currency = 3;
 }
 

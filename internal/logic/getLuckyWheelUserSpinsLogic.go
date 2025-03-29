@@ -8,7 +8,9 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 )
 
 type GetLuckyWheelUserSpinsLogic struct {
@@ -26,6 +28,7 @@ func NewGetLuckyWheelUserSpinsLogic(ctx context.Context, svcCtx *svc.ServiceCont
 }
 
 func (l *GetLuckyWheelUserSpinsLogic) GetLuckyWheelUserSpins(in *promotion.GetLuckyWheelUserSpinsRequest) (*promotion.GetLuckyWheelUserSpinsResponse, error) {
+	res := &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: successResp()}
 	if in.UserId <= 0 || in.PromotionId <= 0 {
 		return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
@@ -37,7 +40,12 @@ func (l *GetLuckyWheelUserSpinsLogic) GetLuckyWheelUserSpins(in *promotion.GetLu
 		Currency:    in.Currency,
 	}, db.DescOrder("id"))
 	if err != nil {
-		return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		} else {
+			return res, nil
+		}
 	}
 
 	start, end := instrument.GetStartAndEndOfTodayByTimezone(in.Timezone)
@@ -52,6 +60,7 @@ func (l *GetLuckyWheelUserSpinsLogic) GetLuckyWheelUserSpins(in *promotion.GetLu
 		l.Errorf("get user spins today failed, err: %v", err)
 		return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
-	return &promotion.GetLuckyWheelUserSpinsResponse{BaseResp: successResp(), TotalSpins: record.ResidueTimes, TodaySpins: int32(todaySpins)}, nil
+	res.TotalSpins = record.ResidueTimes
+	res.TodaySpins = int32(todaySpins)
+	return res, nil
 }

@@ -33,7 +33,7 @@ func (l *LuckyWheelPrizeOperator) GetByModel(ctx context.Context, where *model.L
 	return prizes, l.GetSessionContext(ctx).Where(where).Find(&prizes).Error
 }
 
-func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId int64, transactionId, currency, timezone string) (bool, error) {
+func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId, companyId int64, transactionId, currency, timezone string) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
 	awarded := true
 	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -95,6 +95,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 				Amount:              decimal.NewFromInt(prize.Bonus),
 				Currency:            currency,
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
+				CompanyId:           companyId,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
@@ -148,14 +149,14 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 
 }
 
-func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId int64, transactionId string, record *model.UserSpinTimesRecord) (bool, error) {
+func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
 	awarded := true
 	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&prize).Error; err != nil {
 			return err
 		}
-
+		originPrize.AmountAwarded = prize.AmountAwarded
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
 		if prize.Bonus+prize.AmountAwarded > prize.AmountLimit {
 			awarded = false
@@ -163,16 +164,25 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		// 记录用户抽奖次数
 		record.UsedTimes += 1
 		record.ResidueTimes -= 1
-		if err := tx.Save(&record).Error; err != nil {
+		if err := tx.Table(model.TableNameUserSpinTimesRecord).Save(&record).Error; err != nil {
+			return err
+		}
+		var lastRecordDetail model.UserSpinTimesRecordDetail
+		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Where(&model.UserSpinTimesRecordDetail{
+			UserId:      record.UserId,
+			PromotionId: record.PromotionId,
+			Currency:    record.Currency,
+			ConditionId: conditionId,
+		}).Last(&lastRecordDetail).Error; err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
 		//创建用户抽奖详细记录
-		if err := tx.Create(&model.UserSpinTimesRecordDetail{
+		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{
 			UserId:              record.UserId,
 			PromotionId:         record.PromotionId,
 			Currency:            record.Currency,
 			ConditionId:         conditionId,
-			ConditionCurrencyId: 0,
+			ConditionCurrencyId: lastRecordDetail.ConditionCurrencyId - 1,
 			PrizeId:             prizeId,
 			Times:               1,
 			OperationType:       int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
@@ -185,6 +195,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Update("amount_awarded", prize.AmountAwarded+prize.Bonus).Error; err != nil {
 				return err
 			}
+			originPrize.AmountAwarded = prize.AmountAwarded + prize.Bonus
 			// 记录奖励流水
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
@@ -195,8 +206,9 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				Amount:              decimal.NewFromInt(prize.Bonus),
 				Currency:            record.Currency,
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
+				CompanyId:           companyId,
 			}
-			if err := tx.Create(&txn).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
 			}
 		}

@@ -2,8 +2,11 @@ module git.168tzi.com/cash/promotion
 
 go 1.22.3
 
+replace (
+	git.168tzi.com/cash/common => ../common
+)
 require (
-	git.168tzi.com/cash/common v1.1.43-0.20250327080642-ba4d41ab27f8
+	git.168tzi.com/cash/common v1.1.43-0.20250328091211-44a3210d473f
 	github.com/jinzhu/copier v0.4.0
 	github.com/pkg/errors v0.9.1
 	github.com/shopspring/decimal v1.4.0

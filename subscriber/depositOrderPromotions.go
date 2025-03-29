@@ -50,6 +50,11 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
+	err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+	}
+
 	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
@@ -68,25 +73,6 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 
 	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
 		return nil
-	}
-
-	prom, err := p.getAvailableLuckyWheelPromotion(ctx, userResp.User.CompanyId, order.CreateTime)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("getAvailableLuckyWheelPromotion err: %v", err)
-	} else {
-		if userResp.User.CreateTime <= prom.Promotion.MemberCreateEnd && userResp.User.CreateTime >= prom.Promotion.MemberCreateStart {
-			//发送到转盘活动去统计
-			userEvent := UserLuckyWheelEventCollector{
-				UserId:       userResp.User.Id,
-				Currency:     order.Currency,
-				MsgType:      msgTypeFromDeposit,
-				HappenedTime: order.CreateTime,
-				Event:        event,
-			}
-			eventCollector <- userEvent
-		} else {
-			logx.WithContext(ctx).Errorf("user: %d is not suitable for prom: %d", userResp.User.Id, prom.PromotionId)
-		}
 	}
 
 	logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler GetCompanyDetails %d", userResp.User.CompanyId)

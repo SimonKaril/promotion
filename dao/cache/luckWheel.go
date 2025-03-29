@@ -15,6 +15,7 @@ const (
 	lotteryTimeGiftUniqueKey        = "cash:promotion:luckyWheel:lotteryTimeGift:%d:%d:%d:%d"
 	drawLockExpire              int = 15
 	grantLotteryTimesLockExpire int = 5
+	existGiftExpire                 = 3600
 )
 
 func getPrizeAmountLimitKey(promotionId, prizeId int64) string {
@@ -111,7 +112,7 @@ func getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCur
 }
 
 func (l *luckyWheelOperator) SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) error {
-	return l.Redis.SetCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId), "1")
+	return l.Redis.SetexCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId), "1", existGiftExpire)
 }
 
 func (l *luckyWheelOperator) ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) (bool, error) {

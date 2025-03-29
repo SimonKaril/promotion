@@ -109,6 +109,7 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 
 	case promotion.PromotionType_PromotionTypeInvite,
 		promotion.PromotionType_PromotionTypeDeposit:
+	case promotion.PromotionType_PromotionTypeLuckyWheel:
 		status = promotion.PromotionStatus_PromotionStatusProcessing
 		return
 	}

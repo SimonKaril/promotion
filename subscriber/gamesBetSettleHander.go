@@ -5,11 +5,7 @@ import (
 	"encoding/json"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
-	"git.168tzi.com/cash/common/protocol/users"
-	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
-	"git.168tzi.com/cash/promotion/dao/model"
-	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -44,52 +40,11 @@ func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
 	}
 	logx.WithContext(ctx).Infof("BetSettlementHandler receives bet userId:%d betId:%d status:%d", receiveData.UserId, receiveData.BetId, receiveData.Status)
 
-	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: receiveData.UserId})
+	err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.CreateTime)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
+		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
 		return err
 	}
-	if userResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", userResp.BaseResp)
-		return errors.Errorf("get user info err(%+v)", userResp.BaseResp)
-	}
-
-	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
-		return nil
-	}
-
-	prom, err := p.getAvailableLuckyWheelPromotion(ctx, userResp.User.CompanyId, betDetail.CreateTime)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("getAvailableLuckyWheelPromotion err: %v", err)
-		return err
-	}
-
-	if userResp.User.CreateTime > prom.Promotion.MemberCreateEnd || userResp.User.CreateTime < prom.Promotion.MemberCreateStart {
-		logx.WithContext(ctx).Errorf("user: %d is not suitable for prom: %d", userResp.User.Id, prom.PromotionId)
-		return nil
-	}
-
-	err = p.svcCtx.Dao.UserAmountFlowDao().UpdateByModel(ctx,
-		&model.UserAmountFlow{
-			UserId:      userResp.User.Id,
-			PromotionId: prom.PromotionId,
-			Currency:    betDetail.Currency,
-		},
-		betDetail.EffectiveAmount.IntPart())
-	if err != nil {
-		logx.WithContext(ctx).Errorf("UserAmountFlowDao.UpdateByModel err: %v", err)
-		return err
-	}
-
-	//发送到转盘活动去统计
-	userEvent := UserLuckyWheelEventCollector{
-		UserId:       userResp.User.Id,
-		Currency:     betDetail.Currency,
-		MsgType:      msgTypeFromDeposit,
-		HappenedTime: betDetail.CreateTime,
-		Event:        event,
-	}
-	eventCollector <- userEvent
 
 	return nil
 }
