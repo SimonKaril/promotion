@@ -596,6 +596,17 @@ message GetLuckyWheelUserSpinsResponse {
   int32 todaySpins = 3;
 }
 
+message GetUserLuckyWheelStatusRequest {
+  repeated int64 UserIds = 1; //用户id
+  map<int64, int64> UserCreateTime = 2;
+  int64 CompanyId = 3;
+}
+
+message GetUserLuckyWheelStatusResponse {
+  BaseResponse baseResp = 1;
+  map<int64, PromotionStatus> promotionMap = 2;
+}
+
 message ListPromotionByTransactionIdsRequest {
   repeated string transactionIds = 1;
 }
@@ -1037,6 +1048,7 @@ service promotion {
   rpc DrawLuckyWheel(DrawLuckyWheelRequest) returns (DrawLuckyWheelResponse);
   rpc ListInteractivePromotions(ListInteractivePromotionsRequest) returns (ListInteractivePromotionResponse);
   rpc GetLuckyWheelUserSpins(GetLuckyWheelUserSpinsRequest) returns (GetLuckyWheelUserSpinsResponse);
+  rpc GetUserLuckyWheelStatus(GetUserLuckyWheelStatusRequest) returns (GetUserLuckyWheelStatusResponse);
   rpc ListPromotionByTransactionIds(ListPromotionByTransactionIdsRequest) returns (ListPromotionByTransactionIdsResponse);
   rpc UpdateRegisterPromotion(UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
   rpc UpdateInvitationPromotion(UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
