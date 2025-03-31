@@ -2,11 +2,12 @@ package logic
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -38,6 +39,10 @@ func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promoti
 	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+	if prom == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
 		return res, nil
 	}
 
