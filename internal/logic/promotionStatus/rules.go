@@ -4,6 +4,8 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
+	"time"
 )
 
 type Rule func(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error)
@@ -22,7 +24,7 @@ func evaluateStatusWithRules(ctx *Context, rules []Rule) (promotion.PromotionSta
 	return ctx.DefaultStatus, false
 }
 
-func unjoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
+func unJoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
 	status = promotion.PromotionStatus_PromotionStatusCanJoin
 	// Check first deposit status only for FirstDeposit promotions
 	if ctx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
@@ -51,13 +53,14 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 		return
 	}
+
 	if statusCtx.JoinRecord.CompleteTime > 0 {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 		return
 	}
 
 	if statusCtx.JoinRecord.QuitTime > 0 {
-		if statusCtx.TransactionCount > 0 {
+		if statusCtx.TransactionCount > 0 && statusCtx.PromotionType != promotion.PromotionType_PromotionTypeLuckyWheel {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
@@ -78,6 +81,13 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 			if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
 				status, err = validateFirstDepositStatus(statusCtx)
 				return
+			} else if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeLuckyWheel {
+				//转盘活动在退出后的隔天才能加入
+				day := utils.CalculateTimeDayDifference(statusCtx.JoinRecord.QuitTime, time.Now().UnixMilli(), "")
+				if day == 0 {
+					status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+					return
+				}
 			}
 
 			status = promotion.PromotionStatus_PromotionStatusCanJoin

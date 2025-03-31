@@ -95,7 +95,7 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 		if offset > 0 {
 			offset -= 7
 		}
-		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, now.Location())
+		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, loc)
 		// 计算当前周的结束时间（星期日）
 		weekEnd := weekStart.AddDate(0, 0, 6).Add(time.Hour*23 + time.Minute*59 + time.Second*59)
 		if eventStartTime.After(weekStart) {
@@ -104,7 +104,7 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 		return weekStart.UnixMilli(), weekEnd.UnixMilli()
 	case 30:
 		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
-		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
 		// 计算下个月的开始时间，然后减去一秒，得到当前月的结束时间
 		monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Second)
 		if eventStartTime.After(monthStart) {

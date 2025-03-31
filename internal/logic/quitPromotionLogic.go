@@ -80,18 +80,20 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		return res, nil
 	}
 
-	//查询此活动的状态
-	status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
-	if err != nil {
-		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
-		return res, nil
-	}
+	if prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) { //转盘活动随时可退出
+		//查询此活动的状态
+		status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
+		if err != nil {
+			l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
+			return res, nil
+		}
 
-	if !canQuit {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		res.Status = status
-		return res, nil
+		if !canQuit {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			res.Status = status
+			return res, nil
+		}
 	}
 
 	//更新记录

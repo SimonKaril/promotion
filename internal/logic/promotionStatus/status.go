@@ -104,7 +104,7 @@ func determineManuelJoinPromotionStatus(ctx *Context) (promotion.PromotionStatus
 
 func determineUnjoinedPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
 	rules := []Rule{
-		unjoinedPromotionStatusRule,
+		unJoinedPromotionStatusRule,
 	}
 
 	return evaluateStatusWithRules(ctx, rules)

@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/promotion/utils"
 	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -36,37 +37,27 @@ func NewGetUserLuckyWheelStatusLogic(ctx context.Context, svcCtx *svc.ServiceCon
 }
 
 func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.GetUserLuckyWheelStatusRequest) (*promotion.GetUserLuckyWheelStatusResponse, error) {
-	res := &promotion.GetUserLuckyWheelStatusResponse{}
+	res := &promotion.GetUserLuckyWheelStatusResponse{BaseResp: successResp()}
 	luckyWheel, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
-	if err != nil {
-		l.Errorf("getAvailableLuckyWheelPromotion failed, err:%v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
 	if luckyWheel == nil {
 		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
 		return res, nil
 	}
+	promotionMap := make(map[int64]promotion.PromotionStatus, len(in.UserIds))
 	if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
-		prmotionMap := make(map[int64]promotion.PromotionStatus, len(in.UserIds))
 		for _, userId := range in.UserIds {
 			if in.UserCreateTime[userId] > luckyWheel.Promotion.MemberCreateStart && in.UserCreateTime[userId] < luckyWheel.Promotion.MemberCreateEnd {
-				prmotionMap[userId] = promotion.PromotionStatus_PromotionStatusProcessing
+				promotionMap[userId] = promotion.PromotionStatus_PromotionStatusProcessing
 			}
 		}
-		return &promotion.GetUserLuckyWheelStatusResponse{
-			BaseResp:     packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
-			PromotionMap: prmotionMap,
-		}, nil
-	}
-	if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
+	} else if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
 		scope := []db.Scopef{
 			func(db *gorm.DB) *gorm.DB {
-				return db.Where("promotion_id = ? and join_time != 0 and quit_time = 0 and complete_time = 0", luckyWheel.Promotion.Id)
+				return db.Where("promotion_id = ?", luckyWheel.PromotionId)
 			},
 		}
 		userJoinRecords, err := l.GetSvcCtx().Dao.UserJoinRecordDao().ListByUserIds(l.GetCtx(), in.UserIds, scope...)
@@ -75,16 +66,25 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 			return res, nil
 		}
-		prmotionMap := make(map[int64]promotion.PromotionStatus, len(userJoinRecords))
 		for _, userJoinRecord := range userJoinRecords {
-			prmotionMap[userJoinRecord.UserId] = promotion.PromotionStatus_PromotionStatusProcessing
+			if userJoinRecord.JoinTime > 0 && userJoinRecord.QuitTime == 0 { //转盘活动没有完成条件所以不用考虑completeTime
+				promotionMap[userJoinRecord.UserId] = promotion.PromotionStatus_PromotionStatusProcessing
+			} else if userJoinRecord.QuitTime > 0 { //已退出的要隔天才能参加活动
+				day := utils.CalculateTimeDayDifference(userJoinRecord.QuitTime, time.Now().UnixMilli(), "")
+				if day <= 0 {
+					promotionMap[userJoinRecord.UserId] = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+				} else {
+					promotionMap[userJoinRecord.UserId] = promotion.PromotionStatus_PromotionStatusCanJoin
+				}
+			}
 		}
-		return &promotion.GetUserLuckyWheelStatusResponse{
-			BaseResp:     packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
-			PromotionMap: prmotionMap,
-		}, nil
-
+		for _, userId := range in.UserIds { //没查询到记录的则表示可加入
+			if _, ok := promotionMap[userId]; !ok {
+				promotionMap[userId] = promotion.PromotionStatus_PromotionStatusCanJoin
+			}
+		}
 	}
-	res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
+
+	res.PromotionMap = promotionMap
 	return res, nil
 }
