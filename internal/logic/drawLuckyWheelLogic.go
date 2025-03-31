@@ -3,7 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -62,7 +65,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 1. 判断是否还有抽奖机会
-	isDraw, limited, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
+	isDraw, limited, err, record := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
 	if err != nil {
 		l.Errorf("check draw chance failed, err: %v", err)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -80,6 +83,19 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardMonthly, svcErr.ErrorUserIsLimitedAwardMonthlyTxt)}, nil
 	}
 
+	// 获取该currency的conditionId和conditionCurrencyId
+	prom, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
+	if err != nil {
+		l.Errorf("LuckyWheelPromotionDao.GetByPromotionId, err: %v", err)
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+	var conditionId int64
+	for _, con := range prom.LuckyWheelConditionList {
+		if d := con.Extra.Data(); d.Currency == in.Currency {
+			conditionId = con.Id
+			break
+		}
+	}
 	transactionId := ""
 	var prize *model.LuckyWheelPrize
 	for {
@@ -102,20 +118,6 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		prize = instrument.Spin(prizes)
 		if prize == nil {
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorAllPrizeIsDisbursement, svcErr.ErrorAllPrizeIsDisbursementTxt)}, nil
-		}
-
-		// 获取该currency的conditionId和conditionCurrencyId
-		prom, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, in.PromotionId)
-		if err != nil {
-			l.Errorf("LuckyWheelPromotionDao.GetByPromotionId, err: %v", err)
-			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
-		}
-		var conditionId int64
-		for _, con := range prom.LuckyWheelConditionList {
-			if d := con.Extra.Data(); d.Currency == in.Currency {
-				conditionId = con.Id
-				break
-			}
 		}
 
 		// 4. 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金
@@ -145,30 +147,31 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		l.Errorf("publish mq publish err(%+v)", err)
 	}
 
+	go l.RecordOperationLog(
+		map[string]interface{}{"ResidueTimes": record.ResidueTimes},
+		map[string]interface{}{"ResidueTimes": record.ResidueTimes - 1},
+		prom.Promotion.CompanyId,
+	)
+
 	return &promotion.DrawLuckyWheelResponse{
 		BaseResp: successResp(),
 		Prize:    dto.LuckWheelPrizeDto(prize),
 	}, nil
 }
 
-func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, err error) {
+func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, err error, record *model.UserSpinTimesRecord) {
 	// 获取用户抽奖次数
 	isDraw = false
 	limited = limitedAwardUnknown
 	err = nil
-	var record *model.UserSpinTimesRecord
-	record, err = l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{
-		UserId:      userId,
-		PromotionId: promotionId,
-		Currency:    currency,
-	}, db.DescOrder("id"))
+	record, err = l.svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(l.ctx, nil, userId, promotionId, currency, timezone)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = nil
 			return
 		}
-		return
 	}
+
 	if record.ResidueTimes < 1 {
 		return
 	}
@@ -241,4 +244,28 @@ func (l *DrawLuckyWheelLogic) isDrawPermittedByLimitAward(ctx context.Context, u
 	}
 
 	return true, nil
+}
+
+func (l *DrawLuckyWheelLogic) RecordOperationLog(original map[string]interface{}, updated map[string]interface{}, targetUserId int64) error {
+	updatedJson, _ := json.Marshal(updated)
+	originJson, _ := json.Marshal(original)
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := fetchModelDiff(original, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
+		SecondModule:      "会员",
+		ActionType:        int32(opsLog.ActionType_ADD),
+		ActionContent:     "会员转转盘",
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "promotion.DrawLuckyWheel",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
+	}
+
+	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

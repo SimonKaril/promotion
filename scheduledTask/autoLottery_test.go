@@ -24,7 +24,11 @@ func TestSchedule(t *testing.T) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, &model.UserSpinTimesRecord{UserId: 1, ResidueTimes: 10})
+	err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, &model.UserSpinTimesRecord{Id: 1, UserId: 1, ResidueTimes: 10, PromotionId: 1, Currency: "CNY"})
+	if err != nil {
+		return
+	}
+	err = svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, &model.UserSpinTimesRecord{Id: 2, UserId: 2, ResidueTimes: 10, PromotionId: 1, Currency: "CNY"})
 	if err != nil {
 		return
 	}

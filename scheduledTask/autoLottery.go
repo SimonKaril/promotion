@@ -13,6 +13,7 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
+	"sync"
 	"time"
 )
 
@@ -97,15 +98,16 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		}
 	}
 
-	retryTimes := make(map[int64]int64)
+	var retryTimes sync.Map
 	//给每个用户抽奖
 	mapperFunc := func(record *model.UserSpinTimesRecord, writer mr.Writer[int64], cancel func(error)) {
 		//每个用户抽奖失败了重试 maxRetryTimes 次
-		if v, ok := retryTimes[record.Id]; !ok {
-			retryTimes[record.Id] = 1
+		if v, ok := retryTimes.Load(record.Id); !ok {
+			retryTimes.Store(record.Id, 0)
 		} else {
-			retryTimes[record.Id] = v + 1
-			if retryTimes[record.Id] >= maxRetryTimes {
+			v := v.(int)
+			retryTimes.Store(record.Id, v+1)
+			if v+1 >= maxRetryTimes {
 				writer.Write(record.Id)
 				return
 			}
@@ -134,7 +136,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 				releaseLockFunc()
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			}
-			retryTimes[record.Id] = maxRetryTimes
+			retryTimes.Store(record.Id, maxRetryTimes)
 			return
 		}
 
@@ -158,8 +160,14 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		// 如果剩余奖励不足或者奖励奖励金为0则表示未中奖，不发放奖励金
 		if !awarded {
 			//更新prize的数据表示该prize已经没法中奖了，让该用户重新去抽奖
-			retryTimes[record.Id] = retryTimes[record.Id] - 1
-			releaseLockFunc()
+			if record.ResidueTimes == 0 {
+				retryTimes.Store(record.Id, maxRetryTimes)
+			} else {
+				v, _ := retryTimes.Load(record.Id)
+				retryTimes.Store(record.Id, v.(int)-1)
+				releaseLockFunc()
+			}
+
 			return
 		}
 
@@ -178,7 +186,8 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		}
 
 		if record.ResidueTimes > 0 {
-			retryTimes[record.Id] = retryTimes[record.Id] - 1
+			v, _ := retryTimes.Load(record.Id)
+			retryTimes.Store(record.Id, v.(int)-1)
 			releaseLockFunc()
 			return
 		}

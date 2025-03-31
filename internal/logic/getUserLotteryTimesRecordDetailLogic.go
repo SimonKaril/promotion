@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -19,6 +20,14 @@ type GetUserLotteryTimesRecordDetailLogic struct {
 	logx.Logger
 }
 
+func (l *GetUserLotteryTimesRecordDetailLogic) GetCtx() context.Context {
+	return l.ctx
+}
+
+func (l *GetUserLotteryTimesRecordDetailLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
+}
+
 func NewGetUserLotteryTimesRecordDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUserLotteryTimesRecordDetailLogic {
 	return &GetUserLotteryTimesRecordDetailLogic{
 		ctx:    ctx,
@@ -30,9 +39,16 @@ func NewGetUserLotteryTimesRecordDetailLogic(ctx context.Context, svcCtx *svc.Se
 func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(in *promotion.GetUserLotteryTimesRecordDetailRequest) (*promotion.GetUserLotteryTimesRecordDetailResponse, error) {
 	in.Pagination = paginationCheck(in.Pagination)
 	res := &promotion.GetUserLotteryTimesRecordDetailResponse{BaseResp: successResp()}
+
+	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{
 		UserId:      in.UserId,
-		PromotionId: in.PromotionId,
+		PromotionId: prom.PromotionId,
 		Currency:    in.Currency,
 	},
 		db.PaginationScope(pageTo(in.Pagination)),

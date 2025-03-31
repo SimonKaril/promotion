@@ -151,6 +151,7 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 
 func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
+	newRecord := model.UserSpinTimesRecord{Id: record.Id}
 	awarded := true
 	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&prize).Error; err != nil {
@@ -160,10 +161,18 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
 		if prize.Bonus+prize.AmountAwarded > prize.AmountLimit {
 			awarded = false
+			return nil
+		}
+		if err := tx.Table(model.TableNameUserSpinTimesRecord).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&newRecord).Error; err != nil {
+			return err
+		}
+		if newRecord.ResidueTimes == 0 {
+			awarded = false
+			return nil
 		}
 		// 记录用户抽奖次数
-		record.UsedTimes += 1
-		record.ResidueTimes -= 1
+		record.UsedTimes = newRecord.UsedTimes + 1
+		record.ResidueTimes = newRecord.ResidueTimes - 1
 		if err := tx.Table(model.TableNameUserSpinTimesRecord).Save(&record).Error; err != nil {
 			return err
 		}
@@ -173,8 +182,11 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 			PromotionId: record.PromotionId,
 			Currency:    record.Currency,
 			ConditionId: conditionId,
-		}).Last(&lastRecordDetail).Error; err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+		}).Last(&lastRecordDetail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
+		}
+		if lastRecordDetail.ConditionCurrencyId > 0 {
+			lastRecordDetail.ConditionCurrencyId = 0
 		}
 		//创建用户抽奖详细记录
 		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{

@@ -579,8 +579,7 @@ message ListInteractivePromotionsRequest {
 
 message ListInteractivePromotionResponse {
   BaseResponse baseResp = 1;
-  repeated LuckyWheelPromotion luckyWheelPromotion = 2;
-
+  LuckyWheelPromotion luckyWheelPromotion = 2;
   // 添加其他交互性活动 比如签到活动等
 }
 
@@ -921,7 +920,7 @@ message CreateExternalPromotionResponse {
 message ChangeUserLotteryTimesRequest {
   LuckyWheelLotteryTimesOperation operation = 1;//操作类型
   int64 userId = 2;//用户id
-  int64 promotionId = 3;//转盘活动Id
+  int64 companyId = 3;
   int32 times = 4;//需要操作的次数，正数为＋，负数为-
   string remark = 5;//备注
   string currency = 6;//币种
@@ -935,8 +934,8 @@ message ChangeUserLotteryTimesResponse {
 }
 
 message GetUserResidueLotteryTimesRequest {
-  repeated int64 UserIds = 1;//用户id
-  int64 PromotionId = 2;//转盘活动Id
+  repeated int64 userIds = 1;//用户id
+  int64 companyId = 2;//公司ID
 }
 
 message LotteryTimes {
@@ -958,7 +957,7 @@ message GetUserResidueLotteryTimesResponse {
 message GetUserLotteryTimesRecordRequest {
   string currency = 1;
   int64 userId = 2;
-  int64 promotionId = 3;
+  int64 companyId = 3;
   Pagination pagination = 4;
 }
 
@@ -981,7 +980,7 @@ message GetUserLotteryTimesRecordResponse {
 message GetUserLotteryTimesRecordDetailRequest {
   string currency = 1;
   int64 userId = 2;
-  int64 promotionId = 3;
+  int64 companyId = 3;
   Pagination pagination = 4;
 }
 

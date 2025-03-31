@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -14,6 +15,14 @@ type GetUserResidueLotteryTimesLogic struct {
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
 	logx.Logger
+}
+
+func (l *GetUserResidueLotteryTimesLogic) GetCtx() context.Context {
+	return l.ctx
+}
+
+func (l *GetUserResidueLotteryTimesLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
 }
 
 func NewGetUserResidueLotteryTimesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUserResidueLotteryTimesLogic {
@@ -26,7 +35,13 @@ func NewGetUserResidueLotteryTimesLogic(ctx context.Context, svcCtx *svc.Service
 
 func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promotion.GetUserResidueLotteryTimesRequest) (*promotion.GetUserResidueLotteryTimesResponse, error) {
 	res := &promotion.GetUserResidueLotteryTimesResponse{BaseResp: successResp()}
-	records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetNearestRecordByUserIds(l.ctx, in.UserIds, in.PromotionId)
+	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetNearestRecordByUserIds(l.ctx, in.UserIds, prom.PromotionId)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil

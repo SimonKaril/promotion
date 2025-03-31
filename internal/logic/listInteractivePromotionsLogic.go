@@ -47,7 +47,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 		case int32(promotion.PromotionType_PromotionTypeLuckyWheel):
 			m, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
 			if err == nil {
-				resp.LuckyWheelPromotion = append(resp.LuckyWheelPromotion, dto.LuckyWheelPromotionDto(m))
+				resp.LuckyWheelPromotion = dto.LuckyWheelPromotionDto(m)
 			}
 		}
 	}
