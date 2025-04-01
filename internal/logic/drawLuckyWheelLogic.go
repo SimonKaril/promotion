@@ -13,6 +13,7 @@ import (
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
@@ -26,13 +27,6 @@ type DrawLuckyWheelLogic struct {
 	svcCtx *svc.ServiceContext
 	logx.Logger
 }
-
-const (
-	limitedAwardUnknown = 0
-	limitedAwardDaily   = 1
-	limitedAwardWeekly  = 2
-	limitedAwardMonthly = 3
-)
 
 func NewDrawLuckyWheelLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DrawLuckyWheelLogic {
 	return &DrawLuckyWheelLogic{
@@ -75,11 +69,11 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorNoChance, svcErr.ErrorNoChanceTxt)}, nil
 	}
 	switch limited {
-	case limitedAwardDaily:
+	case promEnum.LimitedAwardDaily:
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardDaily, svcErr.ErrorUserIsLimitedAwardDailyTxt)}, nil
-	case limitedAwardWeekly:
+	case promEnum.LimitedAwardWeekly:
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardWeekly, svcErr.ErrorUserIsLimitedAwardWeeklyTxt)}, nil
-	case limitedAwardMonthly:
+	case promEnum.LimitedAwardMonthly:
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardMonthly, svcErr.ErrorUserIsLimitedAwardMonthlyTxt)}, nil
 	}
 
@@ -162,7 +156,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, err error, record *model.UserSpinTimesRecord) {
 	// 获取用户抽奖次数
 	isDraw = false
-	limited = limitedAwardUnknown
+	limited = promEnum.LimitedAwardUnknown
 	err = nil
 	record, err = l.svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(l.ctx, nil, userId, promotionId, currency, timezone)
 	if err != nil {
@@ -176,14 +170,15 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 		return
 	}
 
-	promo, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotionId)
+	isDraw = true
+	prom, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotionId)
 	if err != nil {
 		l.Errorf("get promotion failed, err: %v", err)
 		return
 	}
 
 	data := model.LuckyWheelConditionExtra{}
-	for _, con := range promo.LuckyWheelConditionList {
+	for _, con := range prom.LuckyWheelConditionList {
 		if d := con.Extra.Data(); d.Currency == currency {
 			data = d
 			break
@@ -200,25 +195,25 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 		start, end := GetStartAndEndOfDaysByTimezone(timezone, 1, nil)
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
-			limited = limitedAwardDaily
+			limited = promEnum.LimitedAwardDaily
 		}
 		return
 	}
 
 	if data.WeeklyTimesLimit > 0 {
-		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &promo.Promotion)
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &prom.Promotion)
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
-			limited = limitedAwardWeekly
+			limited = promEnum.LimitedAwardWeekly
 		}
 		return
 	}
 
 	if data.MonthlyTimesLimit > 0 {
-		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &promo.Promotion)
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &prom.Promotion)
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
-			limited = limitedAwardMonthly
+			limited = promEnum.LimitedAwardMonthly
 		}
 		return
 	}

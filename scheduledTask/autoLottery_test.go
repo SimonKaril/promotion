@@ -9,7 +9,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"github.com/zeromicro/go-zero/core/conf"
 	"testing"
-	"time"
 )
 
 var configFile = flag.String("f", "../etc/local.yaml", "the config file")
@@ -33,7 +32,7 @@ func TestSchedule(t *testing.T) {
 		return
 	}
 
-	proms := luckyWheel.listAvailableLuckyWheelPromotion(ctx, time.Now().UnixMilli())
+	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
 	for _, p := range proms {
 		luckyWheel.execute(ctx, &p)
 	}

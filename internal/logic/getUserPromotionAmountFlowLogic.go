@@ -2,12 +2,14 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"gorm.io/gorm"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -50,8 +52,11 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 		Currency:    in.Currency,
 	})
 	if err != nil {
-		l.Errorf("UserAmountFlowDao.ListByUserId error: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			l.Errorf("UserAmountFlowDao.ListByUserId error: %v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		}
+
 		return res, nil
 	}
 

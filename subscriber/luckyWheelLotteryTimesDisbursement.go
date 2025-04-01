@@ -163,6 +163,10 @@ func (p *MQSubHandler) getUserDepositAmount(ctx context.Context, userId, startTi
 		return decimal.Zero, errors.New(depositAmountResp.BaseResp.Message)
 	}
 
+	if depositAmountResp.Sum == "" {
+		return decimal.Zero, nil
+	}
+
 	return decimal.NewFromString(depositAmountResp.Sum)
 }
 

@@ -30,6 +30,12 @@ func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 
+func (d *PromotionOperator) GroupByCompanyId(ctx context.Context, scope ...Scopef) ([]model.Promotion, error) {
+	var promotions []model.Promotion
+	return promotions, d.GetSessionContext(ctx).Select("company_id, MAX(id) as id").
+		Scopes(PromotionScope()).Scopes(scope...).Group("company_id").Find(&promotions).Error
+}
+
 func (d *PromotionOperator) Count(ctx context.Context, scope ...Scopef) (int64, error) {
 	var count int64
 	return count, d.GetSessionContext(ctx).Model(&model.Promotion{}).Scopes(scope...).Count(&count).Error

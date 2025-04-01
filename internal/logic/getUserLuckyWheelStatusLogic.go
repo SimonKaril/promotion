@@ -48,9 +48,10 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 		return res, nil
 	}
 	promotionMap := make(map[int64]promotion.PromotionStatus, len(in.UserIds))
+	joinTimeMap := make(map[int64]int64)
 	if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		for _, userId := range in.UserIds {
-			if in.UserCreateTime[userId] > luckyWheel.Promotion.MemberCreateStart && in.UserCreateTime[userId] < luckyWheel.Promotion.MemberCreateEnd {
+			if in.UserCreateTime[userId] >= luckyWheel.Promotion.MemberCreateStart && in.UserCreateTime[userId] <= luckyWheel.Promotion.MemberCreateEnd {
 				promotionMap[userId] = promotion.PromotionStatus_PromotionStatusProcessing
 			}
 		}
@@ -67,6 +68,7 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 			return res, nil
 		}
 		for _, userJoinRecord := range userJoinRecords {
+			joinTimeMap[userJoinRecord.UserId] = userJoinRecord.JoinTime
 			if userJoinRecord.JoinTime > 0 && userJoinRecord.QuitTime == 0 { //转盘活动没有完成条件所以不用考虑completeTime
 				promotionMap[userJoinRecord.UserId] = promotion.PromotionStatus_PromotionStatusProcessing
 			} else if userJoinRecord.QuitTime > 0 { //已退出的要隔天才能参加活动
@@ -84,7 +86,7 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 			}
 		}
 	}
-
+	res.JoinTimeMap = joinTimeMap
 	res.PromotionMap = promotionMap
 	return res, nil
 }

@@ -93,6 +93,12 @@ func PaginationScope(offset, limit int) Scopef {
 	}
 }
 
+func Limit(limit int) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Limit(limit)
+	}
+}
+
 func PromotionEventOverlapScope(start, end int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("event_start <= ? and event_end >= ?", end, start)
@@ -274,5 +280,11 @@ func Quit(timestamp int64) Scopef {
 func Completed(timestamp int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("complete_time = ?", timestamp)
+	}
+}
+
+func Where(key string, value interface{}) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where(key, value)
 	}
 }

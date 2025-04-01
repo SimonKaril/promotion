@@ -130,6 +130,7 @@ type PromotionDao interface {
 	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
 	Count(ctx context.Context, scope ...Scopef) (int64, error)
 	Save(ctx context.Context, prom *model.Promotion) error
+	GroupByCompanyId(ctx context.Context, scope ...Scopef) ([]model.Promotion, error)
 }
 
 type PromotionTransactionDao interface {

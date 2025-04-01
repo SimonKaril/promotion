@@ -64,3 +64,42 @@ func GetLuckWheelTransactionId(userId, promotionId, prizeId int64) string {
 	// 格式 currentTime[userId-promotionId-prizeId]
 	return fmt.Sprintf("%d[%d-%d-%d]", microSec, userId, promotionId, prizeId)
 }
+
+func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Promotion) (start, end int64) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+
+	switch day {
+	case 1:
+		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		return
+	case 7:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		offset := int(time.Monday - now.Weekday())
+		if offset > 0 {
+			offset -= 7
+		}
+		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, loc)
+		// 计算当前周的结束时间（星期日）
+		weekEnd := weekStart.AddDate(0, 0, 6).Add(time.Hour*23 + time.Minute*59 + time.Second*59)
+		if eventStartTime.After(weekStart) {
+			weekStart = eventStartTime
+		}
+		return weekStart.UnixMilli(), weekEnd.UnixMilli()
+	case 30:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
+		// 计算下个月的开始时间，然后减去一秒，得到当前月的结束时间
+		monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Second)
+		if eventStartTime.After(monthStart) {
+			monthStart = eventStartTime
+		}
+		return monthStart.UnixMilli(), monthEnd.UnixMilli()
+	default:
+		return
+	}
+}
