@@ -73,7 +73,7 @@ func (p *MQSubHandler) getAvailableLuckyWheelPromotion(ctx context.Context, comp
 		return nil, err
 	}
 	if len(promotions) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		logx.WithContext(ctx).Infof("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 

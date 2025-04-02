@@ -45,6 +45,10 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
+	if prom == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		return res, nil
+	}
 
 	userAmountFlow, err := l.svcCtx.Dao.UserAmountFlowDao().GetByModel(l.ctx, &model.UserAmountFlow{
 		UserId:      in.UserId,

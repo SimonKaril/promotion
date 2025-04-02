@@ -58,6 +58,9 @@ func (p *MQSubHandler) testProcessLuckyWheelPromotion(ctx context.Context, curre
 		logx.WithContext(ctx).Errorf("getAvailableLuckyWheelPromotion err: %v", err)
 		return err
 	}
+	if prom == nil {
+		return nil
+	}
 	join, _ := p.validateUserJoinPromotionStartTime(ctx, userResp.User, &prom.Promotion)
 	if !join {
 		logx.WithContext(ctx).Infof("user:%d is not suitable for prom:%v", userId, prom)

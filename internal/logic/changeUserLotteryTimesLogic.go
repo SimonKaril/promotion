@@ -47,7 +47,10 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
-
+	if prom == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		return res, nil
+	}
 	record, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(l.ctx, nil, in.UserId, prom.PromotionId, in.Currency, in.Timezone)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

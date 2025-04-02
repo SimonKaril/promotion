@@ -44,6 +44,10 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
+	if prom == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		return res, nil
+	}
 
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
 		UserId:      in.UserId,
