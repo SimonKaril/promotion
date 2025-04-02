@@ -129,7 +129,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 
-		prize := instrument.Spin(prizes)
+		prize := instrument.Spin(&prizes)
 		if prize == nil {
 			record.ResidueTimes = 0
 			err := l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)

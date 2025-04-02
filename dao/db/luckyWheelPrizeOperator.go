@@ -63,8 +63,11 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			PromotionId: promotionId,
 			Currency:    currency,
 			ConditionId: conditionId,
-		}).Last(&lastRecordDetail).Error; err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+		}).Last(&lastRecordDetail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
+		}
+		if lastRecordDetail.ConditionCurrencyId > 0 {
+			lastRecordDetail.ConditionCurrencyId = 0
 		}
 		//创建用户抽奖详细记录
 		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{
@@ -125,10 +128,10 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 	err := db.Table(model.TableNameUserSpinTimesRecord).Where(&where).Scopes(CreateTimeBetweenScope(start, end)).First(&record).Error
 	if err == nil {
 		return &record, nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
+	db = l.GetSessionContext(ctx)
 	//没有找到今日的记录，则新生成一个，首先找到前面日期的记录
 	var lastRecord model.UserSpinTimesRecord
 	newRecord := model.UserSpinTimesRecord{
@@ -136,12 +139,11 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 		PromotionId: promotionId,
 		Currency:    currency,
 	}
-	err = db.Where(&where).Order("id DESC").First(&lastRecord).Error
+	err = db.Table(model.TableNameUserSpinTimesRecord).Where(&where).Order("id DESC").First(&lastRecord).Error
 	if err == nil {
 		newRecord.LastDayResidueTimes = lastRecord.ResidueTimes
 		newRecord.ResidueTimes = lastRecord.ResidueTimes
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
 

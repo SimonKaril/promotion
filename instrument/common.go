@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/promEnum"
 	"time"
 )
 
@@ -30,17 +29,22 @@ func IsPrizeAllLimited(prizes []*model.LuckyWheelPrize) bool {
 	return true
 }
 
-func Spin(prizes []*model.LuckyWheelPrize) *model.LuckyWheelPrize {
-	if len(prizes) == 0 {
+func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
+	if len(*prizes) == 0 {
 		return nil
 	}
 
-	random := int32(utils.GetRandomNumber(0, promEnum.SumLuckyWheelPrizeProbability))
+	var maxProbability int32
+	for _, prize := range *prizes {
+		maxProbability += prize.Probability
+	}
+
+	random := int32(utils.GetRandomNumber(0, int(maxProbability)))
 	var cumulative int32
 	var awarded model.LuckyWheelPrize
 	var index int
 
-	for i, prize := range prizes {
+	for i, prize := range *prizes {
 		cumulative += prize.Probability
 		if random < cumulative {
 			awarded = *prize
@@ -50,7 +54,7 @@ func Spin(prizes []*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 	}
 
 	if awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
-		prizes = append(prizes[:index], prizes[index+1:]...)
+		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
 	} else {
 		return &awarded
 	}

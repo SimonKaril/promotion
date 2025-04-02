@@ -56,6 +56,10 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
+	if record == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		return res, nil
+	}
 	var oldRecord model.UserSpinTimesRecord
 	_ = copier.Copy(&oldRecord, record)
 	switch in.Operation {
@@ -65,6 +69,9 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationSystem:
 		record.SystemGiftTimes += in.Times
 		record.ResidueTimes += in.Times
+	}
+	if record.ResidueTimes <= 0 {
+		record.ResidueTimes = 0
 	}
 
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()

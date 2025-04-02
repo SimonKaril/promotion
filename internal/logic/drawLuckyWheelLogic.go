@@ -109,7 +109,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt)}, nil
 		}
 		// 3. 抽奖并判断是否中奖, 中奖则返回奖品信息, 否则返回未中奖
-		prize = instrument.Spin(prizes)
+		prize = instrument.Spin(&prizes)
 		if prize == nil {
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorAllPrizeIsDisbursement, svcErr.ErrorAllPrizeIsDisbursementTxt)}, nil
 		}
@@ -124,7 +124,6 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		if !awarded {
 			continue
 		}
-		prize, _ = l.svcCtx.Dao.LuckWheelPrizeDao().Get(l.ctx, prize.Id)
 		break
 	}
 
@@ -196,26 +195,26 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardDaily
+			return
 		}
-		return
 	}
 
 	if data.WeeklyTimesLimit > 0 {
 		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &prom.Promotion)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.WeeklyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardWeekly
+			return
 		}
-		return
 	}
 
 	if data.MonthlyTimesLimit > 0 {
 		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &prom.Promotion)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.MonthlyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardMonthly
+			return
 		}
-		return
 	}
 
 	return
@@ -234,7 +233,7 @@ func (l *DrawLuckyWheelLogic) isDrawPermittedByLimitAward(ctx context.Context, u
 		return false, err
 	}
 
-	if int32(spinsTimes) >= limit {
+	if int32(spinsTimes) < limit {
 		return false, nil
 	}
 
