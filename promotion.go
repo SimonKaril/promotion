@@ -36,8 +36,12 @@ func main() {
 			logx.Errorf("unable to start Worker (%+v)", err)
 			panic(0)
 		}
-		defer w.Stop()
 	}
+	defer func() {
+		for _, w := range workers {
+			w.Stop()
+		}
+	}()
 
 	scheduledTask.InitScheduledTask(ctx)
 	subscriber.NewMQSubHandler(ctx).Subscriber()
