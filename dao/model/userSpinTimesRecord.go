@@ -1,6 +1,8 @@
 package model
 
-import "gorm.io/datatypes"
+import (
+	"gorm.io/datatypes"
+)
 
 type UserSpinTimesRecordExtra struct{}
 type UserSpinTimesRecord struct {

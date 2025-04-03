@@ -46,7 +46,7 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 		return res, nil
 	}
 	if prom == nil {
-		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorNoAvailablePromotion, svcErr.ErrorNoAvailablePromotionTxt)
 		return res, nil
 	}
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{

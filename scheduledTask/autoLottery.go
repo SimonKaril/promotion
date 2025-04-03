@@ -18,6 +18,13 @@ import (
 	"time"
 )
 
+const (
+	pageSizeLimit        = 100000
+	concurrentWorkerSize = 100
+	maxRetryTimes        = 3
+	maxExecuteTime       = 30 * time.Minute
+)
+
 type luckyWheelPromotion struct {
 	svcCtx *svc.ServiceContext
 }
@@ -64,12 +71,6 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 	return luckyWheelPromotions
 }
 
-const (
-	pageSizeLimit        = 100000
-	concurrentWorkerSize = 100
-	maxRetryTimes        = 3
-)
-
 func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWheelPromotion) {
 	//获取奖品列表
 	prizes, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetByModel(ctx, &model.LuckyWheelPrize{PromotionReferId: prom.Id})
@@ -78,7 +79,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		return
 	}
 	if len(prizes) == 0 {
-		logx.WithContext(ctx).Infof("no prize record, referId: %d", prom.Id)
+		logx.WithContext(ctx).Infof("no prize record, promotionId: %d", prom.PromotionId)
 		return
 	}
 	currencyToPrizes := make(map[string][]*model.LuckyWheelPrize)
@@ -90,6 +91,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	recordChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
 	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes)
 	if err != nil || count <= 0 {
+		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
 	}
 	time.Sleep(1 * time.Second)
@@ -118,9 +120,10 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		lock := l.svcCtx.RDLSource.DrawLuckyWheelDL(record.UserId, record.PromotionId)
 		releaseLockFunc := func() {
 			release, err := lock.ReleaseCtx(context.WithoutCancel(ctx))
-			if err == nil && release {
-				recordChan <- record
+			if err != nil {
+				logx.WithContext(ctx).Errorf("lock.ReleaseCtx err: %v release: %d", err, release)
 			}
+			recordChan <- record
 		}
 		awarded, err := lock.AcquireCtx(ctx)
 		if err != nil || !awarded {
@@ -131,8 +134,9 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 
 		prize := instrument.Spin(&prizes)
 		if prize == nil {
+			logx.WithContext(ctx).Errorf("AutoLottery all prize is over award limit, promotionId: %d", prom.PromotionId)
 			record.ResidueTimes = 0
-			err := l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
+			err = l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			} else {
@@ -148,6 +152,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 		if limited != promEnum.LimitedAwardUnknown {
+			logx.WithContext(ctx).Errorf("AutoLottery user: +%v trigger award limited: %d", *record, limited)
 			record.ResidueTimes = 0
 			err := l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
 			if err != nil {
@@ -178,14 +183,15 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 
 		// 如果剩余奖励不足或者奖励奖励金为0则表示未中奖，不发放奖励金
 		if !awarded {
+			logx.Debugf("AutoLottery result user: +%v awarded: %v", *record, awarded)
 			//更新prize的数据表示该prize已经没法中奖了，让该用户重新去抽奖
 			if record.ResidueTimes == 0 {
 				retryTimes.Store(record.Id, maxRetryTimes)
 			} else {
 				v, _ := retryTimes.Load(record.Id)
 				retryTimes.Store(record.Id, v.(int)-1)
-				releaseLockFunc()
 			}
+			releaseLockFunc()
 
 			return
 		}
@@ -214,19 +220,37 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		writer.Write(0)
 	}
 
+	var finishedCount int64
+	var closed bool
+	var closeLock sync.Mutex
+	safeClose := func() {
+		closeLock.Lock()
+		defer closeLock.Unlock()
+		if closed {
+			return
+		}
+		closed = true
+		close(recordChan)
+	}
+
 	reducerFunc := func(pipe <-chan int64, writer mr.Writer[[]int64], cancel func(error)) {
 		failedIds := make([]int64, 0, len(pipe))
 		for id := range pipe {
 			failedIds = append(failedIds, id)
 		}
+		finishedCount++
+		logx.WithContext(ctx).Infof("finished %d users", finishedCount)
+		if finishedCount >= count {
+			safeClose()
+		}
 		writer.Write(failedIds)
 	}
 
 	go func() {
-		ticker := time.After(30 * time.Minute)
+		ticker := time.After(maxExecuteTime)
 		select {
 		case <-ticker:
-			close(recordChan)
+			safeClose()
 		}
 	}()
 
@@ -236,7 +260,8 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 
 func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
 	nowTimestamp := time.Now().UnixMilli()
-	lastDayTimestamp := time.Now().Sub(time.UnixMilli(nowTimestamp - 24*time.Hour.Milliseconds())).Milliseconds()
+	yesterday := time.Now().AddDate(0, 0, -1)
+	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
 	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(ctx, nil, db.CreateTimeBetweenScope(lastDayTimestamp, nowTimestamp), db.Where("residue_times > ?", 0))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.CountByModel err: %v", err)
@@ -311,26 +336,26 @@ func (l *luckyWheelPromotion) CheckUserTriggerAwardLimited(ctx context.Context, 
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, prom.PromotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardDaily
+			return
 		}
-		return
 	}
 
 	if data.WeeklyTimesLimit > 0 {
 		start, end := instrument.GetStartAndEndOfDaysByTimezone(timezone, 7, &prom.Promotion)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, prom.PromotionId, currency, start, end, data.DailyTimesLimit)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, prom.PromotionId, currency, start, end, data.WeeklyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardWeekly
+			return
 		}
-		return
 	}
 
 	if data.MonthlyTimesLimit > 0 {
 		start, end := instrument.GetStartAndEndOfDaysByTimezone(timezone, 30, &prom.Promotion)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, prom.PromotionId, currency, start, end, data.DailyTimesLimit)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, prom.PromotionId, currency, start, end, data.MonthlyTimesLimit)
 		if permitted {
 			limited = promEnum.LimitedAwardMonthly
+			return
 		}
-		return
 	}
 
 	return
@@ -349,7 +374,7 @@ func (l *luckyWheelPromotion) isDrawPermittedByLimitAward(ctx context.Context, u
 		return false, err
 	}
 
-	if int32(spinsTimes) >= limit {
+	if int32(spinsTimes) < limit {
 		return false, nil
 	}
 

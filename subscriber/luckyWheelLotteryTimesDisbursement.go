@@ -257,6 +257,11 @@ func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionI
 			return nil
 		},
 		func() error {
+			err = detailRecordDao.Create(ctx, createRecordDetails...)
+			if err != nil {
+				logx.WithContext(ctx).Errorf("detailRecordDao.Create(createRecordDetails...) error:%v", err)
+				return err
+			}
 			for _, record := range createRecordDetails {
 				err = p.svcCtx.Cache.LuckyWheelCache().SetLotteryTimesGiftUniqueKey(ctx, record.PromotionId, record.UserId, record.ConditionId, record.ConditionCurrencyId)
 				if err != nil {
@@ -265,11 +270,6 @@ func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionI
 				}
 			}
 
-			err = detailRecordDao.Create(ctx, createRecordDetails...)
-			if err != nil {
-				logx.WithContext(ctx).Errorf("detailRecordDao.Create(createRecordDetails...) error:%v", err)
-				return err
-			}
 			return nil
 		},
 	})

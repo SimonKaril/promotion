@@ -131,6 +131,7 @@ type PromotionDao interface {
 	Count(ctx context.Context, scope ...Scopef) (int64, error)
 	Save(ctx context.Context, prom *model.Promotion) error
 	GroupByCompanyId(ctx context.Context, scope ...Scopef) ([]model.Promotion, error)
+	GetByModel(ctx context.Context, where *model.Promotion, scope ...Scopef) (*model.Promotion, error)
 }
 
 type PromotionTransactionDao interface {
@@ -240,7 +241,7 @@ type UserSpinTimesRecordDetailDao interface {
 type UserAmountFlowDao interface {
 	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error)
 	ListByUserId(ctx context.Context, userId, promotionId int64) ([]model.UserAmountFlow, error)
-	GetByModel(ctx context.Context, where *model.UserAmountFlow) (*model.UserAmountFlow, error)
+	GetByModel(ctx context.Context, where *model.UserAmountFlow, scopes ...Scopef) (*model.UserAmountFlow, error)
 	Save(ctx context.Context, m *model.UserAmountFlow) error
 	UpdateByModel(ctx context.Context, where *model.UserAmountFlow, addAmountFlow int64) error
 	Create(ctx context.Context, data []*model.UserAmountFlow) error

@@ -28,9 +28,12 @@ func (opr *UserAmountFlowOperator) ListByUserId(ctx context.Context, userId, pro
 	return data, opr.GetSessionContext(ctx).Where("user_id = ?", userId).Where("promotion_id = ?", promotionId).Find(&data).Error
 }
 
-func (opr *UserAmountFlowOperator) GetByModel(ctx context.Context, where *model.UserAmountFlow) (*model.UserAmountFlow, error) {
+func (opr *UserAmountFlowOperator) GetByModel(ctx context.Context, where *model.UserAmountFlow, scopes ...Scopef) (*model.UserAmountFlow, error) {
 	var user model.UserAmountFlow
-	return &user, opr.GetSessionContext(ctx).Where(where).First(&user).Error
+	if where != nil {
+		return &user, opr.GetSessionContext(ctx).Where(where).Scopes(scopes...).First(&user).Error
+	}
+	return &user, opr.GetSessionContext(ctx).Scopes(scopes...).First(&user).Error
 }
 
 func (opr *UserAmountFlowOperator) Save(ctx context.Context, m *model.UserAmountFlow) error {

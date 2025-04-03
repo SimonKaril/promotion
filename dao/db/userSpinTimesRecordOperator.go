@@ -49,13 +49,15 @@ func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Cont
 
 func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error) {
 	list := make([]*model.UserSpinTimesRecord, 0, pageSize)
-	now := time.Now()
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
+	nowTimestamp := time.Now().UnixMilli()
+	yesterday := time.Now().AddDate(0, 0, -1)
+	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
+
 	query := u.GetSessionContext(ctx).
 		Where("promotion_id = ?", promotionId).
 		Where("residue_times > 0").
-		Where("create_time <= ?", now.UnixMilli()).
-		Where("create_time >= ?", start).
+		Where("create_time <= ?", nowTimestamp).
+		Where("create_time >= ?", lastDayTimestamp).
 		Limit(pageSize).
 		Offset(offset)
 

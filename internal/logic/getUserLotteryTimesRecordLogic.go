@@ -45,7 +45,7 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 		return res, nil
 	}
 	if prom == nil {
-		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorNoAvailablePromotion, svcErr.ErrorNoAvailablePromotionTxt)
 		return res, nil
 	}
 

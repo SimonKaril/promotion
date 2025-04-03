@@ -78,8 +78,12 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 
 	switch day {
 	case 1:
+		//todo: 自动抽奖是在0点，所有记录生成的时间是今天，待需求确定
 		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		//yesterday := now.AddDate(0, 0, -1)
+		//start = time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		//end = time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
 		return
 	case 7:
 		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)

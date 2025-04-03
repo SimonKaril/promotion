@@ -36,6 +36,17 @@ func (d *PromotionOperator) GroupByCompanyId(ctx context.Context, scope ...Scope
 		Scopes(PromotionScope()).Scopes(scope...).Group("company_id").Find(&promotions).Error
 }
 
+func (d *PromotionOperator) GetByModel(ctx context.Context, where *model.Promotion, scope ...Scopef) (*model.Promotion, error) {
+	var promotion model.Promotion
+	if where != nil {
+		return &promotion, d.GetSessionContext(ctx).
+			Scopes(PromotionScope()).Where(where).Scopes(scope...).Find(&promotion).Error
+	}
+
+	return &promotion, d.GetSessionContext(ctx).
+		Scopes(PromotionScope()).Scopes(scope...).Find(&promotion).Error
+}
+
 func (d *PromotionOperator) Count(ctx context.Context, scope ...Scopef) (int64, error) {
 	var count int64
 	return count, d.GetSessionContext(ctx).Model(&model.Promotion{}).Scopes(scope...).Count(&count).Error

@@ -46,7 +46,7 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 		return res, nil
 	}
 	if prom == nil {
-		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorNoAvailablePromotion, svcErr.ErrorNoAvailablePromotionTxt)
 		return res, nil
 	}
 
@@ -90,6 +90,30 @@ func GetAvailableLuckyWheelPromotion(ctx context.Context, l types.Logic, company
 	}
 
 	luckyWheelPromotion, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotions[0].Id)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
+		return nil, err
+	}
+
+	return luckyWheelPromotion, nil
+}
+
+func GetCompanyLatestLuckyWheelPromotion(ctx context.Context, l types.Logic, companyId int64) (*model.LuckyWheelPromotion, error) {
+	prom, err := l.GetSvcCtx().Dao.PromotionDao().GetByModel(ctx, nil,
+		db.PromotionCompanyScope(companyId),
+		db.DisabledScope(false),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
+		db.DescOrder("id"))
+	if err != nil {
+		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
+		return nil, err
+	}
+	if prom.Id == 0 {
+		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		return nil, nil
+	}
+
+	luckyWheelPromotion, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, prom.Id)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
 		return nil, err
