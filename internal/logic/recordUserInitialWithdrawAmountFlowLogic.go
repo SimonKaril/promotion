@@ -61,6 +61,9 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 		return baseResp, nil
 	}
 
+	userAmountFlow.UserId = in.UserId
+	userAmountFlow.PromotionId = in.PromotionId
+	userAmountFlow.Currency = in.Currency
 	userAmountFlow.WithdrawAmountFlow = decimal.Zero.Sub(amountFlow)
 	userAmountFlow.PromotionAmountFlow = decimal.Zero.Sub(exactlyAmountFlow)
 	err = l.svcCtx.Dao.UserAmountFlowDao().Save(l.ctx, userAmountFlow)

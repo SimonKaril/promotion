@@ -94,16 +94,37 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
 	}
-	time.Sleep(1 * time.Second)
+	time.Sleep(3 * time.Second)
+	var sendCount int64
+	retryChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
 	generateFunc := func(source chan<- *model.UserSpinTimesRecord) {
 		for record := range recordChan {
+			sendCount++
+			source <- record
+		}
+		for record := range retryChan {
 			source <- record
 		}
 	}
 
 	var retryTimes sync.Map
+	var finishedCount int64
+	var lock sync.Mutex
+	safeClose := sync.OnceFunc(func() {
+		close(retryChan)
+	})
 	//给每个用户抽奖
 	mapperFunc := func(record *model.UserSpinTimesRecord, writer mr.Writer[int64], cancel func(error)) {
+		finishRecordFunc := func(id int64) {
+			lock.Lock()
+			defer lock.Unlock()
+			writer.Write(id)
+			finishedCount++
+			logx.WithContext(ctx).Debugf("finished count: %d", finishedCount)
+			if finishedCount >= sendCount {
+				safeClose()
+			}
+		}
 		//每个用户抽奖失败了重试 maxRetryTimes 次
 		if v, ok := retryTimes.Load(record.Id); !ok {
 			retryTimes.Store(record.Id, 0)
@@ -111,7 +132,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			v := v.(int)
 			retryTimes.Store(record.Id, v+1)
 			if v+1 >= maxRetryTimes {
-				writer.Write(record.Id)
+				finishRecordFunc(record.Id)
 				return
 			}
 		}
@@ -123,7 +144,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			if err != nil {
 				logx.WithContext(ctx).Errorf("lock.ReleaseCtx err: %v release: %d", err, release)
 			}
-			recordChan <- record
+			retryChan <- record
 		}
 		awarded, err := lock.AcquireCtx(ctx)
 		if err != nil || !awarded {
@@ -145,6 +166,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			releaseLockFunc()
 			return
 		}
+		logx.WithContext(ctx).Infof("AutoLottery prize: %+v, record: %+v", prize, record)
 		limited, err := l.CheckUserTriggerAwardLimited(ctx, record.UserId, record.Currency, "", prom)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("AutoLottery err: %+v awarded: %d", err, awarded)
@@ -217,31 +239,15 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 
-		writer.Write(0)
-	}
-
-	var finishedCount int64
-	var closed bool
-	var closeLock sync.Mutex
-	safeClose := func() {
-		closeLock.Lock()
-		defer closeLock.Unlock()
-		if closed {
-			return
-		}
-		closed = true
-		close(recordChan)
+		finishRecordFunc(-1)
 	}
 
 	reducerFunc := func(pipe <-chan int64, writer mr.Writer[[]int64], cancel func(error)) {
 		failedIds := make([]int64, 0, len(pipe))
 		for id := range pipe {
-			failedIds = append(failedIds, id)
-		}
-		finishedCount++
-		logx.WithContext(ctx).Infof("finished %d users", finishedCount)
-		if finishedCount >= count {
-			safeClose()
+			if id != -1 {
+				failedIds = append(failedIds, id)
+			}
 		}
 		writer.Write(failedIds)
 	}
@@ -312,6 +318,7 @@ func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context,
 				continue
 			}
 		}
+		close(recordChan)
 	}()
 
 	return count, nil

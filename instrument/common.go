@@ -38,6 +38,9 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 	for _, prize := range *prizes {
 		maxProbability += prize.Probability
 	}
+	if maxProbability <= 0 { //如果只剩下0的奖项返回所有奖项已抽完
+		return nil
+	}
 
 	random := int32(utils.GetRandomNumber(0, int(maxProbability)))
 	var cumulative int32
@@ -53,7 +56,7 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 		}
 	}
 
-	if awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
+	if awarded.Bonus+awarded.AmountAwarded >= awarded.AmountLimit {
 		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
 	} else {
 		return &awarded

@@ -76,7 +76,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 				ctx.JoinRecord = record
 				stat.Status, stat.CanQuit = determineManuelJoinPromotionStatus(ctx)
 			} else {
-				status, _ := determineUnjoinedPromotionStatus(ctx)
+				status, _ := determineUnJoinedPromotionStatus(ctx)
 				stat.Status = status
 			}
 		}
@@ -102,7 +102,7 @@ func determineManuelJoinPromotionStatus(ctx *Context) (promotion.PromotionStatus
 	return evaluateStatusWithRules(ctx, rules)
 }
 
-func determineUnjoinedPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
+func determineUnJoinedPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
 	rules := []Rule{
 		unJoinedPromotionStatusRule,
 	}

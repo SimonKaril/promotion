@@ -52,15 +52,9 @@ func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId in
 			}
 
 			return m.Id
-		} else {
-			r.ResidueTimes = times
-			err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, r)
-			if err != nil {
-				t.Fatal(err)
-				return 0
-			}
-			return r.Id
 		}
+
+		return 0
 	} else {
 		r.ResidueTimes = times
 		err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, r)

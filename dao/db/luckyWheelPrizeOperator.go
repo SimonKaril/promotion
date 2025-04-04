@@ -168,6 +168,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		if err := tx.Table(model.TableNameUserSpinTimesRecord).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&newRecord).Error; err != nil {
 			return err
 		}
+		record.ResidueTimes = newRecord.ResidueTimes
 		if newRecord.ResidueTimes == 0 {
 			awarded = false
 			return nil

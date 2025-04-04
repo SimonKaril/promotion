@@ -190,11 +190,11 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 	}
 
 	var permitted bool
-	if data.DailyTimesLimit > 0 {
-		start, end := GetStartAndEndOfDaysByTimezone(timezone, 1, nil)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
+	if data.MonthlyTimesLimit > 0 {
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &prom.Promotion)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.MonthlyTimesLimit)
 		if permitted {
-			limited = promEnum.LimitedAwardDaily
+			limited = promEnum.LimitedAwardMonthly
 			return
 		}
 	}
@@ -208,11 +208,11 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 		}
 	}
 
-	if data.MonthlyTimesLimit > 0 {
-		start, end := GetStartAndEndOfDaysByTimezone(timezone, 30, &prom.Promotion)
-		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.MonthlyTimesLimit)
+	if data.DailyTimesLimit > 0 {
+		start, end := GetStartAndEndOfDaysByTimezone(timezone, 1, nil)
+		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)
 		if permitted {
-			limited = promEnum.LimitedAwardMonthly
+			limited = promEnum.LimitedAwardDaily
 			return
 		}
 	}

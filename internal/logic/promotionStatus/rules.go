@@ -82,7 +82,7 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 				status, err = validateFirstDepositStatus(statusCtx)
 				return
 			} else if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeLuckyWheel {
-				//转盘活动在退出后的隔天才能加入
+				//转盘活动在退出后的隔天才能加入，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
 				day := utils.CalculateTimeDayDifference(statusCtx.JoinRecord.QuitTime, time.Now().UnixMilli(), "")
 				if day == 0 {
 					status = promotion.PromotionStatus_PromotionStatusForbiddenJoin

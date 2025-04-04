@@ -80,7 +80,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		return res, nil
 	}
 
-	if prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) { //转盘活动随时可退出
+	if prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) { //转盘活动随时可退出，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
 		//查询此活动的状态
 		status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
 		if err != nil {
