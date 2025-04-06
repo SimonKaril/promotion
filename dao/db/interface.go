@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
+	"time"
 )
 
 type DaoManager struct {
@@ -222,7 +223,7 @@ type UserSpinTimesRecordDao interface {
 	Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]*model.UserSpinTimesRecord, error)
-	PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error)
+	PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int, loc *time.Location) ([]*model.UserSpinTimesRecord, error)
 	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
 	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)

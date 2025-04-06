@@ -47,11 +47,11 @@ func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Cont
 		Find(&list).Error
 }
 
-func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error) {
+func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int, loc *time.Location) ([]*model.UserSpinTimesRecord, error) {
 	list := make([]*model.UserSpinTimesRecord, 0, pageSize)
-	nowTimestamp := time.Now().UnixMilli()
-	yesterday := time.Now().AddDate(0, 0, -1)
-	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
+	nowTimestamp := time.Now().In(loc).UnixMilli()
+	yesterday := time.Now().In(loc).AddDate(0, 0, -1)
+	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
 
 	query := u.GetSessionContext(ctx).
 		Where("promotion_id = ?", promotionId).

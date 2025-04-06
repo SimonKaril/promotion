@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -72,6 +74,12 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 }
 
 func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWheelPromotion) {
+	userResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: prom.Promotion.CompanyId})
+	if err != nil || userResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
+		return
+	}
+
 	//获取奖品列表
 	prizes, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetByModel(ctx, &model.LuckyWheelPrize{PromotionReferId: prom.Id})
 	if err != nil {
@@ -89,7 +97,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	}
 
 	recordChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
-	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes)
+	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes, userResp.CompanyExtra.Timezone)
 	if err != nil || count <= 0 {
 		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
@@ -167,7 +175,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 		logx.WithContext(ctx).Infof("AutoLottery prize: %+v, record: %+v", prize, record)
-		limited, err := l.CheckUserTriggerAwardLimited(ctx, record.UserId, record.Currency, "", prom)
+		limited, err := l.CheckUserTriggerAwardLimited(ctx, record.UserId, record.Currency, userResp.CompanyExtra.Timezone, prom)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("AutoLottery err: %+v awarded: %d", err, awarded)
 			releaseLockFunc()
@@ -264,10 +272,15 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	logx.WithContext(ctx).Infof("record: %v failed to auto lottery", ids)
 }
 
-func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
-	nowTimestamp := time.Now().UnixMilli()
-	yesterday := time.Now().AddDate(0, 0, -1)
-	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, time.UTC).UnixMilli()
+func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize, timezone string) (int64, error) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+
+	nowTimestamp := time.Now().In(loc).UnixMilli()
+	yesterday := time.Now().In(loc).AddDate(0, 0, -1)
+	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
 	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(ctx, nil, db.CreateTimeBetweenScope(lastDayTimestamp, nowTimestamp), db.Where("residue_times > ?", 0))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.CountByModel err: %v", err)
@@ -290,7 +303,7 @@ func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context,
 			if size > pageSizeLimit {
 				size = pageSizeLimit
 			}
-			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit))
+			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit), loc)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.PageListUserIds err: %v", err)
 				return
