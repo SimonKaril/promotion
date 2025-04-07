@@ -57,3 +57,18 @@ func AcquireLockForGrantLuckyLotteryTimes(h Handler, ctx context.Context, promot
 
 	return lock, nil
 }
+
+// 給用戶发抽奖次数时需要锁住用户
+func AcquireLockUserForGrantLuckyLotteryTimes(h Handler, ctx context.Context, promotionId, userId int64) (*redis.RedisLock, error) {
+	lock := h.GetSvcCtx().RDLSource.GrantLotteryTimesForUserLock(promotionId, userId)
+	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("apply promotion GrantLotteryTimesLock err: %+v", err)
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("acquire GrantLotteryTimesLock failed")
+	}
+
+	return lock, nil
+}

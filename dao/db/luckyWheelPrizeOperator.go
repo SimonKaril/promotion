@@ -4,12 +4,12 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"time"
 )
 
 type LuckyWheelPrizeOperator struct {
@@ -57,25 +57,13 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			return err
 		}
 
-		var lastRecordDetail model.UserSpinTimesRecordDetail
-		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Where(&model.UserSpinTimesRecordDetail{
-			UserId:      userId,
-			PromotionId: promotionId,
-			Currency:    currency,
-			ConditionId: conditionId,
-		}).Last(&lastRecordDetail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			return err
-		}
-		if lastRecordDetail.ConditionCurrencyId > 0 {
-			lastRecordDetail.ConditionCurrencyId = 0
-		}
 		//创建用户抽奖详细记录
 		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{
 			UserId:              userId,
 			PromotionId:         promotionId,
 			Currency:            currency,
 			ConditionId:         conditionId,
-			ConditionCurrencyId: lastRecordDetail.ConditionCurrencyId - 1,
+			ConditionCurrencyId: 0,
 			PrizeId:             prizeId,
 			Times:               1,
 			OperationType:       int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
@@ -121,8 +109,7 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 		Currency:    currency,
 	}
 
-	start, end :=
-		instrument.GetStartAndEndOfTodayByTimezone(timezone)
+	start, end := GetStartAndEndOfTodayByTimezone(timezone)
 
 	var record model.UserSpinTimesRecord
 	err := db.Table(model.TableNameUserSpinTimesRecord).Where(&where).Scopes(CreateTimeBetweenScope(start, end)).First(&record).Error
@@ -179,25 +166,13 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		if err := tx.Table(model.TableNameUserSpinTimesRecord).Save(&record).Error; err != nil {
 			return err
 		}
-		var lastRecordDetail model.UserSpinTimesRecordDetail
-		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Where(&model.UserSpinTimesRecordDetail{
-			UserId:      record.UserId,
-			PromotionId: record.PromotionId,
-			Currency:    record.Currency,
-			ConditionId: conditionId,
-		}).Last(&lastRecordDetail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			return err
-		}
-		if lastRecordDetail.ConditionCurrencyId > 0 {
-			lastRecordDetail.ConditionCurrencyId = 0
-		}
 		//创建用户抽奖详细记录
 		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{
 			UserId:              record.UserId,
 			PromotionId:         record.PromotionId,
 			Currency:            record.Currency,
 			ConditionId:         conditionId,
-			ConditionCurrencyId: lastRecordDetail.ConditionCurrencyId - 1,
+			ConditionCurrencyId: 0,
 			PrizeId:             prizeId,
 			Times:               1,
 			OperationType:       int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
@@ -231,4 +206,16 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 	})
 
 	return awarded, err
+}
+
+func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
+	//now := time.Now().UTC()
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+	return start, end
 }

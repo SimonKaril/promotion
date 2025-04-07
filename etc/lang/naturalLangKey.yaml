@@ -48,3 +48,6 @@ AmountLimit: 奖励上限
 Probability: 概率
 
 ResidueTimes: 抽奖次数
+ManualGiftTimes: 手动修改抽奖次数
+SystemGiftTimes: 系统派发次数
+PrizeId: 中奖ID

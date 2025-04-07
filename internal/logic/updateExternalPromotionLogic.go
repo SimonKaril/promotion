@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"gorm.io/datatypes"
@@ -92,7 +93,7 @@ func (l *UpdateExternalPromotionLogic) RecordOperationLog(updated *model.Externa
 	updatedJson, _ := json.Marshal(updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	_, udt, _ := fetchModelDiff(nil, updated)
+	_, udt, _ := instrument.FetchModelDiff(nil, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

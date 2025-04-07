@@ -69,14 +69,14 @@ func (p *MQSubHandler) testProcessLuckyWheelPromotion(ctx context.Context, curre
 	//到这里的用户都是参与状态的
 	//获取用户的流水
 	userAmountFlow := &model.UserAmountFlow{
-		Id:                  1,
-		UserId:              userId,
-		PromotionId:         1,
-		Currency:            currency,
-		WithdrawAmountFlow:  decimal.NewFromInt(withdrawRequireAmountFlow),
-		PromotionAmountFlow: decimal.NewFromInt(promotionTotalAmountFlow),
+		Id:                 1,
+		UserId:             userId,
+		PromotionId:        1,
+		Currency:           currency,
+		WithdrawAmountFlow: decimal.NewFromInt(withdrawRequireAmountFlow),
 	}
 	withdrawRequireAmountFlow := decimal.Zero
+	totalAmountFlow := decimal.NewFromInt(promotionTotalAmountFlow)
 	if withdrawRequireAmountFlow.GreaterThan(decimal.Zero) {
 		logx.WithContext(ctx).Infof("user:%d withdraw require amount flow is not reached: %d", userId, withdrawRequireAmountFlow.IntPart())
 		return nil
@@ -84,7 +84,10 @@ func (p *MQSubHandler) testProcessLuckyWheelPromotion(ctx context.Context, curre
 	//获取用户累计充值
 	depositAmount := decimal.NewFromInt(depositTotalAmount)
 
-	condCurrencies := p.getMeetLuckyWheelCondCurrencies(ctx, depositAmount, userAmountFlow, prom)
+	condCurrencies, err := p.getMeetLuckyWheelCondCurrencies(ctx, depositAmount, totalAmountFlow, userAmountFlow, prom)
+	if err != nil {
+		return err
+	}
 	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies)
 	if err != nil {
 		return err

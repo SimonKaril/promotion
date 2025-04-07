@@ -21,7 +21,7 @@ CREATE TABLE `user_spin_times_record_detail`
     `update_time`                 bigint                not null default 0 comment '更新时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
     primary key (`id`),
-    unique `idx_user_promotion` (`user_id`, `promotion_id`, `currency`, `condition_id`, `condition_currency_id`)
+    index `idx_user_promotion` (`user_id`, `promotion_id`, `currency`, `condition_id`, `condition_currency_id`)
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '用户抽奖次数变动的记录详情表';
@@ -56,7 +56,6 @@ CREATE TABLE `user_amount_flow`
     `promotion_id`                bigint                not null default 0 comment '活动id',
     `currency`                    varchar(16)           not null default '' comment '币种',
     `withdraw_amount_flow`        decimal(20,6)         not null default 0 comment '提款要求的流水的负数',
-    `promotion_amount_flow`       decimal(20,6)         not null default 0 comment '活动产生的流水',
     `extra`                       json                  null comment '扩展字段',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '更新时间',

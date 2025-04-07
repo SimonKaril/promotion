@@ -3,8 +3,6 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
@@ -140,11 +138,16 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		l.Errorf("publish mq publish err(%+v)", err)
 	}
 
-	go l.RecordOperationLog(
-		map[string]interface{}{"ResidueTimes": record.ResidueTimes},
-		map[string]interface{}{"ResidueTimes": record.ResidueTimes - 1},
-		prom.Promotion.CompanyId,
-	)
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        map[string]interface{}{"ResidueTimes": record.ResidueTimes, "PrizeId": 0},
+		Updated:       map[string]interface{}{"ResidueTimes": record.ResidueTimes - 1, "PrizeId": prize.Id},
+		Action:        opsLog.ActionType_ADD,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "会员",
+		ActionContent: "会员转转盘",
+		RpcApi:        "promotion.DrawLuckyWheel",
+		TargetUserId:  prom.Promotion.CompanyId,
+	})
 
 	return &promotion.DrawLuckyWheelResponse{
 		BaseResp: successResp(),
@@ -238,28 +241,4 @@ func (l *DrawLuckyWheelLogic) isDrawPermittedByLimitAward(ctx context.Context, u
 	}
 
 	return true, nil
-}
-
-func (l *DrawLuckyWheelLogic) RecordOperationLog(original map[string]interface{}, updated map[string]interface{}, targetUserId int64) error {
-	updatedJson, _ := json.Marshal(updated)
-	originJson, _ := json.Marshal(original)
-	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, updated)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
-		SecondModule:      "会员",
-		ActionType:        int32(opsLog.ActionType_ADD),
-		ActionContent:     "会员转转盘",
-		OriginJson:        ori,
-		UpdatedJson:       udt,
-		CrrRpcApi:         "promotion.DrawLuckyWheel",
-		DownStreamRpcApis: nil,
-		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
-	}
-
-	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

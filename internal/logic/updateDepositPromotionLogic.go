@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 
 	"gorm.io/datatypes"
 
@@ -315,7 +316,7 @@ func (l *UpdateDepositPromotionLogic) RecordOperationLog(original *model.Deposit
 	(&model.DepositPromotion{}).SliceFieldDistinct(original, updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, updated)
+	ori, udt, _ := instrument.FetchModelDiff(original, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

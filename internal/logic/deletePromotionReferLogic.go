@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -56,7 +57,7 @@ func (l *DeletePromotionReferLogic) RecordOperationLog(original *model.Promotion
 	originalJson, _ := json.Marshal(original)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, nil)
+	ori, udt, _ := instrument.FetchModelDiff(original, nil)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

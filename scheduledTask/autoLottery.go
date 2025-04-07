@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -31,6 +32,11 @@ type luckyWheelPromotion struct {
 	svcCtx *svc.ServiceContext
 }
 
+type LotteryResult struct {
+	recordId int64
+	success  bool
+}
+
 func (l *luckyWheelPromotion) run() {
 	if time.Now().Hour() != 0 || time.Now().Minute() > 0 {
 		return
@@ -38,6 +44,9 @@ func (l *luckyWheelPromotion) run() {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 	proms := l.listLatestLuckyWheelPromotion(ctx)
 	for _, p := range proms {
+		if p.Promotion.EventEnd >= time.Now().Unix() {
+			continue
+		}
 		if !p.Promotion.AutoLottery {
 			continue
 		}
@@ -104,10 +113,12 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	}
 	time.Sleep(3 * time.Second)
 	var sendCount int64
+	userIdToLotteryTimes := make(map[int64]int32)
 	retryChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
 	generateFunc := func(source chan<- *model.UserSpinTimesRecord) {
 		for record := range recordChan {
 			sendCount++
+			userIdToLotteryTimes[record.UserId] = record.ResidueTimes
 			source <- record
 		}
 		for record := range retryChan {
@@ -122,16 +133,17 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		close(retryChan)
 	})
 	//给每个用户抽奖
-	mapperFunc := func(record *model.UserSpinTimesRecord, writer mr.Writer[int64], cancel func(error)) {
-		finishRecordFunc := func(id int64) {
+	mapperFunc := func(record *model.UserSpinTimesRecord, writer mr.Writer[LotteryResult], cancel func(error)) {
+		finishRecordFunc := func(record *model.UserSpinTimesRecord, success bool) {
 			lock.Lock()
 			defer lock.Unlock()
-			writer.Write(id)
+			writer.Write(LotteryResult{record.Id, success})
 			finishedCount++
 			logx.WithContext(ctx).Debugf("finished count: %d", finishedCount)
 			if finishedCount >= sendCount {
 				safeClose()
 			}
+			//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery)
 		}
 		//每个用户抽奖失败了重试 maxRetryTimes 次
 		if v, ok := retryTimes.Load(record.Id); !ok {
@@ -140,7 +152,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			v := v.(int)
 			retryTimes.Store(record.Id, v+1)
 			if v+1 >= maxRetryTimes {
-				finishRecordFunc(record.Id)
+				finishRecordFunc(record, false)
 				return
 			}
 		}
@@ -170,6 +182,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			} else {
 				retryTimes.Store(record.Id, maxRetryTimes)
+				//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
 			}
 			releaseLockFunc()
 			return
@@ -189,6 +202,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			} else {
 				retryTimes.Store(record.Id, maxRetryTimes)
+				//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
 			}
 			releaseLockFunc()
 			return
@@ -214,10 +228,9 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		// 如果剩余奖励不足或者奖励奖励金为0则表示未中奖，不发放奖励金
 		if !awarded {
 			logx.Debugf("AutoLottery result user: +%v awarded: %v", *record, awarded)
-			//更新prize的数据表示该prize已经没法中奖了，让该用户重新去抽奖
-			if record.ResidueTimes == 0 {
+			if record.ResidueTimes == 0 { //如果已经没次数了，直接停止处理
 				retryTimes.Store(record.Id, maxRetryTimes)
-			} else {
+			} else { //更新prize的数据表示该prize已经没法中奖了，让该用户重新去抽奖
 				v, _ := retryTimes.Load(record.Id)
 				retryTimes.Store(record.Id, v.(int)-1)
 			}
@@ -247,14 +260,14 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 
-		finishRecordFunc(-1)
+		finishRecordFunc(record, true)
 	}
 
-	reducerFunc := func(pipe <-chan int64, writer mr.Writer[[]int64], cancel func(error)) {
+	reducerFunc := func(pipe <-chan LotteryResult, writer mr.Writer[[]int64], cancel func(error)) {
 		failedIds := make([]int64, 0, len(pipe))
-		for id := range pipe {
-			if id != -1 {
-				failedIds = append(failedIds, id)
+		for r := range pipe {
+			if !r.success {
+				failedIds = append(failedIds, r.recordId)
 			}
 		}
 		writer.Write(failedIds)
@@ -399,4 +412,54 @@ func (l *luckyWheelPromotion) isDrawPermittedByLimitAward(ctx context.Context, u
 	}
 
 	return true, nil
+}
+
+func (l *luckyWheelPromotion) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes, residueTimes int32, operationType promotion.LuckyWheelLotteryTimesOperation) error {
+	//记录日志
+	_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        map[string]interface{}{},
+		Updated:       map[string]interface{}{},
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "会员",
+		ActionContent: "系统自动抽奖",
+		RpcApi:        "promotion.AutoLottery",
+		TargetUserId:  companyId,
+	})
+
+	details := make([]*model.UserSpinTimesRecordDetail, 0)
+	if operationType == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery {
+		details = append(details, &model.UserSpinTimesRecordDetail{
+			UserId:        record.UserId,
+			PromotionId:   record.PromotionId,
+			Currency:      record.Currency,
+			OperationType: int32(operationType),
+			Times:         oriTimes,
+		})
+	} else if operationType == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset {
+		details = append(details, &model.UserSpinTimesRecordDetail{
+			UserId:        record.UserId,
+			PromotionId:   record.PromotionId,
+			Currency:      record.Currency,
+			OperationType: int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery),
+			Times:         oriTimes - residueTimes,
+		})
+		if residueTimes != 0 {
+			details = append(details, &model.UserSpinTimesRecordDetail{
+				UserId:        record.UserId,
+				PromotionId:   record.PromotionId,
+				Currency:      record.Currency,
+				OperationType: int32(operationType),
+				Times:         residueTimes,
+			})
+		}
+	}
+	//记录 操作详情
+	err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().Save(ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AutoLottery save user spin_times_detail failed, err: %v", err)
+		return err
+	}
+
+	return nil
 }

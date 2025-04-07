@@ -37,12 +37,6 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 		baseResp.Message = svcErr.ErrorParamTxt
 		return baseResp, nil
 	}
-	exactlyAmountFlow, err := decimal.NewFromString(in.ExactlyAmountFlow)
-	if err != nil {
-		baseResp.Code = svcErr.SvcErrorParam
-		baseResp.Message = svcErr.ErrorParamTxt
-		return baseResp, nil
-	}
 
 	userAmountFlow, err := l.svcCtx.Dao.UserAmountFlowDao().GetByModel(l.ctx, &model.UserAmountFlow{
 		UserId:      in.UserId,
@@ -65,7 +59,6 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 	userAmountFlow.PromotionId = in.PromotionId
 	userAmountFlow.Currency = in.Currency
 	userAmountFlow.WithdrawAmountFlow = decimal.Zero.Sub(amountFlow)
-	userAmountFlow.PromotionAmountFlow = decimal.Zero.Sub(exactlyAmountFlow)
 	err = l.svcCtx.Dao.UserAmountFlowDao().Save(l.ctx, userAmountFlow)
 	if err != nil && !utils.IsDuplicateKeyError(err) {
 		baseResp.Code = svcErr.SvcErrorMysql

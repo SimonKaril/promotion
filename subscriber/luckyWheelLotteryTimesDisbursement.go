@@ -10,9 +10,11 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/mr"
 	"gorm.io/gorm"
 	"time"
 )
@@ -29,6 +31,7 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 	}
 
 	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
+		logx.WithContext(ctx).Infof("user type is not member: %d", userResp.User.Id)
 		return nil
 	}
 
@@ -47,7 +50,7 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 	}
 	//到这里的用户都是参与状态的
 	//获取用户的流水
-	userAmountFlow, withdrawRequireAmountFlow, err := p.getUserWithdrawAmountFlow(ctx, userId, prom.PromotionId, currency)
+	userAmountFlow, withdrawRequireAmountFlow, totalAmountFlow, err := p.getUserWithdrawAmountFlow(ctx, userId, prom.PromotionId, startTime, currency)
 	if err != nil {
 		return err
 	}
@@ -60,7 +63,10 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 	if err != nil {
 		return err
 	}
-	condCurrencies := p.getMeetLuckyWheelCondCurrencies(ctx, depositAmount, userAmountFlow, prom)
+	condCurrencies, err := p.getMeetLuckyWheelCondCurrencies(ctx, depositAmount, totalAmountFlow, userAmountFlow, prom)
+	if err != nil {
+		return err
+	}
 	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies)
 	if err != nil {
 		return err
@@ -69,7 +75,13 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 	return nil
 }
 
-func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, promotionId int64, currency string) (*model.UserAmountFlow, decimal.Decimal, error) {
+func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, promotionId, startTime int64, currency string) (*model.UserAmountFlow, decimal.Decimal, decimal.Decimal, error) {
+	var (
+		wallets       *finance.ListUserWalletResponse
+		sumAmountFlow *finance.SumUserAmountFlowResponse
+		err           error
+	)
+
 	userAmountFlow, err := p.svcCtx.Dao.UserAmountFlowDao().GetByModel(ctx, &model.UserAmountFlow{
 		UserId:      userId,
 		PromotionId: promotionId,
@@ -77,46 +89,61 @@ func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, pr
 	})
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		logx.WithContext(ctx).Errorf("UserAmountFlowDao GetByModel: %v", err)
-		return nil, decimal.Decimal{}, err
+		return nil, decimal.Decimal{}, decimal.Decimal{}, err
 	}
 
-	//获取用户钱包的 提款尚欠流水 和 流水计算的初始值
 	financeClient := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn())
-	req := &finance.ListUserWalletRequest{
-		UserId:   userId,
-		Currency: currency,
-		Type:     finance.WalletType_Cash,
-		ForceDB:  true,
-	}
-	wallets, err := financeClient.ListUserWallet(ctx, req)
+	err = mr.Finish(func() error {
+		//获取用户钱包的 提款尚欠流水 和 流水计算的初始值
+		req := &finance.ListUserWalletRequest{
+			UserId:   userId,
+			Currency: currency,
+			Type:     finance.WalletType_Cash,
+			ForceDB:  true,
+		}
+		wallets, err = financeClient.ListUserWallet(ctx, req)
+		if err != nil {
+			logx.WithContext(ctx).Errorf("finance.BatchListUserWallet rpc error: %v", err)
+			return err
+		}
+		return nil
+	}, func() error {
+		sumAmountFlow, err = financeClient.SumUserAmountFlow(ctx, &finance.SumUserAmountFlowRequest{
+			UserId:    userId,
+			Currency:  currency,
+			StartTime: startTime,
+			EndTime:   time.Now().UnixMilli(),
+		})
+		return nil
+	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("finance.BatchListUserWallet rpc error: %v", err)
-		return nil, decimal.Decimal{}, err
+		logx.WithContext(ctx).Errorf("getUserWithdrawAmountFlow finance rpc error: %v", err)
+		return nil, decimal.Decimal{}, decimal.Decimal{}, err
 	}
 	if wallets.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("finance.BatchListUserWallet rpc failed: %v", err)
-		return nil, decimal.Decimal{}, errors.Errorf("finance.BatchListUserWallet rpc failed: %v", wallets.BaseResp)
+		return nil, decimal.Decimal{}, decimal.Decimal{}, errors.Errorf("finance.BatchListUserWallet rpc failed: %v", wallets.BaseResp)
+	}
+	if sumAmountFlow.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("finance.SumUserAmountFlow rpc failed: %v", err)
+		return nil, decimal.Decimal{}, decimal.Decimal{}, errors.Errorf("finance.SumUserAmountFlow rpc failed: %v", sumAmountFlow.BaseResp)
 	}
 	if len(wallets.WalletList) == 0 {
-		logx.WithContext(ctx).Errorf("finance.BatchListUserWallet can't find user wallet: %v", req)
-		return nil, decimal.Decimal{}, errors.Errorf("finance.BatchListUserWallet can't find user wallet: %v", req)
+		logx.WithContext(ctx).Errorf("finance.BatchListUserWallet can't find user wallet: %d, %s", userId, currency)
+		return nil, decimal.Decimal{}, decimal.Decimal{}, errors.Errorf("finance.BatchListUserWallet can't find user wallet: %d, %s", userId, currency)
 	}
-	exactlyAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].ExactlyAmountFlow)
-	totalRequireAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].TotalRequireAmountFlow)
-	totalAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].TotalAmountFlow)
+	walletTotalRequireAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].TotalRequireAmountFlow)
+	walletTotalAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].TotalAmountFlow)
+	totalAmountFlow, _ := decimal.NewFromString(sumAmountFlow.TotalAmountFlow)
 	if userAmountFlow.Id == 0 {
-		userAmountFlow.PromotionAmountFlow = decimal.Zero.Sub(exactlyAmountFlow)
-		userAmountFlow.WithdrawAmountFlow = totalRequireAmountFlow.Sub(totalAmountFlow)
+		userAmountFlow.WithdrawAmountFlow = walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow)
 		err = p.svcCtx.Dao.UserAmountFlowDao().Save(ctx, userAmountFlow)
 		if err != nil && !utils.IsDuplicateKeyError(err) {
-			return nil, decimal.Decimal{}, err
+			return nil, decimal.Decimal{}, decimal.Decimal{}, err
 		}
-		userAmountFlow.PromotionAmountFlow = decimal.Zero
-	} else {
-		userAmountFlow.PromotionAmountFlow = userAmountFlow.PromotionAmountFlow.Add(exactlyAmountFlow)
 	}
 	//返回的 userAmountFlow.PromotionAmountFlow 只用作统计用，不要save或update
-	return userAmountFlow, totalRequireAmountFlow.Sub(totalAmountFlow), nil
+	return userAmountFlow, walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow), totalAmountFlow.Add(userAmountFlow.WithdrawAmountFlow), nil
 }
 
 func (p *MQSubHandler) validateUserJoinPromotionStartTime(ctx context.Context, user *users.User, prom *model.Promotion) (bool, int64) {
@@ -173,12 +200,19 @@ func (p *MQSubHandler) getUserDepositAmount(ctx context.Context, userId, startTi
 	return decimal.NewFromString(depositAmountResp.Sum)
 }
 
-func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion) []*model.LuckyWheelConditionCurrency {
+func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion) ([]*model.LuckyWheelConditionCurrency, error) {
 	currencyToCondCurrencies := getLuckyWheelLotteryTimesAward(prom)
 	condCurrencies, ok := currencyToCondCurrencies[userAmountFlow.Currency]
 	if !ok {
-		return nil
+		return nil, nil
 	}
+
+	redisLock, err := pUtils.AcquireLockUserForGrantLuckyLotteryTimes(p, ctx, prom.PromotionId, userAmountFlow.UserId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", prom.PromotionId, err)
+		return nil, err
+	}
+	defer pUtils.Unlock(ctx, redisLock)
 
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
@@ -187,7 +221,7 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 			continue
 		}
 		// 检查 流水要求
-		if condCurrency.TotalFlowAmountRequire.GreaterThan(userAmountFlow.PromotionAmountFlow.Add(userAmountFlow.WithdrawAmountFlow)) {
+		if condCurrency.TotalFlowAmountRequire.GreaterThan(totalAmountFlow) {
 			continue
 		}
 
@@ -211,7 +245,7 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 		passCondCurrencies = append(passCondCurrencies, cond)
 	}
 
-	return passCondCurrencies
+	return passCondCurrencies, nil
 }
 
 func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency) error {

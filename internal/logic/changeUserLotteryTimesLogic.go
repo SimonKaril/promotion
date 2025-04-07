@@ -2,11 +2,9 @@ package logic
 
 import (
 	"context"
-	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 	"time"
 
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -107,32 +105,17 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 
 	res.Times = record.ResidueTimes
 	res.UserId = in.UserId
-	go l.RecordOperationLog(&oldRecord, record, in.CompanyId)
+
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        &oldRecord,
+		Updated:       record,
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "会员",
+		ActionContent: "手动修改抽奖次数",
+		RpcApi:        "promotion.ChangeUserLotteryTimes",
+		TargetUserId:  in.CompanyId,
+	})
 
 	return res, nil
-}
-
-func (l *ChangeUserLotteryTimesLogic) RecordOperationLog(original *model.UserSpinTimesRecord, updated *model.UserSpinTimesRecord, targetUserId int64) error {
-	originalJson, _ := json.Marshal(original)
-	updatedJson, _ := json.Marshal(updated)
-
-	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, updated)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:               l.ctx,
-		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
-		SecondModule:      "会员",
-		ActionType:        int32(opsLog.ActionType_UPDATE),
-		ActionContent:     "手动修改抽奖次数",
-		OriginJson:        ori,
-		UpdatedJson:       udt,
-		CrrRpcApi:         "promotion.ChangeUserLotteryTimes",
-		DownStreamRpcApis: nil,
-		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
-	}
-
-	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 }

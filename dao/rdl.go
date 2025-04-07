@@ -8,10 +8,11 @@ import (
 )
 
 const (
-	drawLockKey              = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
-	participationLockKey     = "cash:promotion:participation:rdl:user:%d:promotionId%d"
-	grantLotteryTimesLockKey = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
-	disbursementPrize        = "cash:promotion:luckyWheel:disbursementPrize:%d:%d"
+	drawLockKey                     = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
+	participationLockKey            = "cash:promotion:participation:rdl:user:%d:promotionId%d"
+	grantLotteryTimesLockKey        = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
+	grantLotteryTimesForUserLockKey = "cash:promotion:luckyWheel:grantLotteryTimes:promotionId:%d:userId:%d"
+	disbursementPrize               = "cash:promotion:luckyWheel:disbursementPrize:%d:%d"
 )
 
 type RDLSource struct {
@@ -36,6 +37,12 @@ func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64) *redis.RedisLock
 
 func (r *RDLSource) GrantLotteryTimesLock(promotionId int64) *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, fmt.Sprintf(grantLotteryTimesLockKey, promotionId))
+	lock.SetExpire(10)
+	return lock
+}
+
+func (r *RDLSource) GrantLotteryTimesForUserLock(promotionId, userID int64) *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, fmt.Sprintf(grantLotteryTimesForUserLockKey, promotionId, userID))
 	lock.SetExpire(10)
 	return lock
 }

@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/utils"
 	"time"
@@ -116,7 +117,7 @@ func (l *QuitPromotionLogic) recordOperationLog(key int32, userId int64) error {
 	origin := map[string]interface{}{"Key": key}
 	originJson, _ := json.Marshal(origin)
 
-	ori, _, _ := fetchModelDiff(origin, nil)
+	ori, _, _ := instrument.FetchModelDiff(origin, nil)
 
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,

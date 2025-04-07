@@ -312,7 +312,6 @@ func (p *MQSubHandler) getUsersLuckyWheelCondition(ctx context.Context, userIdTo
 				return err
 			}
 			for _, userAmountFlow := range userAmountFlows {
-				luckyWheelCond.UserCurrencyPromotionFlowMap[userAmountFlow.UserId] = map[string]int64{userAmountFlow.Currency: userAmountFlow.PromotionAmountFlow.IntPart()}
 				luckyWheelCond.UserCurrencyWithdrawFlowMap[userAmountFlow.UserId] = map[string]int64{userAmountFlow.Currency: userAmountFlow.WithdrawAmountFlow.IntPart()}
 			}
 

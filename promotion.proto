@@ -42,6 +42,8 @@ enum LuckyWheelLotteryTimesOperation {
     LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
     LuckyWheelLotteryTimesOperationManual = 2; //人工派发
     LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
+    LuckyWheelLotteryTimesOperationAutoLottery = 4;//系统抽奖
+    LuckyWheelLotteryTimesOperationAutoReset = 5;//系统重置
 }
 
 message BaseResponse {
@@ -1016,7 +1018,6 @@ message RecordUserInitialWithdrawAmountFlowRequest {
   string amountFLow = 2;
   int64 userId = 3;
   int64 promotionId = 4;
-  string exactlyAmountFlow = 5;
 }
 
 message GetUserPromotionAmountFlowRequest {
@@ -1029,8 +1030,8 @@ message GetUserPromotionAmountFlowResponse {
   BaseResponse baseResp = 1;
   string currency = 2;
   string depositTotalAmount = 3; //累计充值
-  string totalAmountFLow = 4; //累计流水
-  string withdrawTotalAmountFlow = 5; //提款需要的流水
+  string withdrawInitialAmountFlow = 4; //初始化的提款尚欠流水的负数
+  string withdrawRequireAmountFlow = 5; //提款需要的流水
   int64 id = 6;
   int64 promotionId = 7;
 }

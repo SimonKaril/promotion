@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/base"
 	"time"
 )
 
@@ -81,7 +82,6 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 
 	switch day {
 	case 1:
-		//todo: 自动抽奖是在0点，所有记录生成的时间是今天，待需求确定
 		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
 		//yesterday := now.AddDate(0, 0, -1)
@@ -113,4 +113,15 @@ func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Prom
 	default:
 		return
 	}
+}
+
+func FetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
+	o, u, err := utils.CalculateMapDifferences(original, updated, utils.DifferenceConfig{
+		FieldNamesMapping:  base.NaturalKey,
+		FieldValuesMapping: base.NaturalValue,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return o, u, nil
 }

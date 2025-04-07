@@ -83,3 +83,7 @@ func (u *UserSpinTimesRecordOperator) ListByUserIds(ctx context.Context, userIds
 	list := make([]*model.UserSpinTimesRecord, 0)
 	return list, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Where("promotion_id = ?", promotionId).Scopes(scopes...).Find(&list).Error
 }
+
+func (u *UserSpinTimesRecordOperator) ClearUserLotteryTimes(ctx context.Context, promotionId int64) error {
+	return u.GetSessionContext(ctx).Model(&model.UserSpinTimesRecord{}).Where("promotion_id = ?", promotionId).Update("residue_times", 0).Error
+}
