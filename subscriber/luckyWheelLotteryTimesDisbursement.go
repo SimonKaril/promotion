@@ -145,7 +145,7 @@ func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, pr
 		logx.WithContext(ctx).Errorf("finance.BatchListUserWallet rpc failed: %v", err)
 		return nil, decimal.Decimal{}, decimal.Decimal{}, errors.Errorf("finance.BatchListUserWallet rpc failed: %v", wallets.BaseResp)
 	}
-	if sumAmountFlow.BaseResp.Code != svcErr.Success {
+	if sumAmountFlow == nil || sumAmountFlow.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("finance.SumUserAmountFlow rpc failed: %v", err)
 		return nil, decimal.Decimal{}, decimal.Decimal{}, errors.Errorf("finance.SumUserAmountFlow rpc failed: %v", sumAmountFlow.BaseResp)
 	}
