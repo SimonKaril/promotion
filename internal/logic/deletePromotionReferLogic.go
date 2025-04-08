@@ -39,9 +39,12 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 		l.Logger.Errorf("DeletePromotionRefer before delete db select error! in(%+v) err(%+v)", in, err)
 		return &promotion.DeletePromotionReferResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
+	isLuckyWheel := false
+	if original.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		isLuckyWheel = true
+	}
 	// 删除活动
-	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId)
+	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId, isLuckyWheel)
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("delete promotion refer error: %+v", err)
 		return &promotion.DeletePromotionReferResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil

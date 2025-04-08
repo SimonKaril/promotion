@@ -153,7 +153,7 @@ type PromotionTransactionDao interface {
 
 type PromotionReferDao interface {
 	mixin.SessionMixinInterface
-	DeleteByPromotionId(ctx context.Context, promotionId int64) error
+	DeleteByPromotionId(ctx context.Context, promotionId int64, isLuckyWheel bool) error
 	UpdateDeposit(ctx context.Context, promotion *model.DepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 	UpdateFirstDeposit(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 }

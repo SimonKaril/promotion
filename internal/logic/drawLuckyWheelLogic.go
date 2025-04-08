@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
@@ -139,8 +140,8 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": record.ResidueTimes, "PrizeId": 0},
-		Updated:       map[string]interface{}{"ResidueTimes": record.ResidueTimes - 1, "PrizeId": prize.Id},
+		Origin:        map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "PrizeId": 0},
+		Updated:       map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "PrizeId": prize.Id},
 		Action:        opsLog.ActionType_ADD,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",

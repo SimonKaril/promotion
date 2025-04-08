@@ -50,8 +50,9 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 	}
 
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByModel(l.ctx, &model.UserSpinTimesRecord{
-		UserId:   in.UserId,
-		Currency: in.Currency,
+		UserId:      in.UserId,
+		PromotionId: prom.PromotionId,
+		Currency:    in.Currency,
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
 		db.DescOrder("id"))

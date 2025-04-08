@@ -5,7 +5,6 @@ import (
 	"flag"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/trace"
-	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"github.com/zeromicro/go-zero/core/conf"
@@ -40,8 +39,8 @@ func TestRecordOperationLog(t *testing.T) {
 	})
 
 	RecordOperationLog(ctx, svcCtx, RecordLogContext{
-		Origin:        &model.UserSpinTimesRecord{ResidueTimes: 11},
-		Updated:       &model.UserSpinTimesRecord{ResidueTimes: 21},
+		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2"},
+		Updated:       map[string]interface{}{"ResidueTimes": "USDT:4", "Remark": "111111"},
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",

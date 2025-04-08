@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"fmt"
 	"git.168tzi.com/cash/promotion/instrument"
 	"time"
 
@@ -107,12 +108,12 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 	res.UserId = in.UserId
 
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        &oldRecord,
-		Updated:       record,
+		Origin:        map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", oldRecord.Currency, oldRecord.ResidueTimes), "Remark": ""},
+		Updated:       map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "Remark": in.Remark},
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
-		ActionContent: "手动修改抽奖次数",
+		ActionContent: "修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
 		TargetUserId:  in.CompanyId,
 	})

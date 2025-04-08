@@ -258,6 +258,10 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 			logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.Exist failed:%v", err)
 			continue
 		}
+		if exist {
+			logx.WithContext(ctx).Infof("UserSpinTimesRecordDetailDao.Exist: %d %d %d %d", prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
+			continue
+		}
 		cond := condCurrency
 		passCondCurrencies = append(passCondCurrencies, cond)
 	}

@@ -3,6 +3,7 @@ package instrument
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -41,11 +42,12 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		oriMap = StructToMapReflect(context.Origin)
 		udtMap = StructToMapReflect(context.Updated)
 	default:
-		panic("unhandled default case")
+		logx.WithContext(ctx).Errorf("Origin type not support, ori: %v, udt: %v", string(originJson), string(updatedJson))
+		return errors.New("origin type not support")
 	}
 
 	ori, udt, _ := FetchModelDiff(oriMap, udtMap)
-	logx.WithContext(ctx).Debugf("oriMap: %v, udtMap: %v", ori, udt)
+	logx.WithContext(ctx).Debugf("oriMap: %v, udtMap: %v, %v, %v", string(ori), string(udt), originJson, updatedJson)
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
 		Ctx:               ctx,
