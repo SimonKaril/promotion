@@ -88,7 +88,7 @@ func (p *MQSubHandler) testProcessLuckyWheelPromotion(ctx context.Context, curre
 	if err != nil {
 		return err
 	}
-	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies)
+	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies, "Asia/Shanghai")
 	if err != nil {
 		return err
 	}

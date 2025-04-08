@@ -29,10 +29,18 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 		logx.WithContext(ctx).Errorf("get user info err(%+v)", userResp.BaseResp)
 		return errors.Errorf("get user info err(%+v)", userResp.BaseResp)
 	}
-
 	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
 		logx.WithContext(ctx).Infof("user type is not member: %d", userResp.User.Id)
 		return nil
+	}
+	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userResp.User.CompanyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("get companyResp user info err(%+v)", err)
+		return err
+	}
+	if companyResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("get user info err(%+v)", companyResp.BaseResp)
+		return errors.Errorf("get user info err(%+v)", companyResp.BaseResp)
 	}
 
 	prom, err := p.getAvailableLuckyWheelPromotion(ctx, userResp.User.CompanyId, createTime)
@@ -63,11 +71,19 @@ func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency 
 	if err != nil {
 		return err
 	}
+
+	redisLock, err := pUtils.AcquireLockUserForGrantLuckyLotteryTimes(p, ctx, prom.PromotionId, userId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", prom.PromotionId, err)
+		return err
+	}
+	defer pUtils.Unlock(ctx, redisLock)
+
 	condCurrencies, err := p.getMeetLuckyWheelCondCurrencies(ctx, depositAmount, totalAmountFlow, userAmountFlow, prom)
 	if err != nil {
 		return err
 	}
-	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies)
+	err = p.updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies, companyResp.CompanyExtra.Timezone)
 	if err != nil {
 		return err
 	}
@@ -92,8 +108,8 @@ func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, pr
 		return nil, decimal.Decimal{}, decimal.Decimal{}, err
 	}
 
-	financeClient := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn())
 	err = mr.Finish(func() error {
+		financeClient := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn())
 		//获取用户钱包的 提款尚欠流水 和 流水计算的初始值
 		req := &finance.ListUserWalletRequest{
 			UserId:   userId,
@@ -108,12 +124,17 @@ func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, pr
 		}
 		return nil
 	}, func() error {
+		financeClient := finance.NewFinanceClient(p.svcCtx.FinanceCli.Conn())
 		sumAmountFlow, err = financeClient.SumUserAmountFlow(ctx, &finance.SumUserAmountFlowRequest{
 			UserId:    userId,
 			Currency:  currency,
 			StartTime: startTime,
 			EndTime:   time.Now().UnixMilli(),
 		})
+		if err != nil {
+			logx.WithContext(ctx).Errorf("finance.SumUserAmountFlow rpc error: %v", err)
+			return err
+		}
 		return nil
 	})
 	if err != nil {
@@ -207,13 +228,6 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 		return nil, nil
 	}
 
-	redisLock, err := pUtils.AcquireLockUserForGrantLuckyLotteryTimes(p, ctx, prom.PromotionId, userAmountFlow.UserId)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", prom.PromotionId, err)
-		return nil, err
-	}
-	defer pUtils.Unlock(ctx, redisLock)
-
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
 		//检查 累计充值要求
@@ -248,14 +262,14 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 	return passCondCurrencies, nil
 }
 
-func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency) error {
+func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency, timezone string) error {
 	if len(condCurrencies) == 0 {
 		logx.WithContext(ctx).Infof("UserSpinTimesRecord: no condition currencies")
 		return nil
 	}
 	currency := condCurrencies[0].Currency
 	//检查是否今日已有 user_spin_times_record, 没有则创建, 有就更新
-	record, err := p.svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(ctx, nil, userId, promotionId, currency, "")
+	record, err := p.svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(ctx, nil, userId, promotionId, currency, timezone)
 	if err != nil {
 		return err
 	}
