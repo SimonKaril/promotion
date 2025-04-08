@@ -225,11 +225,13 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 	currencyToCondCurrencies := getLuckyWheelLotteryTimesAward(prom)
 	condCurrencies, ok := currencyToCondCurrencies[userAmountFlow.Currency]
 	if !ok {
+		logx.WithContext(ctx).Infof("can't find condCurrency for user: %d, promotion: %d, currency: %s", userAmountFlow.UserId, userAmountFlow.PromotionId, userAmountFlow.Currency)
 		return nil, nil
 	}
 
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
+		logx.WithContext(ctx).Infof("condCurrency: %+v, depositAmount: %s, totalAmountFlow: %s", *condCurrency, depositAmount.String(), totalAmountFlow.String())
 		//检查 累计充值要求
 		if condCurrency.TotalAmountRequire.GreaterThanOrEqual(depositAmount) {
 			continue
@@ -243,6 +245,7 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 		//还要检查是否detailRecord已经发放过该奖励了，如果发放过就不在发放, 查詢的次數太多，加入到redis中
 		exist, err := p.svcCtx.Cache.LuckyWheelCache().ExistLotteryTimesGiftUniqueKey(ctx, prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
 		if err == nil && exist {
+			logx.WithContext(ctx).Infof("ExistLotteryTimesGiftUniqueKey: %d %d %d %d", prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
 			continue
 		}
 		exist, err = p.svcCtx.Dao.UserSpinTimesRecordDetailDao().Exist(ctx, &model.UserSpinTimesRecordDetail{
@@ -289,9 +292,9 @@ func (p *MQSubHandler) updateUserSpinTimesRecord(ctx context.Context, promotionI
 		}
 		createRecordDetails = append(createRecordDetails, &m)
 	}
+	logx.WithContext(ctx).Infof("userId: %d in promotion: %d get %d(%d) lottery times", userId, promotionId, giftTimes, record.ResidueTimes)
 	record.SystemGiftTimes += giftTimes
 	record.ResidueTimes += giftTimes
-
 	//更新數據庫
 	recordDao := p.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := p.svcCtx.Dao.UserSpinTimesRecordDetailDao()
