@@ -8,9 +8,7 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
-	"gorm.io/gorm"
 )
 
 type GetLuckyWheelUserSpinsLogic struct {
@@ -40,12 +38,7 @@ func (l *GetLuckyWheelUserSpinsLogic) GetLuckyWheelUserSpins(in *promotion.GetLu
 		Currency:    in.Currency,
 	}, db.DescOrder("id"))
 	if err != nil {
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-			return res, nil
-		} else {
-			return res, nil
-		}
+		return res, nil
 	}
 
 	start, end := instrument.GetStartAndEndOfTodayByTimezone(in.Timezone)

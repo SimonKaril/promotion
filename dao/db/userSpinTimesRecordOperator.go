@@ -21,7 +21,7 @@ func newUserSpinTimesRecordOpr(conn gorm.DB) *UserSpinTimesRecordOperator {
 
 func (u *UserSpinTimesRecordOperator) GetByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (*model.UserSpinTimesRecord, error) {
 	var m model.UserSpinTimesRecord
-	return &m, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).First(&m).Error
+	return &m, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&m).Error
 }
 
 func (u *UserSpinTimesRecordOperator) Save(ctx context.Context, m ...*model.UserSpinTimesRecord) error {
