@@ -995,7 +995,9 @@ message GetUserLotteryTimesRecordDetailRequest {
   string currency = 1;
   int64 userId = 2;
   int64 companyId = 3;
-  Pagination pagination = 4;
+  int64 recordId = 4;
+  string timezone = 5;
+  Pagination pagination = 6;
 }
 
 message UserLotteryTimesRecordDetail {

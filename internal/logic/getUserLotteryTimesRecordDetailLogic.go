@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/utils"
 	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -49,6 +50,15 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorNoAvailablePromotion, svcErr.ErrorNoAvailablePromotionTxt)
 		return res, nil
 	}
+
+	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(l.ctx, &model.UserSpinTimesRecord{Id: in.UserId})
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	start, end := utils.GetTodayStartEndFromTimestamp(record.CreateTime, in.Timezone)
+
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{
 		UserId:      in.UserId,
 		PromotionId: prom.PromotionId,
@@ -56,7 +66,8 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
 		db.DescOrder("id"),
-		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery))
+		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
+		db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil

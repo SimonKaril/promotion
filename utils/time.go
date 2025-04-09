@@ -16,3 +16,15 @@ func CalculateTimeDayDifference(timestamp1, timestamp2 int64, timezone string) i
 
 	return int(time2.Sub(time1).Hours() / 24)
 }
+
+func GetTodayStartEndFromTimestamp(timestamp int64, timezone string) (start, end int64) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	time1 := time.UnixMilli(timestamp)
+	startTime := time.Date(time1.Year(), time1.Month(), time1.Day(), 0, 0, 0, 0, loc)
+	start = startTime.UnixMilli()
+	end = startTime.AddDate(0, 1, 1).Add(-1 * time.Second).UnixMilli()
+	return
+}
