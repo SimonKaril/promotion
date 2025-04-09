@@ -982,6 +982,10 @@ message UserLotteryTimesRecord {
   int32 manualGiftTimes = 6;
   int32 usedTimes = 7;
   int32 residueTimes = 8;
+  int64 id = 9;
+  string currency = 10;
+  int64 promotionId = 11;
+  int64 userId = 12;
 }
 
 message GetUserLotteryTimesRecordResponse {
@@ -1006,6 +1010,12 @@ message UserLotteryTimesRecordDetail {
   int32 giftTimes = 3;
   int32 usedTimes = 4;
   LuckyWheelLotteryTimesOperation operation = 5;
+  int64 id = 6;
+  string currency = 7;
+  int64 promotionId = 8;
+  int64 prizeId = 9;
+  int64 conditionId = 10;
+  int64 conditionCurrencyId = 11;
 }
 
 message GetUserLotteryTimesRecordDetailResponse {
