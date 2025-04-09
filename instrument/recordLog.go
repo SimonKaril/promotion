@@ -22,14 +22,14 @@ type RecordLogContext struct {
 	ActionContent string
 	RpcApi        string
 	TargetUserId  int64
+	PassFetch     bool
 }
 
 func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context RecordLogContext) error {
-	updatedJson, _ := json.Marshal(context.Updated)
 	originJson, _ := json.Marshal(context.Origin)
+	updatedJson, _ := json.Marshal(context.Updated)
 
 	var oriMap, udtMap map[string]interface{}
-
 	t := reflect.ValueOf(context.Origin)
 	switch t.Kind() {
 	case reflect.Map:
@@ -45,8 +45,12 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		logx.WithContext(ctx).Errorf("Origin type not support, ori: %v, udt: %v", string(originJson), string(updatedJson))
 		return errors.New("origin type not support")
 	}
-
-	ori, udt, _ := FetchModelDiff(oriMap, udtMap)
+	var ori, udt []byte
+	if !context.PassFetch {
+		ori, udt, _ = FetchModelDiff(oriMap, udtMap)
+	} else {
+		ori, udt = originJson, updatedJson
+	}
 	logx.WithContext(ctx).Debugf("oriMap: %v, udtMap: %v, %v, %v", string(ori), string(udt), originJson, updatedJson)
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

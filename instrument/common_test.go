@@ -39,13 +39,14 @@ func TestRecordOperationLog(t *testing.T) {
 	})
 
 	RecordOperationLog(ctx, svcCtx, RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2"},
-		Updated:       map[string]interface{}{"ResidueTimes": "USDT:4", "Remark": "111111"},
+		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "Remark": "111111"},
+		Updated:       map[string]interface{}{"ResidueTimes": "USDT:2", "Remark": "111111"},
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
 		ActionContent: "手动修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
 		TargetUserId:  1,
+		PassFetch:     true,
 	})
 }

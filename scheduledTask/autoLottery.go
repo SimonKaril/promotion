@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
-	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -143,7 +142,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			if finishedCount >= sendCount {
 				safeClose()
 			}
-			//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery)
+			go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery)
 		}
 		//每个用户抽奖失败了重试 maxRetryTimes 次
 		if v, ok := retryTimes.Load(record.Id); !ok {
@@ -176,13 +175,14 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		prize := instrument.Spin(&prizes)
 		if prize == nil {
 			logx.WithContext(ctx).Errorf("AutoLottery all prize is over award limit, promotionId: %d", prom.PromotionId)
+			residueTimes := record.ResidueTimes
 			record.ResidueTimes = 0
 			err = l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			} else {
 				retryTimes.Store(record.Id, maxRetryTimes)
-				//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
+				go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], residueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
 			}
 			releaseLockFunc()
 			return
@@ -196,13 +196,14 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		}
 		if limited != promEnum.LimitedAwardUnknown {
 			logx.WithContext(ctx).Errorf("AutoLottery user: +%v trigger award limited: %d", *record, limited)
+			residueTimes := record.ResidueTimes
 			record.ResidueTimes = 0
 			err := l.svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.Save err: %v", err)
 			} else {
 				retryTimes.Store(record.Id, maxRetryTimes)
-				//go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], record.ResidueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
+				go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[record.UserId], residueTimes, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset)
 			}
 			releaseLockFunc()
 			return
@@ -415,17 +416,17 @@ func (l *luckyWheelPromotion) isDrawPermittedByLimitAward(ctx context.Context, u
 }
 
 func (l *luckyWheelPromotion) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes, residueTimes int32, operationType promotion.LuckyWheelLotteryTimesOperation) error {
-	//记录日志
-	_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        map[string]interface{}{},
-		Updated:       map[string]interface{}{},
-		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
-		SecondModule:  "会员",
-		ActionContent: "系统自动抽奖",
-		RpcApi:        "promotion.AutoLottery",
-		TargetUserId:  companyId,
-	})
+	//记录日志, todo: 414版本暂不记录
+	//_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
+	//	Origin:        map[string]interface{}{},
+	//	Updated:       map[string]interface{}{},
+	//	Action:        opsLog.ActionType_UPDATE,
+	//	FirstModule:   opsLog.FirstModule_PROMOTION,
+	//	SecondModule:  "会员",
+	//	ActionContent: "系统自动抽奖",
+	//	RpcApi:        "promotion.AutoLottery",
+	//	TargetUserId:  companyId,
+	//})
 
 	details := make([]*model.UserSpinTimesRecordDetail, 0)
 	if operationType == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery {

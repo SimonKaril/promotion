@@ -2,7 +2,7 @@ package logic
 
 import (
 	"context"
-	"fmt"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/instrument"
 	"time"
 
@@ -107,15 +107,22 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 	res.Times = record.ResidueTimes
 	res.UserId = in.UserId
 
+	lastDetail, err := detailRecordDao.GetLast(l.ctx, &model.UserSpinTimesRecordDetail{UserId: in.UserId, PromotionId: prom.PromotionId, Currency: in.Currency}, db.DescOrder("id"))
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", oldRecord.Currency, oldRecord.ResidueTimes), "Remark": ""},
-		Updated:       map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "Remark": in.Remark},
+		Origin:        map[string]interface{}{oldRecord.Currency: oldRecord.ResidueTimes, "备注": lastDetail.Extra.Data().Remark},
+		Updated:       map[string]interface{}{record.Currency: in.Times, "备注": in.Remark},
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
 		ActionContent: "修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
 		TargetUserId:  in.CompanyId,
+		PassFetch:     true,
 	})
 
 	return res, nil

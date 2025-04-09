@@ -238,6 +238,7 @@ type UserSpinTimesRecordDetailDao interface {
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecordDetail) error
 	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, []model.UserSpinTimesRecordDetail, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (int64, error)
+	GetLast(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (*model.UserSpinTimesRecordDetail, error)
 }
 
 type UserAmountFlowDao interface {

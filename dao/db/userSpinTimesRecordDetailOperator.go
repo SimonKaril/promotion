@@ -51,3 +51,8 @@ func (u *UserSpinTimesRecordDetailOperator) CountByModel(ctx context.Context, wh
 	var count int64
 	return count, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Count(&count).Error
 }
+
+func (u *UserSpinTimesRecordDetailOperator) GetLast(ctx context.Context, where *model.UserSpinTimesRecordDetail, scopes ...Scopef) (*model.UserSpinTimesRecordDetail, error) {
+	var m model.UserSpinTimesRecordDetail
+	return &m, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&m).Error
+}

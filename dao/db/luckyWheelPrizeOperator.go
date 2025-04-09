@@ -166,20 +166,6 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		if err := tx.Table(model.TableNameUserSpinTimesRecord).Save(&record).Error; err != nil {
 			return err
 		}
-		//创建用户抽奖详细记录
-		if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Create(&model.UserSpinTimesRecordDetail{
-			UserId:              record.UserId,
-			PromotionId:         record.PromotionId,
-			Currency:            record.Currency,
-			ConditionId:         conditionId,
-			ConditionCurrencyId: 0,
-			PrizeId:             prizeId,
-			Times:               1,
-			OperationType:       int32(promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
-		}).Error; err != nil {
-			return err
-		}
-
 		if awarded {
 			// 记录累计送出的奖励
 			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Update("amount_awarded", prize.AmountAwarded+prize.Bonus).Error; err != nil {
