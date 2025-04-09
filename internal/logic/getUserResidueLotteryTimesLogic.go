@@ -72,6 +72,6 @@ func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promoti
 			Data:   data,
 		})
 	}
-
+	res.CurrencyCode = prom.Promotion.CurrencyCode
 	return res, nil
 }

@@ -966,6 +966,7 @@ message UserResidueLotteryTimes {
 message GetUserResidueLotteryTimesResponse {
   BaseResponse baseResp = 1;
   repeated UserResidueLotteryTimes residueTimesInfo = 2;
+  repeated string currencyCode = 3;
 }
 
 message GetUserLotteryTimesRecordRequest {

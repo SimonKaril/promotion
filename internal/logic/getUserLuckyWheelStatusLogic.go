@@ -2,8 +2,9 @@ package logic
 
 import (
 	"context"
-	"git.168tzi.com/cash/promotion/utils"
 	"time"
+
+	"git.168tzi.com/cash/promotion/utils"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
