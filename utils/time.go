@@ -22,7 +22,7 @@ func GetTodayStartEndFromTimestamp(timestamp int64, timezone string) (start, end
 	if err != nil {
 		loc = time.UTC
 	}
-	time1 := time.UnixMilli(timestamp)
+	time1 := time.UnixMilli(timestamp).In(loc)
 	startTime := time.Date(time1.Year(), time1.Month(), time1.Day(), 0, 0, 0, 0, loc)
 	start = startTime.UnixMilli()
 	end = startTime.AddDate(0, 1, 1).Add(-1 * time.Second).UnixMilli()

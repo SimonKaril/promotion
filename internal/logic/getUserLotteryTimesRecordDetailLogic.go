@@ -51,7 +51,7 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 		return res, nil
 	}
 
-	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(l.ctx, &model.UserSpinTimesRecord{Id: in.UserId})
+	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(l.ctx, &model.UserSpinTimesRecord{Id: in.RecordId})
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
