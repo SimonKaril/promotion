@@ -51,7 +51,7 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 	} else {
 		ori, udt = originJson, updatedJson
 	}
-	logx.WithContext(ctx).Debugf("oriMap: %v, udtMap: %v, %v, %v", string(ori), string(udt), originJson, updatedJson)
+	logx.WithContext(ctx).Infof("ori: %v, udt: %v, origin: %v, update: %v, oriMap: %v, udtMap: %v", string(ori), string(udt), string(originJson), string(updatedJson), oriMap, udtMap)
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
 		Ctx:               ctx,

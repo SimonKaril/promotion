@@ -28,8 +28,8 @@ func TestRecordOperationLog(t *testing.T) {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 
 	RecordOperationLog(ctx, svcCtx, RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": "0"},
-		Updated:       map[string]interface{}{"ResidueTimes": "10"},
+		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "PrizeId": 0},
+		Updated:       map[string]interface{}{"ResidueTimes": "USDT:1", "PrizeId": 1},
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
