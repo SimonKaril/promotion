@@ -140,14 +140,15 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "PrizeId": 0},
-		Updated:       map[string]interface{}{"ResidueTimes": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "PrizeId": prize.Id},
+		Origin:        map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "奖项ID": 0},
+		Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "奖项ID": prize.Id},
 		Action:        opsLog.ActionType_ADD,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
 		ActionContent: "会员转转盘",
 		RpcApi:        "promotion.DrawLuckyWheel",
 		TargetUserId:  prom.Promotion.CompanyId,
+		PassFetch:     true,
 	})
 
 	return &promotion.DrawLuckyWheelResponse{

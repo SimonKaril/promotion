@@ -23,4 +23,5 @@ func NaturalLangInit() {
 		logx.Severef("Load NaturalLang Value Error: %v", err)
 		return
 	}
+	logx.Infof("NaturalLang Init Success, key: %v, value: %v", NaturalKey, NaturalValue)
 }
