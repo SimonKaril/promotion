@@ -202,15 +202,6 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	}
 	in.Promotion.EventStart = startTime
 
-	// 转盘活动只允许一个货币
-	if len(in.Promotion.CurrencyCode) != 1 || len(in.Promotion.DailyPromotionLimit) != 1 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
-	if _, ok := in.Promotion.DailyPromotionLimit[in.Promotion.CurrencyCode[0]]; !ok {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
 	if resp := l.validateLuckyWheelConditions(in.LuckyWheelPromotionConditionList); resp != nil {
 		return resp
 	}
