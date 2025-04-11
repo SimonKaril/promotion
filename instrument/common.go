@@ -57,7 +57,7 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 		}
 	}
 
-	if awarded.Bonus+awarded.AmountAwarded >= awarded.AmountLimit {
+	if awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
 		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
 	} else {
 		return &awarded
