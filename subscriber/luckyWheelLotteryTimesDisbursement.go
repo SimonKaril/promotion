@@ -20,6 +20,7 @@ import (
 )
 
 func (p *MQSubHandler) processLuckyWheelPromotion(ctx context.Context, currency string, userId, createTime int64) error {
+	logx.WithContext(ctx).Infof("start process lucky wheel promotion userId: %d, createTime: %d, currency: %s", userId, createTime, currency)
 	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
@@ -157,6 +158,9 @@ func (p *MQSubHandler) getUserWithdrawAmountFlow(ctx context.Context, userId, pr
 	walletTotalAmountFlow, _ := decimal.NewFromString(wallets.WalletList[0].TotalAmountFlow)
 	totalAmountFlow, _ := decimal.NewFromString(sumAmountFlow.TotalAmountFlow)
 	if userAmountFlow.Id == 0 {
+		userAmountFlow.UserId = userId
+		userAmountFlow.PromotionId = promotionId
+		userAmountFlow.Currency = currency
 		userAmountFlow.WithdrawAmountFlow = walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow)
 		err = p.svcCtx.Dao.UserAmountFlowDao().Save(ctx, userAmountFlow)
 		if err != nil && !utils.IsDuplicateKeyError(err) {

@@ -52,8 +52,14 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 	joinTimeMap := make(map[int64]int64)
 	if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 		for _, userId := range in.UserIds {
-			if in.UserCreateTime[userId] >= luckyWheel.Promotion.MemberCreateStart && in.UserCreateTime[userId] <= luckyWheel.Promotion.MemberCreateEnd {
-				promotionMap[userId] = promotion.PromotionStatus_PromotionStatusProcessing
+			if in.UserCreateTime[userId] < luckyWheel.Promotion.MemberCreateStart || in.UserCreateTime[userId] > luckyWheel.Promotion.MemberCreateEnd {
+				continue
+			}
+			promotionMap[userId] = promotion.PromotionStatus_PromotionStatusProcessing
+			if in.UserCreateTime[userId] > luckyWheel.Promotion.EventStart {
+				joinTimeMap[userId] = in.UserCreateTime[userId]
+			} else {
+				joinTimeMap[userId] = luckyWheel.Promotion.EventStart
 			}
 		}
 	} else if luckyWheel.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {

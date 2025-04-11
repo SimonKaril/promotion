@@ -30,19 +30,19 @@ func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 	var receiveData mqMsg.GamesBetDetailUpdateSyncDoris
 	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
-		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler json parse err(%+v), message: %s", err, string(event.Message().Body))
 		return nil
 	}
 
 	var betDetail BetDetail
 	if err = json.Unmarshal(receiveData.Model, &betDetail); err != nil {
-		logx.WithContext(ctx).Errorf("json parse err(%+v)", err)
+		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler json parse err(%+v), message: %s", err, string(receiveData.Model))
 	}
-	logx.WithContext(ctx).Infof("BetSettlementHandler receives bet userId:%d betId:%d status:%d", receiveData.UserId, receiveData.BetId, receiveData.Status)
+	logx.WithContext(ctx).Infof("Promotion BetSettlementHandler receives bet userId:%d betId:%d status:%d detail:%v", receiveData.UserId, receiveData.BetId, receiveData.Status, betDetail)
 
 	err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.CreateTime)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler processLuckyWheelPromotion err:%+v", err)
 		return err
 	}
 
