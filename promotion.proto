@@ -68,45 +68,45 @@ message PromotionCreate {
   int64 eventEnd = 2;
   int64 memberCreateStart = 3;
   int64 memberCreateEnd = 4;
-  repeated string currencyCode = 5;
+  repeated string currencyCode = 5;//活动所支持的币种
   repeated int32 typeList = 6;
   int32 sort = 7;
   map<string, int64> dailyPromotionLimit = 8;
-  repeated GameTypeCreate gameTypes = 9;
+  repeated GameTypeCreate gameTypes = 9;//游戏活动的钱都会进入活动钱包，活动钱包下注需要检查活动所支持的游戏
   PromotionMode mode = 10;// 活动形式 1.现金活动 2.游戏活动
   PromotionJoinType join = 11;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 12;
+  bool requireEveryCurrency = 12;//首充送专用，是否要求每个币种都完成首充才算完成活动，关于活动完成/退出的条件请查阅相关文档
   int64 companyId = 13;
   map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
-  bool autoLottery = 15;
+  bool autoLottery = 15;//转盘送专用，是否开启自动抽奖
 }
 
-message DepositPromotionConditionCreate {
-  repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;
-  int32 totalAmountRequireDateRangeLimit = 2;
-  int32 promotionPercent = 3;
-  int32 cashRequireAmountFlowMultiplier = 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;
-  int32 promotionDateRangeLimit = 6;
-  int32 promotionTimesLimit = 7;
+message DepositPromotionConditionCreate {//不同币种优惠条件下的时间限制、比例、流水倍数、享受优惠次数都是共用的同一个设置，所以condition只会有一个
+  repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;//每个币种的优惠条件
+  int32 totalAmountRequireDateRangeLimit = 2;//总充值金额的时间限制
+  int32 promotionPercent = 3;//比例优惠金额的比例
+  int32 cashRequireAmountFlowMultiplier = 4;//流水倍数设定的本金倍数
+  int32 promotionRequireAmountFlowMultiplier = 5;//流水倍数设定的活动金的倍数
+  int32 promotionDateRangeLimit = 6;//享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
+  int32 promotionTimesLimit = 7;//享受优惠次数的次数
 }
 
 message DepositPromotionConditionCurrencyCreate {
-  string currency = 1;
-  int64 amountRequire = 2;
-  int64 totalAmountRequire = 3;
-  int64 promotionStable = 4;
-  int64 promotionMaxLimit = 5;
+  string currency = 1;//优惠条件的币种
+  int64 amountRequire = 2;//优惠规则中的单笔充值金额
+  int64 totalAmountRequire = 3;//优惠规则中的总充值金额，以上谁是非0就对应哪个优惠规则
+  int64 promotionStable = 4;//固定优惠金额
+  int64 promotionMaxLimit = 5;//单笔优惠金额上限
 }
 
 message CreateDepositPromotionRequest {
   PromotionCreate promotion = 1;
   repeated DepositPromotionConditionCreate depositPromotionConditionList = 2;
-  repeated int64 depositConfigIdList = 3;
+  repeated int64 depositConfigIdList = 3;//活动限定的充值渠道，非活动限定的充值渠道不纳入计算活动优惠的金额中
   int64 creatorId = 4;
 }
 
-message DepositPromotionConditionUpdate {
+message DepositPromotionConditionUpdate {//同create
   repeated DepositPromotionConditionCurrencyUpdate depositPromotionConditionCurrencyList = 1;
   int32 totalAmountRequireDateRangeLimit = 2;
   int32 promotionPercent = 3;
@@ -117,7 +117,7 @@ message DepositPromotionConditionUpdate {
   int64 id = 8;
 }
 
-message DepositPromotionConditionCurrencyUpdate {
+message DepositPromotionConditionCurrencyUpdate {//同create
   string currency = 1;
   int64 amountRequire = 2;
   int64 totalAmountRequire = 3;
@@ -127,7 +127,7 @@ message DepositPromotionConditionCurrencyUpdate {
   int64 conditionId = 7;
 }
 
-message UpdateDepositPromotionRequest {
+message UpdateDepositPromotionRequest {//同create
   PromotionUpdate promotion = 1;
   repeated DepositPromotionConditionUpdate depositPromotionConditionList = 2;
   repeated int64 depositConfigIdList = 3;
@@ -136,11 +136,11 @@ message UpdateDepositPromotionRequest {
   int64 promotionId = 6;
 }
 
-message GameType {
+message GameType {//游戏类型
   int64 id = 1;
   int64 promotionId = 2;
-  int32 type = 3;
-  int32 subType = 4;
+  int32 type = 3;//对应get_games_list中的gameCategoryId
+  int32 subType = 4;//对应get_games_list中的gameTypeId
   int64 createTime = 5;
 }
 
@@ -153,7 +153,7 @@ message LocalizedContent {
 message Promotion {
   int64 id = 1;
   int64 companyId = 21;
-  PromotionType key = 20;
+  PromotionType key = 20;//活动类型
   int64 eventStart = 2;
   int64 eventEnd = 3;
   int64 memberCreateStart = 4;
@@ -161,7 +161,7 @@ message Promotion {
   repeated string currencyCode = 6;
   repeated int32 typeList = 7;
   int32 sort = 8;
-  map<string, int64> dailyPromotionLimit = 9;
+  map<string, int64> dailyPromotionLimit = 9;//弃用
   bool disabled = 10;
   repeated GameType gameTypeList = 11;
   int64 createTime = 12;
@@ -176,7 +176,7 @@ message Promotion {
   bool autoLottery = 23;//自动抽奖
 }
 
-message DepositPromotionConditionCurrency {
+message DepositPromotionConditionCurrency {//参考create
   int64 id = 1;
   int64 conditionId = 2;
   string currency = 3;
@@ -186,7 +186,7 @@ message DepositPromotionConditionCurrency {
   int64 promotionMaxLimit = 7;
 }
 
-message DepositPromotionCondition {
+message DepositPromotionCondition {//参考create
   int64 id = 1;
   int64 promotionReferId = 2;
   int32 totalAmountRequireDateRangeLimit = 3;
@@ -268,19 +268,19 @@ message FirstDepositPromotion {
   int64 updateTime = 9;
 }
 
-message FirstDepositPromotionConditionCreate {
-  int32 promotionPercent = 1;
-  int32 cashRequireAmountFlowMultiplier = 2;
-  int32 promotionRequireAmountFlowMultiplier = 3;
+message FirstDepositPromotionConditionCreate {//每个首充送只有一个condition
+  int32 promotionPercent = 1;//比例优惠的比例
+  int32 cashRequireAmountFlowMultiplier = 2;//流水倍数的本金倍数
+  int32 promotionRequireAmountFlowMultiplier = 3;//流水倍数的活动金倍数
   repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
-  bool requireEveryCurrency = 5;
+  bool requireEveryCurrency = 5;//首充送完成活动的条件是首笔订单还是多币种首笔订单
 }
 
 message FirstDepositPromotionConditionCurrencyCreate {
-  string currency = 1;
-  int64 amountRequire = 2;
-  int64 promotionStable = 3;
-  int64 promotionMaxLimit = 4;
+  string currency = 1;//币种
+  int64 amountRequire = 2;//优惠规则中的存款金额
+  int64 promotionStable = 3;//优惠形式中的固定优惠金额，和condition中的promotionPercent决定是哪种优惠形式
+  int64 promotionMaxLimit = 4;//优惠形式中的比例优惠金额的单笔优惠金额上限
 }
 
 message FirstDepositPromotionCondition {
@@ -360,16 +360,16 @@ message RegisterPromotionConditionCurrency {
   int64 promotionStable = 4;
 }
 
-message RegisterPromotionConditionCreate {
+message RegisterPromotionConditionCreate {//condition只会有一个
   int64 memberCreateStart = 4;
   int64 memberCreateEnd = 5;
   repeated RegisterPromotionConditionCurrencyCreate registerPromotionConditionCurrencyList = 3;
-  int32 promotionRequireAmountFlowMultiplier = 2;
+  int32 promotionRequireAmountFlowMultiplier = 2;//优惠形式的流水倍数
 }
 
 message RegisterPromotionConditionCurrencyCreate {
-  string currency = 1;
-  int64 promotionStable = 2;
+  string currency = 1;//币种
+  int64 promotionStable = 2;//固定优惠金额
 }
 
 message CreateRegisterPromotionRequest {
@@ -413,18 +413,18 @@ message InvitePromotionConditionCurrency {
   int64 rewardAmountPerInvitee = 6;
 }
 
-message InvitePromotionConditionCreate {
-  int32 minInvitees = 1;
-  int32 maxInvitees = 2;
+message InvitePromotionConditionCreate {//邀请送会有多个condition
+  int32 minInvitees = 1;//累计达标被推荐人的最小人数
+  int32 maxInvitees = 2;//累计达标被推荐人的最大人数
   repeated InvitePromotionConditionCurrencyCreate invitePromotionConditionCurrencyList = 3;
   int32 promotionRequireAmountFlowMultiplier = 4;
 }
 
 message InvitePromotionConditionCurrencyCreate {
-  string currency = 1;
-  int64 depositAmountThreshold = 2;
-  int64 betAmountThreshold = 3;
-  int64 rewardAmountPerInvitee = 4;
+  string currency = 1;//币种
+  int64 depositAmountThreshold = 2;//每位被推荐人累计充值的要求
+  int64 betAmountThreshold = 3;//每位被推荐人累计下注的要求
+  int64 rewardAmountPerInvitee = 4;//达到要求后给邀请人下方的活动金
 }
 
 message InvitePromotionCustom {
@@ -446,19 +446,19 @@ message InvitePromotionCustomCurrency {
   int64 rewardAmount = 6;
 }
 
-message InvitePromotionCustomCreate {
-  repeated int32 applicableUserTypes = 1;
-  bool isInviteePromotionOn = 2;
-  int32 dateRangeLimit = 3;
+message InvitePromotionCustomCreate {//邀请送独有的被推荐人的优惠设置
+  repeated int32 applicableUserTypes = 1;//可以参加推荐人用户的类型
+  bool isInviteePromotionOn = 2;//是否开启给被推荐人的奖励
+  int32 dateRangeLimit = 3;//被推荐人注册后的天数要求
   repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList= 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;
+  int32 promotionRequireAmountFlowMultiplier = 5;//发给被推荐人的奖金的流水倍数
 }
 
-message InvitePromotionCustomCurrencyCreate {
+message InvitePromotionCustomCurrencyCreate {//跟每个币种一一对应的奖励设置
   string currency = 1;
-  int64 depositThreshold = 2;
-  int64 betThreshold = 3;
-  int64 rewardAmount = 4;
+  int64 depositThreshold = 2;//累计充值要求
+  int64 betThreshold = 3;//累计下注要求
+  int64 rewardAmount = 4;//获得的奖金
 }
 
 message CreateInvitationPromotionRequest {
@@ -525,13 +525,13 @@ message LuckyWheelPromotionPrizeCreate {
   string currency = 5;
 }
 
-message LuckyWheelPromotionConditionCreate {
-  repeated LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;
-  string currency = 2;
-  bool limitedAward = 3;
-  int32 dailyTimesLimit = 4;
-  int32 weeklyTimesLimit = 5;
-  int32 monthlyTimesLimit = 6;
+message LuckyWheelPromotionConditionCreate {//转盘送的优惠条件是每个币种对应一个condition
+  repeated LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;//活动抽奖次数的条件
+  string currency = 2;//币种
+  bool limitedAward = 3;//是否开始限制中奖
+  int32 dailyTimesLimit = 4;//每日限制
+  int32 weeklyTimesLimit = 5;//每周限制
+  int32 monthlyTimesLimit = 6;//每月限制
 }
 
 message LuckyWheelPromotionConditionCurrencyCreate {
@@ -543,8 +543,8 @@ message LuckyWheelPromotionConditionCurrencyCreate {
 
 message CreateLuckyWheelPromotionRequest {
   PromotionCreate promotion = 1;
-  repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;
-  repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;
+  repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;//优惠条件设置
+  repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;//奖金设置，其实应该放在优惠条件中，这里前端会一起把多个币种的奖金设置一起传过来
   int64 creatorId = 4;
 }
 
@@ -585,7 +585,7 @@ message ListInteractivePromotionResponse {
   // 添加其他交互性活动 比如签到活动等
 }
 
-message GetLuckyWheelUserSpinsRequest {
+message GetLuckyWheelUserSpinsRequest {//获取用户转盘抽奖次数
   int64 userId = 1;
   int64 promotionId = 2;
   string timezone = 3;
@@ -598,7 +598,7 @@ message GetLuckyWheelUserSpinsResponse {
   int32 todaySpins = 3;
 }
 
-message GetUserLuckyWheelStatusRequest {
+message GetUserLuckyWheelStatusRequest {//批量获取用户转盘的参与状态
   repeated int64 UserIds = 1; //用户id
   map<int64, int64> UserCreateTime = 2;
   int64 CompanyId = 3;
@@ -769,7 +769,7 @@ message GetPromotionByTransactionUniqueKeyResponse{
   Promotion promotion = 2;
 }
 
-message GetInvitePromotionUserInfoRequest {
+message GetInvitePromotionUserInfoRequest {//C端获取用户邀请送的成就
   int64 id = 1;
   int64 userId = 2;
 }
@@ -787,16 +787,16 @@ message InvitePromotionUserInfo {
 
 message CashItem {
   string currency = 1;
-  int64 amount = 2;
+  int64 amount = 2;//相应的币种的奖金
 }
 
-message GetInvitePromotionReportListRequest {
+message GetInvitePromotionReportListRequest {//邀请活动报表的list页
   int64 companyId = 1;
-  repeated int64 inviterIds = 2;
-  repeated int64 inviteeIds = 3;
+  repeated int64 inviterIds = 2;//邀请人用户id
+  repeated int64 inviteeIds = 3;//被邀请人用户id
   int64 startTimeStamp = 4;
   int64 endTimeStamp = 5;
-  int64 agentId = 6;
+  int64 agentId = 6;//代理ID
   Pagination pagination = 7;
 }
 
@@ -804,17 +804,17 @@ message InvitePromotionReportListResponse {
   BaseResponse baseResp = 1;
   Pagination pagination = 2;
   repeated InvitePromotionReportItem items = 3;
-  int64 totalRegisterUsers = 4;
-  int64 totalAchieveUsers = 5;
-  repeated CashItem bonus = 6;
+  int64 totalRegisterUsers = 4;//总注册人数
+  int64 totalAchieveUsers = 5;//被推荐人中的总达标人数
+  repeated CashItem bonus = 6;//获得的总奖金
 }
 
 message InvitePromotionReportItem {
-  UserInfo agentUser = 1;
-  UserInfo inviterUser = 3;
-  int64 registerUsers = 4;
-  int64 achieveUsers = 5;
-  repeated CashItem items = 6;
+  UserInfo agentUser = 1;//代理用户信息
+  UserInfo inviterUser = 3;//邀请人的用户信息
+  int64 registerUsers = 4;//注册人数
+  int64 achieveUsers = 5;//被邀请人的达标人数
+  repeated CashItem items = 6;//邀请人获得的总奖金
 }
 
 message UserInfo {
@@ -829,9 +829,9 @@ message UserInfoFull {
   repeated string currencies = 2;
 }
 
-message GetInvitePromotionReportDetailListRequest {
-  int64 inviterId = 1;
-  repeated int64 inviteeIds = 2;
+message GetInvitePromotionReportDetailListRequest {//邀请活动报表的详情页
+  int64 inviterId = 1;//邀请人id
+  repeated int64 inviteeIds = 2;//被邀请人Id
   int64 startTimeStamp = 3;
   int64 endTimeStamp = 4;
   Pagination pagination = 5;
@@ -842,17 +842,17 @@ message InvitePromotionReportDetailResponse {
   BaseResponse baseResp = 1;
   Pagination pagination = 2;
   repeated InvitePromotionReportDetail items = 3;
-  repeated CashItem totalBetItems = 4;
-  repeated CashItem totalTopUpItems = 5;
+  repeated CashItem totalBetItems = 4;//所有被邀请人总计充值
+  repeated CashItem totalTopUpItems = 5;//所有被邀请人总计下注
 }
 
 message InvitePromotionReportDetail {
-  UserInfo agentUser = 1;
-  UserInfo inviteeUser = 2;
-  UserInfo inviterUser = 3;
-  repeated CashItem betList = 4;
-  repeated CashItem topUpList = 5;
-  int64 registerTime = 6;
+  UserInfo agentUser = 1;//代理用户信息
+  UserInfo inviteeUser = 2;//被邀请人信息
+  UserInfo inviterUser = 3;//邀请人信息
+  repeated CashItem betList = 4;//被邀请人各币种的下注数据
+  repeated CashItem topUpList = 5;//被邀请人隔壁中的充值数据
+  int64 registerTime = 6;//注册时间
 }
 
 message GetUserPromotionStatusRequest {
@@ -872,12 +872,12 @@ message GetUserPromotionStatusResponse {
   repeated UserPromotionStat items = 2;
 }
 
-message JoinPromotionRequest {
+message JoinPromotionRequest {//主动参与活动
   int64 userId = 1;
   int64 promotionId = 2;
 }
 
-message QuitPromotionRequest {
+message QuitPromotionRequest {//被动参与活动
   int64 userId = 1;
   int64 promotionId = 2;
 }
@@ -896,12 +896,12 @@ message GetPromotionBaseInfoResponse {
   Promotion prom = 2;
 }
 
-message CreateExternalPromotionRequest {
+message CreateExternalPromotionRequest {//活动内容，独特的一个活动
   PromotionCreate promotion = 1;
-  string redirectUrlA = 2;
-  string redirectUrlB = 3;
+  string redirectUrlA = 2;//弃用
+  string redirectUrlB = 3;//弃用
   int64 UserId = 4;
-  string uniqueCode = 5;
+  string uniqueCode = 5;//唯一编码，给前端跳转用
 }
 
 message UpdateExternalPromotionRequest {
@@ -917,8 +917,8 @@ message ExternalPromotion {
   int64 id = 1;
   Promotion promotion = 2;
   string uniqueCode = 10;
-  string redirectUrlA = 3;
-  string redirectUrlB = 4;
+  string redirectUrlA = 3;//弃用
+  string redirectUrlB = 4;//弃用
   int64 promotionId = 5;
   int64 creatorId = 6;
   int64 updaterId = 7;
@@ -953,9 +953,9 @@ message GetUserResidueLotteryTimesRequest {
 }
 
 message LotteryTimes {
-  string currency = 1;
-  int32 usedTimes = 2;
-  int32 residueTimes = 3;
+  string currency = 1;//币种
+  int32 usedTimes = 2;//已用次数
+  int32 residueTimes = 3;//剩余次数
 }
 
 message UserResidueLotteryTimes {
@@ -969,7 +969,7 @@ message GetUserResidueLotteryTimesResponse {
   repeated string currencyCode = 3;
 }
 
-message GetUserLotteryTimesRecordRequest {
+message GetUserLotteryTimesRecordRequest {//用户管理中获取用户每日的抽奖次数总计信息
   string currency = 1;
   int64 userId = 2;
   int64 companyId = 3;
@@ -978,11 +978,11 @@ message GetUserLotteryTimesRecordRequest {
 
 message UserLotteryTimesRecord {
   int64 timestamp = 3;
-  int32 lastDayResidueTimes = 4;
-  int32 systemGiftTimes = 5;
-  int32 manualGiftTimes = 6;
-  int32 usedTimes = 7;
-  int32 residueTimes = 8;
+  int32 lastDayResidueTimes = 4;//前一日剩余次数
+  int32 systemGiftTimes = 5;//系统发放次数
+  int32 manualGiftTimes = 6;//人工发放次数
+  int32 usedTimes = 7;//已用次数
+  int32 residueTimes = 8;//剩余次数
   int64 id = 9;
   string currency = 10;
   int64 promotionId = 11;
@@ -996,7 +996,7 @@ message GetUserLotteryTimesRecordResponse {
   Pagination pagination = 4;
 }
 
-message GetUserLotteryTimesRecordDetailRequest {
+message GetUserLotteryTimesRecordDetailRequest {//获取用户在一天中抽奖次数的变化，是个记录表
   string currency = 1;
   int64 userId = 2;
   int64 companyId = 3;
@@ -1008,15 +1008,15 @@ message GetUserLotteryTimesRecordDetailRequest {
 message UserLotteryTimesRecordDetail {
   int64 userId = 1;
   int64 timestamp = 2;
-  int32 giftTimes = 3;
-  int32 usedTimes = 4;
+  int32 giftTimes = 3;//发放次数和operation结合看
+  int32 usedTimes = 4;//已用次数
   LuckyWheelLotteryTimesOperation operation = 5;
   int64 id = 6;
   string currency = 7;
   int64 promotionId = 8;
-  int64 prizeId = 9;
-  int64 conditionId = 10;
-  int64 conditionCurrencyId = 11;
+  int64 prizeId = 9;//中奖的奖项id
+  int64 conditionId = 10;//满足抽奖次数条件的condition表的id
+  int64 conditionCurrencyId = 11;//满足抽奖次数条件的condition_currency表的id
 }
 
 message GetUserLotteryTimesRecordDetailResponse {
@@ -1026,14 +1026,14 @@ message GetUserLotteryTimesRecordDetailResponse {
   Pagination pagination = 4;
 }
 
-message RecordUserInitialWithdrawAmountFlowRequest {
+message RecordUserInitialWithdrawAmountFlowRequest {//初始化用户提款尚欠流水的负数作为最初的流水
   string currency = 1;
-  string amountFLow = 2;
+  string amountFLow = 2;//提款尚欠的流水
   int64 userId = 3;
   int64 promotionId = 4;
 }
 
-message GetUserPromotionAmountFlowRequest {
+message GetUserPromotionAmountFlowRequest {//获取用户流水相关信息
   int64 userId = 1;
   int64 companyId = 2;
   string currency = 3;
@@ -1042,9 +1042,9 @@ message GetUserPromotionAmountFlowRequest {
 message GetUserPromotionAmountFlowResponse {
   BaseResponse baseResp = 1;
   string currency = 2;
-  string depositTotalAmount = 3; //累计充值
+  string depositTotalAmount = 3; //累计充值，弃用，在gateway赋值
   string withdrawInitialAmountFlow = 4; //初始化的提款尚欠流水的负数
-  string withdrawRequireAmountFlow = 5; //提款需要的流水
+  string withdrawRequireAmountFlow = 5; //提款需要的流水，弃用，在gateway赋值
   int64 id = 6;
   int64 promotionId = 7;
 }

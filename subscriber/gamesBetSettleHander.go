@@ -24,6 +24,7 @@ type BetDetail struct {
 	EffectiveAmount decimal.Decimal `gorm:"column:effective_amount;not null;comment:有效投注 结算后如果 type 是 和 结算流水是0, 中或不中是 betAmount" json:"effective_amount"`                                                                        // 有效投注 结算后如果 type 是 和 结算流水是0, 中或不中是 betAmount
 	CreateTime      int64           `gorm:"column:create_time;comment:创建时间" json:"create_time"`                                                                                                                                  // 创建时间
 	UpdateTime      int64           `gorm:"column:update_time;comment:修改时间" json:"update_time"`                                                                                                                                  // 修改时间
+	SettlementTime  int64           `gorm:"column:settlement_time;not null;default:0;comment:结算时间" json:"settlement_time"`                                                                                                       // 结算时间
 }
 
 func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
@@ -38,9 +39,9 @@ func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
 	if err = json.Unmarshal(receiveData.Model, &betDetail); err != nil {
 		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler json parse err(%+v), message: %s", err, string(receiveData.Model))
 	}
-	logx.WithContext(ctx).Infof("Promotion BetSettlementHandler receives bet userId:%d betId:%d status:%d detail:%v", receiveData.UserId, receiveData.BetId, receiveData.Status, betDetail)
+	logx.WithContext(ctx).Infof("Promotion BetSettlementHandler receives bet userId:%d betId:%d status:%d detail:%+v", receiveData.UserId, receiveData.BetId, receiveData.Status, betDetail)
 
-	err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.CreateTime)
+	err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.SettlementTime)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler processLuckyWheelPromotion err:%+v", err)
 		return err

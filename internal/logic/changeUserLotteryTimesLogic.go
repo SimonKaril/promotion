@@ -4,6 +4,8 @@ import (
 	"context"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/instrument"
+	"github.com/pkg/errors"
+	"gorm.io/gorm"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -73,8 +75,15 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		record.ResidueTimes = 0
 	}
 
+	lastDetail, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().GetLast(l.ctx, &model.UserSpinTimesRecordDetail{UserId: in.UserId, PromotionId: prom.PromotionId, Currency: in.Currency}, db.DescOrder("id"))
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
+
 	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
 		func() error {
 			err = recordDao.Save(l.ctx, record)
@@ -106,12 +115,6 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 
 	res.Times = record.ResidueTimes
 	res.UserId = in.UserId
-
-	lastDetail, err := detailRecordDao.GetLast(l.ctx, &model.UserSpinTimesRecordDetail{UserId: in.UserId, PromotionId: prom.PromotionId, Currency: in.Currency}, db.DescOrder("id"))
-	if err != nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
 
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
 		Origin:        map[string]interface{}{oldRecord.Currency: oldRecord.ResidueTimes, "备注": lastDetail.Extra.Data().Remark},
