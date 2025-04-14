@@ -37,11 +37,27 @@ type LotteryResult struct {
 }
 
 func (l *luckyWheelPromotion) run() {
-	if time.Now().Hour() != 0 || time.Now().Minute() > 0 {
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+	logx.WithContext(ctx).Infof("luckyWheelPromotion run at %v", time.Now().String())
+	proms := l.listLatestLuckyWheelPromotion(ctx)
+	companyIds := make([]int64, 0, len(proms))
+	for _, p := range proms {
+		companyIds = append(companyIds, p.Promotion.CompanyId)
+	}
+	userResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListUserWithExtra(ctx, &users.ListUserWithExtraRequest{UserId: companyIds})
+	if err != nil || userResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
 		return
 	}
-	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
-	proms := l.listLatestLuckyWheelPromotion(ctx)
+	companyTimezone := make(map[int64]string)
+	for _, user := range userResp.UserList {
+		if user.User == nil || user.CompanyExtra == nil {
+			logx.WithContext(ctx).Errorf("user.User nil: %+v", user)
+			continue
+		}
+		companyTimezone[user.User.CompanyId] = user.CompanyExtra.Timezone
+	}
+
 	for _, p := range proms {
 		if p.Promotion.EventEnd >= time.Now().Unix() {
 			continue
@@ -49,7 +65,8 @@ func (l *luckyWheelPromotion) run() {
 		if !p.Promotion.AutoLottery {
 			continue
 		}
-		l.execute(ctx, &p)
+
+		l.execute(ctx, &p, companyTimezone[p.Promotion.CompanyId])
 	}
 }
 
@@ -81,13 +98,8 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 	return luckyWheelPromotions
 }
 
-func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWheelPromotion) {
-	userResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: prom.Promotion.CompanyId})
-	if err != nil || userResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
-		return
-	}
-
+func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
+	logx.WithContext(ctx).Infof("lucky wheel auto lottery execute: %+v", *prom)
 	//获取奖品列表
 	prizes, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetByModel(ctx, &model.LuckyWheelPrize{PromotionReferId: prom.Id})
 	if err != nil {
@@ -105,7 +117,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	}
 
 	recordChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
-	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes, userResp.CompanyExtra.Timezone)
+	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes, timezone)
 	if err != nil || count <= 0 {
 		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
@@ -188,7 +200,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 			return
 		}
 		logx.WithContext(ctx).Infof("AutoLottery prize: %+v, record: %+v", prize, record)
-		limited, err := l.CheckUserTriggerAwardLimited(ctx, record.UserId, record.Currency, userResp.CompanyExtra.Timezone, prom)
+		limited, err := l.CheckUserTriggerAwardLimited(ctx, record.UserId, record.Currency, timezone, prom)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("AutoLottery err: %+v awarded: %d", err, awarded)
 			releaseLockFunc()

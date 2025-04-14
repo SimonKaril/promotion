@@ -9,9 +9,9 @@ import (
 	"git.168tzi.com/cash/promotion/scheduledTask"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"github.com/zeromicro/go-zero/core/logx"
-
+	"github.com/robfig/cron/v3"
 	"github.com/zeromicro/go-zero/core/conf"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -29,6 +29,14 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 
 	scheduledTask.InitScheduledTask(ctx)
+
+	cronJob := cron.New()
+	_, _ = cronJob.AddFunc("00 * * * *", func() {
+		scheduledTask.LuckyWheelPromotionTask(ctx)
+	})
+
+	cronJob.Start()
+
 	mqHandler := subscriber.NewMQSubHandler(ctx)
 	mqHandler.Subscriber()
 
