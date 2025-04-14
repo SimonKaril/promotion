@@ -45,18 +45,9 @@ func LuckyWheelPromotionTask(svcCtx *svc.ServiceContext) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	go func() {
-		for {
-			startTime := time.Now()
-			logx.Infof("luckyWheel promotion task start at %v", startTime.String())
-			luckyWheel.run()
-			elapsedTime := time.Since(startTime)
-			logx.Infof("luckyWheel promotion task completed within duration %v", elapsedTime.String())
-			duration := elapsedTime + luckyWheelTaskInterval
 
-			select {
-			case <-time.After(duration):
-			}
-		}
-	}()
+	logx.Infof("luckyWheel promotion task start at %v", time.Now().String())
+	luckyWheel.run()
+	elapsedTime := time.Since(time.Now())
+	logx.Infof("luckyWheel promotion task completed within duration %v", elapsedTime.String())
 }
