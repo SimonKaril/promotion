@@ -59,7 +59,7 @@ func (l *luckyWheelPromotion) run() {
 	}
 
 	for _, p := range proms {
-		if p.Promotion.EventEnd >= time.Now().Unix() {
+		if p.Promotion.EventEnd >= time.Now().UnixMilli() {
 			continue
 		}
 		if !p.Promotion.AutoLottery {
@@ -112,7 +112,6 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	}
 	currencyToPrizes := make(map[string][]*model.LuckyWheelPrize)
 	for _, prize := range prizes {
-		prize := prize
 		currencyToPrizes[prize.Currency] = append(currencyToPrizes[prize.Currency], prize)
 	}
 
@@ -169,22 +168,22 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		}
 
 		//给每个用户加锁避免并发问题, 在减少次数发奖励之后在释放锁
-		lock := l.svcCtx.RDLSource.DrawLuckyWheelDL(record.UserId, record.PromotionId)
+		concurrentLock := l.svcCtx.RDLSource.DrawLuckyWheelDL(record.UserId, record.PromotionId)
 		releaseLockFunc := func() {
-			release, err := lock.ReleaseCtx(context.WithoutCancel(ctx))
+			release, err := concurrentLock.ReleaseCtx(context.WithoutCancel(ctx))
 			if err != nil {
 				logx.WithContext(ctx).Errorf("lock.ReleaseCtx err: %v release: %d", err, release)
 			}
 			retryChan <- record
 		}
-		awarded, err := lock.AcquireCtx(ctx)
+		awarded, err := concurrentLock.AcquireCtx(ctx)
 		if err != nil || !awarded {
 			logx.WithContext(ctx).Errorf("AutoLottery err: %+v awarded: %v", err, awarded)
 			releaseLockFunc()
 			return
 		}
-
-		prize := instrument.Spin(&prizes)
+		tempPrizes := currencyToPrizes[record.Currency]
+		prize := instrument.Spin(&tempPrizes)
 		if prize == nil {
 			logx.WithContext(ctx).Errorf("AutoLottery all prize is over award limit, promotionId: %d", prom.PromotionId)
 			residueTimes := record.ResidueTimes

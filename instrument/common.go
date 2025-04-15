@@ -45,22 +45,22 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 
 	random := int32(utils.GetRandomNumber(0, int(maxProbability)))
 	var cumulative int32
-	var awarded model.LuckyWheelPrize
+	var awarded *model.LuckyWheelPrize
 	var index int
 
 	for i, prize := range *prizes {
 		cumulative += prize.Probability
 		if random < cumulative {
-			awarded = *prize
+			awarded = prize
 			index = i
 			break
 		}
 	}
 
-	if awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
+	if awarded != nil && awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
 		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
 	} else {
-		return &awarded
+		return awarded
 	}
 
 	return Spin(prizes)

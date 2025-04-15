@@ -2,7 +2,6 @@ package scheduledTask
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -11,7 +10,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"github.com/zeromicro/go-zero/core/conf"
-	"gorm.io/gorm"
 	"math/rand"
 	"testing"
 	"time"
@@ -35,26 +33,26 @@ func TestSchedule(t *testing.T) {
 
 	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
 	for _, p := range proms {
-		luckyWheel.execute(ctx, &p)
+		luckyWheel.execute(ctx, &p, "Asia/Shanghai")
 	}
 }
 
 func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T) int64 {
-	start, end := instrument.GetStartAndEndOfTodayByTimezone("")
-	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId}, db.CreateTimeBetweenScope(start, end)); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, PromotionId: 1, Currency: "CNY"}
-			m.CreateTime = start + time.Hour.Milliseconds()
-			err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
-			if err != nil {
-				t.Fatal(err)
-				return 0
-			}
-
-			return m.Id
+	start, end := instrument.GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
+	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId, PromotionId: 1}, db.CreateTimeBetweenScope(start, end)); r.Id == 0 {
+		if err != nil {
+			t.Fatal(err)
+			return 0
+		}
+		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, PromotionId: 1, Currency: "CNY"}
+		m.CreateTime = start + time.Hour.Milliseconds()
+		err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
+		if err != nil {
+			t.Fatal(err)
+			return 0
 		}
 
-		return 0
+		return m.Id
 	} else {
 		r.ResidueTimes = times
 		err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, r)
