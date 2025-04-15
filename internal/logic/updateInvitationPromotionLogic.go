@@ -234,7 +234,13 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 	if resp := l.validatePromoteConditions(in.InvitePromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)),

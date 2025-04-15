@@ -49,6 +49,9 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	if len(in.Promotion.CurrencyCode) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}

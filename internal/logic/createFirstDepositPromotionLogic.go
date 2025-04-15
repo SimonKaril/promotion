@@ -48,7 +48,9 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	if len(in.Promotion.CurrencyCode) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}

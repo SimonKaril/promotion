@@ -98,7 +98,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	// 记录操作日志
 	go l.RecordOperationLog(wheelPromo, update, in.Promotion.CompanyId)
 
-	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(wheelPromo)}, nil
+	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(update)}, nil
 }
 
 func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promotion.LuckyWheelPromotionConditionUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelCondition, []model.LuckyWheelCondition, []model.LuckyWheelConditionCurrency) {
@@ -128,7 +128,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promoti
 			condCurrencies = append(condCurrencies, condCurrency)
 			if _, ok := prevCondCurrencyMap[cc.Id]; ok {
 				//如果之前的还在，就不用删除，如果不在则会跟着condition自动插入
-				delete(prevCondCurrencyMap, c.Id)
+				delete(prevCondCurrencyMap, cc.Id)
 			}
 		}
 		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
@@ -215,7 +215,13 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	if err := checkPromotionValid(in.LuckyWheelPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeLuckyWheel); err != nil {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
