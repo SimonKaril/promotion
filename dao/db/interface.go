@@ -228,6 +228,7 @@ type UserSpinTimesRecordDao interface {
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
 	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)
 	ClearUserLotteryTimes(ctx context.Context, promotionId int64) error
+	SumUsedTimesByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
 }
 
 type UserSpinTimesRecordDetailDao interface {

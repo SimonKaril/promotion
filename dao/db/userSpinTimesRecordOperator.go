@@ -79,6 +79,15 @@ func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *m
 	}
 }
 
+func (u *UserSpinTimesRecordOperator) SumUsedTimesByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error) {
+	var total int64
+	db := u.GetSessionContext(ctx).Scopes(scopes...).Select("COALESCE(sum(used_times), 0) as total")
+	if where != nil {
+		db = db.Where(where)
+	}
+	return total, db.Scan(&total).Error
+}
+
 func (u *UserSpinTimesRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error) {
 	list := make([]*model.UserSpinTimesRecord, 0)
 	return list, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Where("promotion_id = ?", promotionId).Scopes(scopes...).Find(&list).Error
