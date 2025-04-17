@@ -36,12 +36,18 @@ func NewGetUserResidueLotteryTimesLogic(ctx context.Context, svcCtx *svc.Service
 
 func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promotion.GetUserResidueLotteryTimesRequest) (*promotion.GetUserResidueLotteryTimesResponse, error) {
 	res := &promotion.GetUserResidueLotteryTimesResponse{BaseResp: successResp()}
-	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
+	prom, err := GetCompanyLatestLuckyWheelPromotion(l.ctx, l, in.CompanyId)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 	if prom == nil {
+		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
+		return res, nil
+	}
+
+	res.CurrencyCode = prom.Promotion.CurrencyCode
+	if prom.Promotion.EventEnd < time.Now().UnixMilli() {
 		res.BaseResp = packageBaseResponse(svcErr.Success, svcErr.SuccessTxt)
 		return res, nil
 	}
@@ -72,6 +78,5 @@ func (l *GetUserResidueLotteryTimesLogic) GetUserResidueLotteryTimes(in *promoti
 			Data:   data,
 		})
 	}
-	res.CurrencyCode = prom.Promotion.CurrencyCode
 	return res, nil
 }

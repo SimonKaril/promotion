@@ -237,7 +237,7 @@ func (p *MQSubHandler) getMeetLuckyWheelCondCurrencies(ctx context.Context, depo
 	for _, condCurrency := range condCurrencies {
 		logx.WithContext(ctx).Infof("condCurrency: %+v, depositAmount: %s, totalAmountFlow: %s", *condCurrency, depositAmount.String(), totalAmountFlow.String())
 		//检查 累计充值要求
-		if condCurrency.TotalAmountRequire.GreaterThanOrEqual(depositAmount) {
+		if condCurrency.TotalAmountRequire.GreaterThan(depositAmount) {
 			continue
 		}
 		// 检查 流水要求
