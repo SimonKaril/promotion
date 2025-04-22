@@ -103,6 +103,7 @@ func GetCompanyLatestLuckyWheelPromotion(ctx context.Context, l types.Logic, com
 		db.PromotionCompanyScope(companyId),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
+		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),
 		db.DescOrder("id"))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)

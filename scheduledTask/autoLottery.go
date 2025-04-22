@@ -74,6 +74,7 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 	promotions, err := l.svcCtx.Dao.PromotionDao().GroupByCompanyId(ctx,
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
+		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
