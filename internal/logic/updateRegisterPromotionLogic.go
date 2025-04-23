@@ -169,13 +169,7 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 		l.Errorf("checkPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
 
-	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
