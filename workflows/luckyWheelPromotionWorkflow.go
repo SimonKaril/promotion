@@ -14,7 +14,14 @@ import (
 	"time"
 )
 
-const LuckyWheelPromotionWorkflowTaskQueue = "lucky-wheel-promotion-workflow"
+const (
+	LuckyWheelPromotionWorkflowTaskQueue = "lucky-wheel-promotion-workflow"
+	LuckyWheelPromotionWorkflowID        = "lucky-wheel-workflow:%d-%s-%d"
+)
+
+func GetLuckyWheelPromotionWorkflowId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(LuckyWheelPromotionWorkflowID, userId, currency, createTime)
+}
 
 func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, createTime int64) (string, error) {
 	retryPolicy := &temporal.RetryPolicy{

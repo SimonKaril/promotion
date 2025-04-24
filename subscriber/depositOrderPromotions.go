@@ -52,14 +52,19 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
-	err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
-	}
+	//err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
+	//if err != nil {
+	//	logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+	//}
 
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.DepositPromotionWorkflowTaskQueue}, workflows.DepositPromotionWorkflow, receiveData.Model)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
+	}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
 		return
 	}
 
