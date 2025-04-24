@@ -75,7 +75,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
 	luckyWheelPromW.RegisterActivity(GetUserWithdrawFlowActivity)
 	luckyWheelPromW.RegisterActivity(GetCompanyActivity)
-	luckyWheelPromW.RegisterWorkflow(ProcessLuckyWheelPromotionActivity)
+	luckyWheelPromW.RegisterActivity(ProcessLuckyWheelPromotionActivity)
 
 	return workers
 }
