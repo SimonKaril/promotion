@@ -1,0 +1,117 @@
+package workflows
+
+import (
+	"fmt"
+
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
+	"go.temporal.io/sdk/temporal"
+	"go.temporal.io/sdk/workflow"
+	"time"
+)
+
+const LuckyWheelPromotionWorkflowTaskQueue = "lucky-wheel-promotion-workflow"
+
+func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, createTime int64) (string, error) {
+	retryPolicy := &temporal.RetryPolicy{
+		InitialInterval:        time.Second,
+		BackoffCoefficient:     2.0,
+		MaximumInterval:        time.Minute * 10,
+		MaximumAttempts:        10,
+		NonRetryableErrorTypes: []string{},
+	}
+
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+		RetryPolicy:         retryPolicy,
+	}
+
+	ctx = workflow.WithActivityOptions(ctx, options)
+	var user *users.User
+	err := workflow.ExecuteActivity(ctx, GetUserActivity, userId).Get(ctx, &user)
+	if err != nil {
+		return "", err
+	}
+	var prom *promotion.LuckyWheelPromotion
+	err = workflow.ExecuteActivity(ctx, GetAvailableLuckyWheelPromotionActivity, user.CompanyId, createTime).Get(ctx, &prom)
+	if err != nil {
+		return "", err
+	}
+
+	var startTime int64
+	err = workflow.ExecuteActivity(ctx, GetUserJoinPromotionStartTimeActivity, user, prom).Get(ctx, &startTime)
+	if err != nil {
+		return "", err
+	}
+	userWalletFuture := workflow.ExecuteActivity(ctx, ListUserWalletActivity, &finance.ListUserWalletRequest{
+		UserId:   userId,
+		Currency: currency,
+		Type:     finance.WalletType_Cash,
+		ForceDB:  true,
+	})
+	userDepositFuture := workflow.ExecuteActivity(ctx, SumAmountForUserDepositActivity, &cashFlow.SumAmountForUserDepositRequest{
+		UserId:          userId,
+		Currency:        currency,
+		CreateTimeStart: startTime,
+		CreateTimeEnd:   time.Now().UnixMilli(),
+	})
+	userAmountFuture := workflow.ExecuteActivity(ctx, SumUserAmountFlowActivity, &finance.SumUserAmountFlowRequest{
+		UserId:    userId,
+		Currency:  currency,
+		StartTime: startTime,
+		EndTime:   time.Now().UnixMilli(),
+	})
+	var (
+		wallets       []*finance.Wallet
+		depositAmount decimal.Decimal
+		amountFlow    decimal.Decimal
+	)
+	err = userWalletFuture.Get(ctx, &wallets)
+	if err != nil {
+		return "", err
+	}
+	err = userDepositFuture.Get(ctx, &depositAmount)
+	if err != nil {
+		return "", err
+	}
+	err = userAmountFuture.Get(ctx, &amountFlow)
+	if err != nil {
+		return "", err
+	}
+
+	var userAmountFlow *model.UserAmountFlow
+	err = workflow.ExecuteActivity(ctx, GetUserWithdrawFlowActivity, UserAmountFlowContext{
+		UserId:                       userId,
+		PromotionId:                  prom.PromotionId,
+		StartTime:                    startTime,
+		Currency:                     currency,
+		WalletTotalRequireAmountFlow: wallets[0].TotalRequireAmountFlow,
+		WalletTotalAmountFlow:        wallets[0].TotalAmountFlow,
+	}).Get(ctx, &userAmountFlow)
+	if err != nil {
+		return "", err
+	}
+	walletTotalRequireAmountFlow, _ := decimal.NewFromString(wallets[0].TotalRequireAmountFlow)
+	walletTotalAmountFlow, _ := decimal.NewFromString(wallets[0].TotalAmountFlow)
+	currentWalletRequireAmountFlow := walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow)
+	if currentWalletRequireAmountFlow.GreaterThan(decimal.Zero) {
+		return "", fmt.Errorf("user:%d withdraw require amount flow is not reached: %d", userId, currentWalletRequireAmountFlow.IntPart())
+	}
+
+	var company *users.Company
+	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, company).Get(ctx, &company)
+	if err != nil {
+		return "", err
+	}
+
+	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, userId, depositAmount, amountFlow, userAmountFlow, prom, company.CompanyExtra.Timezone).Get(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+
+	return "", nil
+}

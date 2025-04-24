@@ -3,7 +3,9 @@ package workflows
 import (
 	"context"
 	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
+	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/worker"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -60,6 +62,20 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
 	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
+
+	luckyWheelPromW := worker.New(svc.TemporalCli, LuckyWheelPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, luckyWheelPromW)
+
+	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
+	luckyWheelPromW.RegisterActivity(GetUserActivity)
+	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
+	luckyWheelPromW.RegisterActivity(GetUserJoinPromotionStartTimeActivity)
+	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
+	luckyWheelPromW.RegisterActivity(SumAmountForUserDepositActivity)
+	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
+	luckyWheelPromW.RegisterActivity(GetUserWithdrawFlowActivity)
+	luckyWheelPromW.RegisterActivity(GetCompanyActivity)
+	luckyWheelPromW.RegisterWorkflow(ProcessLuckyWheelPromotionActivity)
 
 	return workers
 }
@@ -260,4 +276,38 @@ func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([
 		PromotionList:         promotionInfoList,
 	}
 	return transactions, userJoinRecords, req
+}
+
+func ListUserWalletActivity(ctx context.Context, req *finance.ListUserWalletRequest) (wallets []*finance.Wallet, err error) {
+	financeClient := finance.NewFinanceClient(svcCtx.FinanceCli.Conn())
+	resp, err := financeClient.ListUserWallet(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("finance.BatchListUserWallet rpc failed: %v", resp.BaseResp)
+	}
+	if len(resp.WalletList) == 0 {
+		return nil, errors.Errorf("finance.BatchListUserWallet can't find user wallet, req: %+v", req)
+	}
+	return resp.WalletList, nil
+}
+
+func SumUserAmountFlowActivity(ctx context.Context, req *finance.SumUserAmountFlowRequest) (result decimal.Decimal, err error) {
+	financeClient := finance.NewFinanceClient(svcCtx.FinanceCli.Conn())
+	sumAmountFlow, err := financeClient.SumUserAmountFlow(ctx, req)
+	if err != nil {
+		return decimal.Decimal{}, err
+	}
+	if sumAmountFlow == nil || sumAmountFlow.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("finance.SumUserAmountFlow rpc failed: %v", err)
+		return decimal.Decimal{}, errors.Errorf("finance.SumUserAmountFlow rpc failed: %v", sumAmountFlow.BaseResp)
+	}
+
+	amount, err := decimal.NewFromString(sumAmountFlow.TotalAmountFlow)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("sumAmountFlow.TotalAmountFlow to decimal err: %v", err)
+	}
+
+	return amount, nil
 }
