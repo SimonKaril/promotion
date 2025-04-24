@@ -7,7 +7,6 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
@@ -43,10 +42,13 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	if err != nil {
 		return "", err
 	}
-	var prom *promotion.LuckyWheelPromotion
+	var prom *model.LuckyWheelPromotion
 	err = workflow.ExecuteActivity(ctx, GetAvailableLuckyWheelPromotionActivity, user.CompanyId, createTime).Get(ctx, &prom)
 	if err != nil {
 		return "", err
+	}
+	if prom == nil {
+		return "", nil
 	}
 
 	var startTime int64
@@ -110,12 +112,19 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	}
 
 	var company *users.Company
-	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, company).Get(ctx, &company)
+	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
 	if err != nil {
 		return "", err
 	}
 
-	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, userId, depositAmount, amountFlow, userAmountFlow, prom, company.CompanyExtra.Timezone).Get(ctx, nil)
+	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, ProcessLuckyWheelActivityContext{
+		UserId:          userId,
+		DepositAmount:   depositAmount,
+		TotalAmountFlow: amountFlow,
+		UserAmountFlow:  userAmountFlow,
+		Prom:            prom,
+		Timezone:        company.CompanyExtra.Timezone,
+	}).Get(ctx, nil)
 	if err != nil {
 		return "", err
 	}

@@ -101,19 +101,28 @@ func GetUserWithdrawFlowActivity(ctx context.Context, data UserAmountFlowContext
 	return userAmountFlow, nil
 }
 
-func ProcessLuckyWheelPromotionActivity(ctx context.Context, userId int64, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, timezone string) error {
-	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(ctx, prom.PromotionId, userId)
+type ProcessLuckyWheelActivityContext struct {
+	UserId          int64
+	DepositAmount   decimal.Decimal
+	TotalAmountFlow decimal.Decimal
+	UserAmountFlow  *model.UserAmountFlow
+	Prom            *model.LuckyWheelPromotion
+	Timezone        string
+}
+
+func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) error {
+	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(ctx, data.Prom.PromotionId, data.UserId)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", prom.PromotionId, err)
+		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", data.Prom.PromotionId, err)
 		return err
 	}
 	defer pUtils.Unlock(ctx, redisLock)
 
-	condCurrencies, err := getMeetLuckyWheelCondCurrencies(ctx, depositAmount, totalAmountFlow, userAmountFlow, prom)
+	condCurrencies, err := getMeetLuckyWheelCondCurrencies(ctx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom)
 	if err != nil {
 		return err
 	}
-	err = updateUserSpinTimesRecord(ctx, prom.PromotionId, userId, condCurrencies, timezone)
+	err = updateUserSpinTimesRecord(ctx, data.Prom.PromotionId, data.UserId, condCurrencies, data.Timezone)
 	if err != nil {
 		return err
 	}
