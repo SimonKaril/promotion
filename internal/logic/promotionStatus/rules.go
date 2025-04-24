@@ -110,7 +110,7 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 		return
 
 	case promotion.PromotionType_PromotionTypeFirstDeposit:
-		firstDepositStatus, rpcErr := getFirstDepositPromotionStatus(ctx.Logic, ctx.JoinRecord.Promotion, ctx.UserId, ctx.TransactionCount)
+		firstDepositStatus, rpcErr := getFirstDepositPromotionStatus(ctx.Logic, ctx.PromotionId, ctx.UserId, ctx.TransactionCount)
 		if rpcErr != nil {
 			return 0, false, rpcErr
 		}
