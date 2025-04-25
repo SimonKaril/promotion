@@ -480,17 +480,17 @@ type PromotionCreate struct {
 	EventEnd             int64                        `protobuf:"varint,2,opt,name=eventEnd,proto3" json:"eventEnd,omitempty"`
 	MemberCreateStart    int64                        `protobuf:"varint,3,opt,name=memberCreateStart,proto3" json:"memberCreateStart,omitempty"`
 	MemberCreateEnd      int64                        `protobuf:"varint,4,opt,name=memberCreateEnd,proto3" json:"memberCreateEnd,omitempty"`
-	CurrencyCode         []string                     `protobuf:"bytes,5,rep,name=currencyCode,proto3" json:"currencyCode,omitempty"`
+	CurrencyCode         []string                     `protobuf:"bytes,5,rep,name=currencyCode,proto3" json:"currencyCode,omitempty"` //活动所支持的币种
 	TypeList             []int32                      `protobuf:"varint,6,rep,packed,name=typeList,proto3" json:"typeList,omitempty"`
 	Sort                 int32                        `protobuf:"varint,7,opt,name=sort,proto3" json:"sort,omitempty"`
 	DailyPromotionLimit  map[string]int64             `protobuf:"bytes,8,rep,name=dailyPromotionLimit,proto3" json:"dailyPromotionLimit,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"varint,2,opt,name=value,proto3"`
-	GameTypes            []*GameTypeCreate            `protobuf:"bytes,9,rep,name=gameTypes,proto3" json:"gameTypes,omitempty"`
+	GameTypes            []*GameTypeCreate            `protobuf:"bytes,9,rep,name=gameTypes,proto3" json:"gameTypes,omitempty"`                          //游戏活动的钱都会进入活动钱包，活动钱包下注需要检查活动所支持的游戏
 	Mode                 PromotionMode                `protobuf:"varint,10,opt,name=mode,proto3,enum=promotion.PromotionMode" json:"mode,omitempty"`     // 活动形式 1.现金活动 2.游戏活动
 	Join                 PromotionJoinType            `protobuf:"varint,11,opt,name=join,proto3,enum=promotion.PromotionJoinType" json:"join,omitempty"` // 参与方式 1.默认参与 2.主动参与
-	RequireEveryCurrency bool                         `protobuf:"varint,12,opt,name=requireEveryCurrency,proto3" json:"requireEveryCurrency,omitempty"`
+	RequireEveryCurrency bool                         `protobuf:"varint,12,opt,name=requireEveryCurrency,proto3" json:"requireEveryCurrency,omitempty"`  //首充送专用，是否要求每个币种都完成首充才算完成活动，关于活动完成/退出的条件请查阅相关文档
 	CompanyId            int64                        `protobuf:"varint,13,opt,name=companyId,proto3" json:"companyId,omitempty"`
 	LocalizedContents    map[string]*LocalizedContent `protobuf:"bytes,14,rep,name=localizedContents,proto3" json:"localizedContents,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"` //本地化多语言支持
-	AutoLottery          bool                         `protobuf:"varint,15,opt,name=autoLottery,proto3" json:"autoLottery,omitempty"`
+	AutoLottery          bool                         `protobuf:"varint,15,opt,name=autoLottery,proto3" json:"autoLottery,omitempty"`                                                                                                    //转盘送专用，是否开启自动抽奖
 }
 
 func (x *PromotionCreate) Reset() {
@@ -635,13 +635,13 @@ type DepositPromotionConditionCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	DepositPromotionConditionCurrencyList []*DepositPromotionConditionCurrencyCreate `protobuf:"bytes,1,rep,name=depositPromotionConditionCurrencyList,proto3" json:"depositPromotionConditionCurrencyList,omitempty"`
-	TotalAmountRequireDateRangeLimit      int32                                      `protobuf:"varint,2,opt,name=totalAmountRequireDateRangeLimit,proto3" json:"totalAmountRequireDateRangeLimit,omitempty"`
-	PromotionPercent                      int32                                      `protobuf:"varint,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
-	CashRequireAmountFlowMultiplier       int32                                      `protobuf:"varint,4,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`
-	PromotionRequireAmountFlowMultiplier  int32                                      `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
-	PromotionDateRangeLimit               int32                                      `protobuf:"varint,6,opt,name=promotionDateRangeLimit,proto3" json:"promotionDateRangeLimit,omitempty"`
-	PromotionTimesLimit                   int32                                      `protobuf:"varint,7,opt,name=promotionTimesLimit,proto3" json:"promotionTimesLimit,omitempty"`
+	DepositPromotionConditionCurrencyList []*DepositPromotionConditionCurrencyCreate `protobuf:"bytes,1,rep,name=depositPromotionConditionCurrencyList,proto3" json:"depositPromotionConditionCurrencyList,omitempty"` //每个币种的优惠条件
+	TotalAmountRequireDateRangeLimit      int32                                      `protobuf:"varint,2,opt,name=totalAmountRequireDateRangeLimit,proto3" json:"totalAmountRequireDateRangeLimit,omitempty"`          //总充值金额的时间限制
+	PromotionPercent                      int32                                      `protobuf:"varint,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`                                          //比例优惠金额的比例
+	CashRequireAmountFlowMultiplier       int32                                      `protobuf:"varint,4,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`            //流水倍数设定的本金倍数
+	PromotionRequireAmountFlowMultiplier  int32                                      `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`  //流水倍数设定的活动金的倍数
+	PromotionDateRangeLimit               int32                                      `protobuf:"varint,6,opt,name=promotionDateRangeLimit,proto3" json:"promotionDateRangeLimit,omitempty"`                            //享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
+	PromotionTimesLimit                   int32                                      `protobuf:"varint,7,opt,name=promotionTimesLimit,proto3" json:"promotionTimesLimit,omitempty"`                                    //享受优惠次数的次数
 }
 
 func (x *DepositPromotionConditionCreate) Reset() {
@@ -730,11 +730,11 @@ type DepositPromotionConditionCurrencyCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Currency           string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	AmountRequire      int64  `protobuf:"varint,2,opt,name=amountRequire,proto3" json:"amountRequire,omitempty"`
-	TotalAmountRequire int64  `protobuf:"varint,3,opt,name=totalAmountRequire,proto3" json:"totalAmountRequire,omitempty"`
-	PromotionStable    int64  `protobuf:"varint,4,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"`
-	PromotionMaxLimit  int64  `protobuf:"varint,5,opt,name=promotionMaxLimit,proto3" json:"promotionMaxLimit,omitempty"`
+	Currency           string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`                      //优惠条件的币种
+	AmountRequire      int64  `protobuf:"varint,2,opt,name=amountRequire,proto3" json:"amountRequire,omitempty"`           //优惠规则中的单笔充值金额
+	TotalAmountRequire int64  `protobuf:"varint,3,opt,name=totalAmountRequire,proto3" json:"totalAmountRequire,omitempty"` //优惠规则中的总充值金额，以上谁是非0就对应哪个优惠规则
+	PromotionStable    int64  `protobuf:"varint,4,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"`       //固定优惠金额
+	PromotionMaxLimit  int64  `protobuf:"varint,5,opt,name=promotionMaxLimit,proto3" json:"promotionMaxLimit,omitempty"`   //单笔优惠金额上限
 }
 
 func (x *DepositPromotionConditionCurrencyCreate) Reset() {
@@ -811,7 +811,7 @@ type CreateDepositPromotionRequest struct {
 
 	Promotion                     *PromotionCreate                   `protobuf:"bytes,1,opt,name=promotion,proto3" json:"promotion,omitempty"`
 	DepositPromotionConditionList []*DepositPromotionConditionCreate `protobuf:"bytes,2,rep,name=depositPromotionConditionList,proto3" json:"depositPromotionConditionList,omitempty"`
-	DepositConfigIdList           []int64                            `protobuf:"varint,3,rep,packed,name=depositConfigIdList,proto3" json:"depositConfigIdList,omitempty"`
+	DepositConfigIdList           []int64                            `protobuf:"varint,3,rep,packed,name=depositConfigIdList,proto3" json:"depositConfigIdList,omitempty"` //活动限定的充值渠道，非活动限定的充值渠道不纳入计算活动优惠的金额中
 	CreatorId                     int64                              `protobuf:"varint,4,opt,name=creatorId,proto3" json:"creatorId,omitempty"`
 }
 
@@ -1167,8 +1167,8 @@ type GameType struct {
 
 	Id          int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	PromotionId int64 `protobuf:"varint,2,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
-	Type        int32 `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`
-	SubType     int32 `protobuf:"varint,4,opt,name=subType,proto3" json:"subType,omitempty"`
+	Type        int32 `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`       //对应get_games_list中的gameCategoryId
+	SubType     int32 `protobuf:"varint,4,opt,name=subType,proto3" json:"subType,omitempty"` //对应get_games_list中的gameTypeId
 	CreateTime  int64 `protobuf:"varint,5,opt,name=createTime,proto3" json:"createTime,omitempty"`
 }
 
@@ -1309,7 +1309,7 @@ type Promotion struct {
 
 	Id                   int64                        `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	CompanyId            int64                        `protobuf:"varint,21,opt,name=companyId,proto3" json:"companyId,omitempty"`
-	Key                  PromotionType                `protobuf:"varint,20,opt,name=key,proto3,enum=promotion.PromotionType" json:"key,omitempty"`
+	Key                  PromotionType                `protobuf:"varint,20,opt,name=key,proto3,enum=promotion.PromotionType" json:"key,omitempty"` //活动类型
 	EventStart           int64                        `protobuf:"varint,2,opt,name=eventStart,proto3" json:"eventStart,omitempty"`
 	EventEnd             int64                        `protobuf:"varint,3,opt,name=eventEnd,proto3" json:"eventEnd,omitempty"`
 	MemberCreateStart    int64                        `protobuf:"varint,4,opt,name=memberCreateStart,proto3" json:"memberCreateStart,omitempty"`
@@ -1317,7 +1317,7 @@ type Promotion struct {
 	CurrencyCode         []string                     `protobuf:"bytes,6,rep,name=currencyCode,proto3" json:"currencyCode,omitempty"`
 	TypeList             []int32                      `protobuf:"varint,7,rep,packed,name=typeList,proto3" json:"typeList,omitempty"`
 	Sort                 int32                        `protobuf:"varint,8,opt,name=sort,proto3" json:"sort,omitempty"`
-	DailyPromotionLimit  map[string]int64             `protobuf:"bytes,9,rep,name=dailyPromotionLimit,proto3" json:"dailyPromotionLimit,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"varint,2,opt,name=value,proto3"`
+	DailyPromotionLimit  map[string]int64             `protobuf:"bytes,9,rep,name=dailyPromotionLimit,proto3" json:"dailyPromotionLimit,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"varint,2,opt,name=value,proto3"` //弃用
 	Disabled             bool                         `protobuf:"varint,10,opt,name=disabled,proto3" json:"disabled,omitempty"`
 	GameTypeList         []*GameType                  `protobuf:"bytes,11,rep,name=gameTypeList,proto3" json:"gameTypeList,omitempty"`
 	CreateTime           int64                        `protobuf:"varint,12,opt,name=createTime,proto3" json:"createTime,omitempty"`
@@ -2416,11 +2416,11 @@ type FirstDepositPromotionConditionCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	PromotionPercent                           int32                                           `protobuf:"varint,1,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
-	CashRequireAmountFlowMultiplier            int32                                           `protobuf:"varint,2,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`
-	PromotionRequireAmountFlowMultiplier       int32                                           `protobuf:"varint,3,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
+	PromotionPercent                           int32                                           `protobuf:"varint,1,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`                                         //比例优惠的比例
+	CashRequireAmountFlowMultiplier            int32                                           `protobuf:"varint,2,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`           //流水倍数的本金倍数
+	PromotionRequireAmountFlowMultiplier       int32                                           `protobuf:"varint,3,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"` //流水倍数的活动金倍数
 	FirstDepositPromotionConditionCurrencyList []*FirstDepositPromotionConditionCurrencyCreate `protobuf:"bytes,4,rep,name=firstDepositPromotionConditionCurrencyList,proto3" json:"firstDepositPromotionConditionCurrencyList,omitempty"`
-	RequireEveryCurrency                       bool                                            `protobuf:"varint,5,opt,name=requireEveryCurrency,proto3" json:"requireEveryCurrency,omitempty"`
+	RequireEveryCurrency                       bool                                            `protobuf:"varint,5,opt,name=requireEveryCurrency,proto3" json:"requireEveryCurrency,omitempty"` //首充送完成活动的条件是首笔订单还是多币种首笔订单
 }
 
 func (x *FirstDepositPromotionConditionCreate) Reset() {
@@ -2495,10 +2495,10 @@ type FirstDepositPromotionConditionCurrencyCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Currency          string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	AmountRequire     int64  `protobuf:"varint,2,opt,name=amountRequire,proto3" json:"amountRequire,omitempty"`
-	PromotionStable   int64  `protobuf:"varint,3,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"`
-	PromotionMaxLimit int64  `protobuf:"varint,4,opt,name=promotionMaxLimit,proto3" json:"promotionMaxLimit,omitempty"`
+	Currency          string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`                    //币种
+	AmountRequire     int64  `protobuf:"varint,2,opt,name=amountRequire,proto3" json:"amountRequire,omitempty"`         //优惠规则中的存款金额
+	PromotionStable   int64  `protobuf:"varint,3,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"`     //优惠形式中的固定优惠金额，和condition中的promotionPercent决定是哪种优惠形式
+	PromotionMaxLimit int64  `protobuf:"varint,4,opt,name=promotionMaxLimit,proto3" json:"promotionMaxLimit,omitempty"` //优惠形式中的比例优惠金额的单笔优惠金额上限
 }
 
 func (x *FirstDepositPromotionConditionCurrencyCreate) Reset() {
@@ -3320,7 +3320,7 @@ type RegisterPromotionConditionCreate struct {
 	MemberCreateStart                      int64                                       `protobuf:"varint,4,opt,name=memberCreateStart,proto3" json:"memberCreateStart,omitempty"`
 	MemberCreateEnd                        int64                                       `protobuf:"varint,5,opt,name=memberCreateEnd,proto3" json:"memberCreateEnd,omitempty"`
 	RegisterPromotionConditionCurrencyList []*RegisterPromotionConditionCurrencyCreate `protobuf:"bytes,3,rep,name=registerPromotionConditionCurrencyList,proto3" json:"registerPromotionConditionCurrencyList,omitempty"`
-	PromotionRequireAmountFlowMultiplier   int32                                       `protobuf:"varint,2,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
+	PromotionRequireAmountFlowMultiplier   int32                                       `protobuf:"varint,2,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"` //优惠形式的流水倍数
 }
 
 func (x *RegisterPromotionConditionCreate) Reset() {
@@ -3388,8 +3388,8 @@ type RegisterPromotionConditionCurrencyCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Currency        string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	PromotionStable int64  `protobuf:"varint,2,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"`
+	Currency        string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`                //币种
+	PromotionStable int64  `protobuf:"varint,2,opt,name=promotionStable,proto3" json:"promotionStable,omitempty"` //固定优惠金额
 }
 
 func (x *RegisterPromotionConditionCurrencyCreate) Reset() {
@@ -3846,8 +3846,8 @@ type InvitePromotionConditionCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	MinInvitees                          int32                                     `protobuf:"varint,1,opt,name=minInvitees,proto3" json:"minInvitees,omitempty"`
-	MaxInvitees                          int32                                     `protobuf:"varint,2,opt,name=maxInvitees,proto3" json:"maxInvitees,omitempty"`
+	MinInvitees                          int32                                     `protobuf:"varint,1,opt,name=minInvitees,proto3" json:"minInvitees,omitempty"` //累计达标被推荐人的最小人数
+	MaxInvitees                          int32                                     `protobuf:"varint,2,opt,name=maxInvitees,proto3" json:"maxInvitees,omitempty"` //累计达标被推荐人的最大人数
 	InvitePromotionConditionCurrencyList []*InvitePromotionConditionCurrencyCreate `protobuf:"bytes,3,rep,name=invitePromotionConditionCurrencyList,proto3" json:"invitePromotionConditionCurrencyList,omitempty"`
 	PromotionRequireAmountFlowMultiplier int32                                     `protobuf:"varint,4,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
 }
@@ -3917,10 +3917,10 @@ type InvitePromotionConditionCurrencyCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Currency               string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	DepositAmountThreshold int64  `protobuf:"varint,2,opt,name=depositAmountThreshold,proto3" json:"depositAmountThreshold,omitempty"`
-	BetAmountThreshold     int64  `protobuf:"varint,3,opt,name=betAmountThreshold,proto3" json:"betAmountThreshold,omitempty"`
-	RewardAmountPerInvitee int64  `protobuf:"varint,4,opt,name=rewardAmountPerInvitee,proto3" json:"rewardAmountPerInvitee,omitempty"`
+	Currency               string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`                              //币种
+	DepositAmountThreshold int64  `protobuf:"varint,2,opt,name=depositAmountThreshold,proto3" json:"depositAmountThreshold,omitempty"` //每位被推荐人累计充值的要求
+	BetAmountThreshold     int64  `protobuf:"varint,3,opt,name=betAmountThreshold,proto3" json:"betAmountThreshold,omitempty"`         //每位被推荐人累计下注的要求
+	RewardAmountPerInvitee int64  `protobuf:"varint,4,opt,name=rewardAmountPerInvitee,proto3" json:"rewardAmountPerInvitee,omitempty"` //达到要求后给邀请人下方的活动金
 }
 
 func (x *InvitePromotionConditionCurrencyCreate) Reset() {
@@ -4170,11 +4170,11 @@ type InvitePromotionCustomCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	ApplicableUserTypes                  []int32                                `protobuf:"varint,1,rep,packed,name=applicableUserTypes,proto3" json:"applicableUserTypes,omitempty"`
-	IsInviteePromotionOn                 bool                                   `protobuf:"varint,2,opt,name=isInviteePromotionOn,proto3" json:"isInviteePromotionOn,omitempty"`
-	DateRangeLimit                       int32                                  `protobuf:"varint,3,opt,name=dateRangeLimit,proto3" json:"dateRangeLimit,omitempty"`
+	ApplicableUserTypes                  []int32                                `protobuf:"varint,1,rep,packed,name=applicableUserTypes,proto3" json:"applicableUserTypes,omitempty"` //可以参加推荐人用户的类型
+	IsInviteePromotionOn                 bool                                   `protobuf:"varint,2,opt,name=isInviteePromotionOn,proto3" json:"isInviteePromotionOn,omitempty"`      //是否开启给被推荐人的奖励
+	DateRangeLimit                       int32                                  `protobuf:"varint,3,opt,name=dateRangeLimit,proto3" json:"dateRangeLimit,omitempty"`                  //被推荐人注册后的天数要求
 	InvitePromotionCustomCurrencyList    []*InvitePromotionCustomCurrencyCreate `protobuf:"bytes,4,rep,name=invitePromotionCustomCurrencyList,proto3" json:"invitePromotionCustomCurrencyList,omitempty"`
-	PromotionRequireAmountFlowMultiplier int32                                  `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
+	PromotionRequireAmountFlowMultiplier int32                                  `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"` //发给被推荐人的奖金的流水倍数
 }
 
 func (x *InvitePromotionCustomCreate) Reset() {
@@ -4250,9 +4250,9 @@ type InvitePromotionCustomCurrencyCreate struct {
 	unknownFields protoimpl.UnknownFields
 
 	Currency         string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	DepositThreshold int64  `protobuf:"varint,2,opt,name=depositThreshold,proto3" json:"depositThreshold,omitempty"`
-	BetThreshold     int64  `protobuf:"varint,3,opt,name=betThreshold,proto3" json:"betThreshold,omitempty"`
-	RewardAmount     int64  `protobuf:"varint,4,opt,name=rewardAmount,proto3" json:"rewardAmount,omitempty"`
+	DepositThreshold int64  `protobuf:"varint,2,opt,name=depositThreshold,proto3" json:"depositThreshold,omitempty"` //累计充值要求
+	BetThreshold     int64  `protobuf:"varint,3,opt,name=betThreshold,proto3" json:"betThreshold,omitempty"`         //累计下注要求
+	RewardAmount     int64  `protobuf:"varint,4,opt,name=rewardAmount,proto3" json:"rewardAmount,omitempty"`         //获得的奖金
 }
 
 func (x *InvitePromotionCustomCurrencyCreate) Reset() {
@@ -4937,12 +4937,12 @@ type LuckyWheelPromotionConditionCreate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	LuckyWheelPromotionConditionCurrency []*LuckyWheelPromotionConditionCurrencyCreate `protobuf:"bytes,1,rep,name=luckyWheelPromotionConditionCurrency,proto3" json:"luckyWheelPromotionConditionCurrency,omitempty"`
-	Currency                             string                                        `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
-	LimitedAward                         bool                                          `protobuf:"varint,3,opt,name=limitedAward,proto3" json:"limitedAward,omitempty"`
-	DailyTimesLimit                      int32                                         `protobuf:"varint,4,opt,name=dailyTimesLimit,proto3" json:"dailyTimesLimit,omitempty"`
-	WeeklyTimesLimit                     int32                                         `protobuf:"varint,5,opt,name=weeklyTimesLimit,proto3" json:"weeklyTimesLimit,omitempty"`
-	MonthlyTimesLimit                    int32                                         `protobuf:"varint,6,opt,name=monthlyTimesLimit,proto3" json:"monthlyTimesLimit,omitempty"`
+	LuckyWheelPromotionConditionCurrency []*LuckyWheelPromotionConditionCurrencyCreate `protobuf:"bytes,1,rep,name=luckyWheelPromotionConditionCurrency,proto3" json:"luckyWheelPromotionConditionCurrency,omitempty"` //活动抽奖次数的条件
+	Currency                             string                                        `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`                                                         //币种
+	LimitedAward                         bool                                          `protobuf:"varint,3,opt,name=limitedAward,proto3" json:"limitedAward,omitempty"`                                                //是否开始限制中奖
+	DailyTimesLimit                      int32                                         `protobuf:"varint,4,opt,name=dailyTimesLimit,proto3" json:"dailyTimesLimit,omitempty"`                                          //每日限制
+	WeeklyTimesLimit                     int32                                         `protobuf:"varint,5,opt,name=weeklyTimesLimit,proto3" json:"weeklyTimesLimit,omitempty"`                                        //每周限制
+	MonthlyTimesLimit                    int32                                         `protobuf:"varint,6,opt,name=monthlyTimesLimit,proto3" json:"monthlyTimesLimit,omitempty"`                                      //每月限制
 }
 
 func (x *LuckyWheelPromotionConditionCreate) Reset() {
@@ -5096,8 +5096,8 @@ type CreateLuckyWheelPromotionRequest struct {
 	unknownFields protoimpl.UnknownFields
 
 	Promotion                        *PromotionCreate                      `protobuf:"bytes,1,opt,name=promotion,proto3" json:"promotion,omitempty"`
-	LuckyWheelPromotionConditionList []*LuckyWheelPromotionConditionCreate `protobuf:"bytes,2,rep,name=luckyWheelPromotionConditionList,proto3" json:"luckyWheelPromotionConditionList,omitempty"`
-	LuckyWheelPromotionPrizeList     []*LuckyWheelPromotionPrizeCreate     `protobuf:"bytes,3,rep,name=luckyWheelPromotionPrizeList,proto3" json:"luckyWheelPromotionPrizeList,omitempty"`
+	LuckyWheelPromotionConditionList []*LuckyWheelPromotionConditionCreate `protobuf:"bytes,2,rep,name=luckyWheelPromotionConditionList,proto3" json:"luckyWheelPromotionConditionList,omitempty"` //优惠条件设置
+	LuckyWheelPromotionPrizeList     []*LuckyWheelPromotionPrizeCreate     `protobuf:"bytes,3,rep,name=luckyWheelPromotionPrizeList,proto3" json:"luckyWheelPromotionPrizeList,omitempty"`         //奖金设置，其实应该放在优惠条件中，这里前端会一起把多个币种的奖金设置一起传过来
 	CreatorId                        int64                                 `protobuf:"varint,4,opt,name=creatorId,proto3" json:"creatorId,omitempty"`
 }
 
@@ -7580,7 +7580,7 @@ type CashItem struct {
 	unknownFields protoimpl.UnknownFields
 
 	Currency string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	Amount   int64  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"`
+	Amount   int64  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"` //相应的币种的奖金
 }
 
 func (x *CashItem) Reset() {
@@ -7635,11 +7635,11 @@ type GetInvitePromotionReportListRequest struct {
 	unknownFields protoimpl.UnknownFields
 
 	CompanyId      int64       `protobuf:"varint,1,opt,name=companyId,proto3" json:"companyId,omitempty"`
-	InviterIds     []int64     `protobuf:"varint,2,rep,packed,name=inviterIds,proto3" json:"inviterIds,omitempty"`
-	InviteeIds     []int64     `protobuf:"varint,3,rep,packed,name=inviteeIds,proto3" json:"inviteeIds,omitempty"`
+	InviterIds     []int64     `protobuf:"varint,2,rep,packed,name=inviterIds,proto3" json:"inviterIds,omitempty"` //邀请人用户id
+	InviteeIds     []int64     `protobuf:"varint,3,rep,packed,name=inviteeIds,proto3" json:"inviteeIds,omitempty"` //被邀请人用户id
 	StartTimeStamp int64       `protobuf:"varint,4,opt,name=startTimeStamp,proto3" json:"startTimeStamp,omitempty"`
 	EndTimeStamp   int64       `protobuf:"varint,5,opt,name=endTimeStamp,proto3" json:"endTimeStamp,omitempty"`
-	AgentId        int64       `protobuf:"varint,6,opt,name=agentId,proto3" json:"agentId,omitempty"`
+	AgentId        int64       `protobuf:"varint,6,opt,name=agentId,proto3" json:"agentId,omitempty"` //代理ID
 	Pagination     *Pagination `protobuf:"bytes,7,opt,name=pagination,proto3" json:"pagination,omitempty"`
 }
 
@@ -7732,9 +7732,9 @@ type InvitePromotionReportListResponse struct {
 	BaseResp           *BaseResponse                `protobuf:"bytes,1,opt,name=baseResp,proto3" json:"baseResp,omitempty"`
 	Pagination         *Pagination                  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	Items              []*InvitePromotionReportItem `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
-	TotalRegisterUsers int64                        `protobuf:"varint,4,opt,name=totalRegisterUsers,proto3" json:"totalRegisterUsers,omitempty"`
-	TotalAchieveUsers  int64                        `protobuf:"varint,5,opt,name=totalAchieveUsers,proto3" json:"totalAchieveUsers,omitempty"`
-	Bonus              []*CashItem                  `protobuf:"bytes,6,rep,name=bonus,proto3" json:"bonus,omitempty"`
+	TotalRegisterUsers int64                        `protobuf:"varint,4,opt,name=totalRegisterUsers,proto3" json:"totalRegisterUsers,omitempty"` //总注册人数
+	TotalAchieveUsers  int64                        `protobuf:"varint,5,opt,name=totalAchieveUsers,proto3" json:"totalAchieveUsers,omitempty"`   //被推荐人中的总达标人数
+	Bonus              []*CashItem                  `protobuf:"bytes,6,rep,name=bonus,proto3" json:"bonus,omitempty"`                            //获得的总奖金
 }
 
 func (x *InvitePromotionReportListResponse) Reset() {
@@ -7816,11 +7816,11 @@ type InvitePromotionReportItem struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	AgentUser     *UserInfo   `protobuf:"bytes,1,opt,name=agentUser,proto3" json:"agentUser,omitempty"`
-	InviterUser   *UserInfo   `protobuf:"bytes,3,opt,name=inviterUser,proto3" json:"inviterUser,omitempty"`
-	RegisterUsers int64       `protobuf:"varint,4,opt,name=registerUsers,proto3" json:"registerUsers,omitempty"`
-	AchieveUsers  int64       `protobuf:"varint,5,opt,name=achieveUsers,proto3" json:"achieveUsers,omitempty"`
-	Items         []*CashItem `protobuf:"bytes,6,rep,name=items,proto3" json:"items,omitempty"`
+	AgentUser     *UserInfo   `protobuf:"bytes,1,opt,name=agentUser,proto3" json:"agentUser,omitempty"`          //代理用户信息
+	InviterUser   *UserInfo   `protobuf:"bytes,3,opt,name=inviterUser,proto3" json:"inviterUser,omitempty"`      //邀请人的用户信息
+	RegisterUsers int64       `protobuf:"varint,4,opt,name=registerUsers,proto3" json:"registerUsers,omitempty"` //注册人数
+	AchieveUsers  int64       `protobuf:"varint,5,opt,name=achieveUsers,proto3" json:"achieveUsers,omitempty"`   //被邀请人的达标人数
+	Items         []*CashItem `protobuf:"bytes,6,rep,name=items,proto3" json:"items,omitempty"`                  //邀请人获得的总奖金
 }
 
 func (x *InvitePromotionReportItem) Reset() {
@@ -8021,8 +8021,8 @@ type GetInvitePromotionReportDetailListRequest struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	InviterId      int64       `protobuf:"varint,1,opt,name=inviterId,proto3" json:"inviterId,omitempty"`
-	InviteeIds     []int64     `protobuf:"varint,2,rep,packed,name=inviteeIds,proto3" json:"inviteeIds,omitempty"`
+	InviterId      int64       `protobuf:"varint,1,opt,name=inviterId,proto3" json:"inviterId,omitempty"`          //邀请人id
+	InviteeIds     []int64     `protobuf:"varint,2,rep,packed,name=inviteeIds,proto3" json:"inviteeIds,omitempty"` //被邀请人Id
 	StartTimeStamp int64       `protobuf:"varint,3,opt,name=startTimeStamp,proto3" json:"startTimeStamp,omitempty"`
 	EndTimeStamp   int64       `protobuf:"varint,4,opt,name=endTimeStamp,proto3" json:"endTimeStamp,omitempty"`
 	Pagination     *Pagination `protobuf:"bytes,5,opt,name=pagination,proto3" json:"pagination,omitempty"`
@@ -8111,8 +8111,8 @@ type InvitePromotionReportDetailResponse struct {
 	BaseResp        *BaseResponse                  `protobuf:"bytes,1,opt,name=baseResp,proto3" json:"baseResp,omitempty"`
 	Pagination      *Pagination                    `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	Items           []*InvitePromotionReportDetail `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
-	TotalBetItems   []*CashItem                    `protobuf:"bytes,4,rep,name=totalBetItems,proto3" json:"totalBetItems,omitempty"`
-	TotalTopUpItems []*CashItem                    `protobuf:"bytes,5,rep,name=totalTopUpItems,proto3" json:"totalTopUpItems,omitempty"`
+	TotalBetItems   []*CashItem                    `protobuf:"bytes,4,rep,name=totalBetItems,proto3" json:"totalBetItems,omitempty"`     //所有被邀请人总计充值
+	TotalTopUpItems []*CashItem                    `protobuf:"bytes,5,rep,name=totalTopUpItems,proto3" json:"totalTopUpItems,omitempty"` //所有被邀请人总计下注
 }
 
 func (x *InvitePromotionReportDetailResponse) Reset() {
@@ -8187,12 +8187,12 @@ type InvitePromotionReportDetail struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	AgentUser    *UserInfo   `protobuf:"bytes,1,opt,name=agentUser,proto3" json:"agentUser,omitempty"`
-	InviteeUser  *UserInfo   `protobuf:"bytes,2,opt,name=inviteeUser,proto3" json:"inviteeUser,omitempty"`
-	InviterUser  *UserInfo   `protobuf:"bytes,3,opt,name=inviterUser,proto3" json:"inviterUser,omitempty"`
-	BetList      []*CashItem `protobuf:"bytes,4,rep,name=betList,proto3" json:"betList,omitempty"`
-	TopUpList    []*CashItem `protobuf:"bytes,5,rep,name=topUpList,proto3" json:"topUpList,omitempty"`
-	RegisterTime int64       `protobuf:"varint,6,opt,name=registerTime,proto3" json:"registerTime,omitempty"`
+	AgentUser    *UserInfo   `protobuf:"bytes,1,opt,name=agentUser,proto3" json:"agentUser,omitempty"`        //代理用户信息
+	InviteeUser  *UserInfo   `protobuf:"bytes,2,opt,name=inviteeUser,proto3" json:"inviteeUser,omitempty"`    //被邀请人信息
+	InviterUser  *UserInfo   `protobuf:"bytes,3,opt,name=inviterUser,proto3" json:"inviterUser,omitempty"`    //邀请人信息
+	BetList      []*CashItem `protobuf:"bytes,4,rep,name=betList,proto3" json:"betList,omitempty"`            //被邀请人各币种的下注数据
+	TopUpList    []*CashItem `protobuf:"bytes,5,rep,name=topUpList,proto3" json:"topUpList,omitempty"`        //被邀请人隔壁中的充值数据
+	RegisterTime int64       `protobuf:"varint,6,opt,name=registerTime,proto3" json:"registerTime,omitempty"` //注册时间
 }
 
 func (x *InvitePromotionReportDetail) Reset() {
@@ -8723,10 +8723,10 @@ type CreateExternalPromotionRequest struct {
 	unknownFields protoimpl.UnknownFields
 
 	Promotion    *PromotionCreate `protobuf:"bytes,1,opt,name=promotion,proto3" json:"promotion,omitempty"`
-	RedirectUrlA string           `protobuf:"bytes,2,opt,name=redirectUrlA,proto3" json:"redirectUrlA,omitempty"`
-	RedirectUrlB string           `protobuf:"bytes,3,opt,name=redirectUrlB,proto3" json:"redirectUrlB,omitempty"`
+	RedirectUrlA string           `protobuf:"bytes,2,opt,name=redirectUrlA,proto3" json:"redirectUrlA,omitempty"` //弃用
+	RedirectUrlB string           `protobuf:"bytes,3,opt,name=redirectUrlB,proto3" json:"redirectUrlB,omitempty"` //弃用
 	UserId       int64            `protobuf:"varint,4,opt,name=UserId,proto3" json:"UserId,omitempty"`
-	UniqueCode   string           `protobuf:"bytes,5,opt,name=uniqueCode,proto3" json:"uniqueCode,omitempty"`
+	UniqueCode   string           `protobuf:"bytes,5,opt,name=uniqueCode,proto3" json:"uniqueCode,omitempty"` //唯一编码，给前端跳转用
 }
 
 func (x *CreateExternalPromotionRequest) Reset() {
@@ -8891,8 +8891,8 @@ type ExternalPromotion struct {
 	Id           int64      `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Promotion    *Promotion `protobuf:"bytes,2,opt,name=promotion,proto3" json:"promotion,omitempty"`
 	UniqueCode   string     `protobuf:"bytes,10,opt,name=uniqueCode,proto3" json:"uniqueCode,omitempty"`
-	RedirectUrlA string     `protobuf:"bytes,3,opt,name=redirectUrlA,proto3" json:"redirectUrlA,omitempty"`
-	RedirectUrlB string     `protobuf:"bytes,4,opt,name=redirectUrlB,proto3" json:"redirectUrlB,omitempty"`
+	RedirectUrlA string     `protobuf:"bytes,3,opt,name=redirectUrlA,proto3" json:"redirectUrlA,omitempty"` //弃用
+	RedirectUrlB string     `protobuf:"bytes,4,opt,name=redirectUrlB,proto3" json:"redirectUrlB,omitempty"` //弃用
 	PromotionId  int64      `protobuf:"varint,5,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
 	CreatorId    int64      `protobuf:"varint,6,opt,name=creatorId,proto3" json:"creatorId,omitempty"`
 	UpdaterId    int64      `protobuf:"varint,7,opt,name=updaterId,proto3" json:"updaterId,omitempty"`
@@ -9275,9 +9275,9 @@ type LotteryTimes struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Currency     string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	UsedTimes    int32  `protobuf:"varint,2,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"`
-	ResidueTimes int32  `protobuf:"varint,3,opt,name=residueTimes,proto3" json:"residueTimes,omitempty"`
+	Currency     string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`          //币种
+	UsedTimes    int32  `protobuf:"varint,2,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"`       //已用次数
+	ResidueTimes int32  `protobuf:"varint,3,opt,name=residueTimes,proto3" json:"residueTimes,omitempty"` //剩余次数
 }
 
 func (x *LotteryTimes) Reset() {
@@ -9528,11 +9528,11 @@ type UserLotteryTimesRecord struct {
 	unknownFields protoimpl.UnknownFields
 
 	Timestamp           int64  `protobuf:"varint,3,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	LastDayResidueTimes int32  `protobuf:"varint,4,opt,name=lastDayResidueTimes,proto3" json:"lastDayResidueTimes,omitempty"`
-	SystemGiftTimes     int32  `protobuf:"varint,5,opt,name=systemGiftTimes,proto3" json:"systemGiftTimes,omitempty"`
-	ManualGiftTimes     int32  `protobuf:"varint,6,opt,name=manualGiftTimes,proto3" json:"manualGiftTimes,omitempty"`
-	UsedTimes           int32  `protobuf:"varint,7,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"`
-	ResidueTimes        int32  `protobuf:"varint,8,opt,name=residueTimes,proto3" json:"residueTimes,omitempty"`
+	LastDayResidueTimes int32  `protobuf:"varint,4,opt,name=lastDayResidueTimes,proto3" json:"lastDayResidueTimes,omitempty"` //前一日剩余次数
+	SystemGiftTimes     int32  `protobuf:"varint,5,opt,name=systemGiftTimes,proto3" json:"systemGiftTimes,omitempty"`         //系统发放次数
+	ManualGiftTimes     int32  `protobuf:"varint,6,opt,name=manualGiftTimes,proto3" json:"manualGiftTimes,omitempty"`         //人工发放次数
+	UsedTimes           int32  `protobuf:"varint,7,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"`                     //已用次数
+	ResidueTimes        int32  `protobuf:"varint,8,opt,name=residueTimes,proto3" json:"residueTimes,omitempty"`               //剩余次数
 	Id                  int64  `protobuf:"varint,9,opt,name=id,proto3" json:"id,omitempty"`
 	Currency            string `protobuf:"bytes,10,opt,name=currency,proto3" json:"currency,omitempty"`
 	PromotionId         int64  `protobuf:"varint,11,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
@@ -9806,15 +9806,15 @@ type UserLotteryTimesRecordDetail struct {
 
 	UserId              int64                           `protobuf:"varint,1,opt,name=userId,proto3" json:"userId,omitempty"`
 	Timestamp           int64                           `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	GiftTimes           int32                           `protobuf:"varint,3,opt,name=giftTimes,proto3" json:"giftTimes,omitempty"`
-	UsedTimes           int32                           `protobuf:"varint,4,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"`
+	GiftTimes           int32                           `protobuf:"varint,3,opt,name=giftTimes,proto3" json:"giftTimes,omitempty"` //发放次数和operation结合看
+	UsedTimes           int32                           `protobuf:"varint,4,opt,name=usedTimes,proto3" json:"usedTimes,omitempty"` //已用次数
 	Operation           LuckyWheelLotteryTimesOperation `protobuf:"varint,5,opt,name=operation,proto3,enum=promotion.LuckyWheelLotteryTimesOperation" json:"operation,omitempty"`
 	Id                  int64                           `protobuf:"varint,6,opt,name=id,proto3" json:"id,omitempty"`
 	Currency            string                          `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
 	PromotionId         int64                           `protobuf:"varint,8,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
-	PrizeId             int64                           `protobuf:"varint,9,opt,name=prizeId,proto3" json:"prizeId,omitempty"`
-	ConditionId         int64                           `protobuf:"varint,10,opt,name=conditionId,proto3" json:"conditionId,omitempty"`
-	ConditionCurrencyId int64                           `protobuf:"varint,11,opt,name=conditionCurrencyId,proto3" json:"conditionCurrencyId,omitempty"`
+	PrizeId             int64                           `protobuf:"varint,9,opt,name=prizeId,proto3" json:"prizeId,omitempty"`                          //中奖的奖项id
+	ConditionId         int64                           `protobuf:"varint,10,opt,name=conditionId,proto3" json:"conditionId,omitempty"`                 //满足抽奖次数条件的condition表的id
+	ConditionCurrencyId int64                           `protobuf:"varint,11,opt,name=conditionCurrencyId,proto3" json:"conditionCurrencyId,omitempty"` //满足抽奖次数条件的condition_currency表的id
 }
 
 func (x *UserLotteryTimesRecordDetail) Reset() {
@@ -10003,7 +10003,7 @@ type RecordUserInitialWithdrawAmountFlowRequest struct {
 	unknownFields protoimpl.UnknownFields
 
 	Currency    string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
-	AmountFLow  string `protobuf:"bytes,2,opt,name=amountFLow,proto3" json:"amountFLow,omitempty"`
+	AmountFLow  string `protobuf:"bytes,2,opt,name=amountFLow,proto3" json:"amountFLow,omitempty"` //提款尚欠的流水
 	UserId      int64  `protobuf:"varint,3,opt,name=userId,proto3" json:"userId,omitempty"`
 	PromotionId int64  `protobuf:"varint,4,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
 }
@@ -10138,9 +10138,9 @@ type GetUserPromotionAmountFlowResponse struct {
 
 	BaseResp                  *BaseResponse `protobuf:"bytes,1,opt,name=baseResp,proto3" json:"baseResp,omitempty"`
 	Currency                  string        `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
-	DepositTotalAmount        string        `protobuf:"bytes,3,opt,name=depositTotalAmount,proto3" json:"depositTotalAmount,omitempty"`               //累计充值
+	DepositTotalAmount        string        `protobuf:"bytes,3,opt,name=depositTotalAmount,proto3" json:"depositTotalAmount,omitempty"`               //累计充值，弃用，在gateway赋值
 	WithdrawInitialAmountFlow string        `protobuf:"bytes,4,opt,name=withdrawInitialAmountFlow,proto3" json:"withdrawInitialAmountFlow,omitempty"` //初始化的提款尚欠流水的负数
-	WithdrawRequireAmountFlow string        `protobuf:"bytes,5,opt,name=withdrawRequireAmountFlow,proto3" json:"withdrawRequireAmountFlow,omitempty"` //提款需要的流水
+	WithdrawRequireAmountFlow string        `protobuf:"bytes,5,opt,name=withdrawRequireAmountFlow,proto3" json:"withdrawRequireAmountFlow,omitempty"` //提款需要的流水，弃用，在gateway赋值
 	Id                        int64         `protobuf:"varint,6,opt,name=id,proto3" json:"id,omitempty"`
 	PromotionId               int64         `protobuf:"varint,7,opt,name=promotionId,proto3" json:"promotionId,omitempty"`
 }
