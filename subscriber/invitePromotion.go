@@ -104,6 +104,7 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            txn,
+		CompanyId:                  txn.CompanyId,
 		Currency:                   currency,
 		UserId:                     userId,
 		PromotionAmount:            amount,
