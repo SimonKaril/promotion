@@ -1,0 +1,127 @@
+package instrument
+
+import (
+	"fmt"
+	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/base"
+	"time"
+)
+
+func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
+	//now := time.Now().UTC()
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+	return start, end
+}
+
+func IsPrizeAllLimited(prizes []*model.LuckyWheelPrize) bool {
+	for _, prize := range prizes {
+		if prize.Bonus+prize.AmountAwarded < prize.AmountLimit {
+			return false
+		}
+	}
+
+	return true
+}
+
+func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
+	if len(*prizes) == 0 {
+		return nil
+	}
+
+	var maxProbability int32
+	for _, prize := range *prizes {
+		maxProbability += prize.Probability
+	}
+	if maxProbability <= 0 { //如果只剩下0的奖项返回所有奖项已抽完
+		return nil
+	}
+
+	random := int32(utils.GetRandomNumber(0, int(maxProbability)))
+	var cumulative int32
+	var awarded *model.LuckyWheelPrize
+	var index int
+
+	for i, prize := range *prizes {
+		cumulative += prize.Probability
+		if random < cumulative {
+			awarded = prize
+			index = i
+			break
+		}
+	}
+
+	if awarded != nil && awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
+		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
+	} else {
+		return awarded
+	}
+
+	return Spin(prizes)
+}
+
+func GetLuckWheelTransactionId(userId, promotionId, prizeId int64) string {
+	microSec := time.Now().UnixNano() / 1e3
+	// 生成唯一的transactionId
+	// 格式 currentTime[userId-promotionId-prizeId]
+	return fmt.Sprintf("%d[%d-%d-%d]", microSec, userId, promotionId, prizeId)
+}
+
+func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Promotion) (start, end int64) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+
+	switch day {
+	case 1:
+		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		//yesterday := now.AddDate(0, 0, -1)
+		//start = time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		//end = time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		return
+	case 7:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		offset := int(time.Monday - now.Weekday())
+		if offset > 0 {
+			offset -= 7
+		}
+		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, loc)
+		// 计算当前周的结束时间（星期日）
+		weekEnd := weekStart.AddDate(0, 0, 6).Add(time.Hour*23 + time.Minute*59 + time.Second*59)
+		if eventStartTime.After(weekStart) {
+			weekStart = eventStartTime
+		}
+		return weekStart.UnixMilli(), weekEnd.UnixMilli()
+	case 30:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
+		// 计算下个月的开始时间，然后减去一秒，得到当前月的结束时间
+		monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Second)
+		if eventStartTime.After(monthStart) {
+			monthStart = eventStartTime
+		}
+		return monthStart.UnixMilli(), monthEnd.UnixMilli()
+	default:
+		return
+	}
+}
+
+func FetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
+	o, u, err := utils.CalculateMapDifferences(original, updated, utils.DifferenceConfig{
+		FieldNamesMapping:  base.NaturalKey,
+		FieldValuesMapping: base.NaturalValue,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return o, u, nil
+}

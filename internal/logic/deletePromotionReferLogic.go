@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -38,9 +39,12 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 		l.Logger.Errorf("DeletePromotionRefer before delete db select error! in(%+v) err(%+v)", in, err)
 		return &promotion.DeletePromotionReferResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
-
+	isLuckyWheel := false
+	if original.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		isLuckyWheel = true
+	}
 	// 删除活动
-	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId)
+	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId, isLuckyWheel)
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("delete promotion refer error: %+v", err)
 		return &promotion.DeletePromotionReferResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -56,7 +60,7 @@ func (l *DeletePromotionReferLogic) RecordOperationLog(original *model.Promotion
 	originalJson, _ := json.Marshal(original)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, nil)
+	ori, udt, _ := instrument.FetchModelDiff(original, nil)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

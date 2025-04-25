@@ -26,8 +26,25 @@ func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.
 	var promotions []model.Promotion
 	var total int64
 	return promotions, total, d.GetSessionContext(ctx).
-		Scopes(PromotionScope()).Scopes(scope...).Order("sort desc").Find(&promotions).
+		Scopes(PromotionScope()).Scopes(scope...).Order("sort,id desc").Find(&promotions).
 		Offset(-1).Limit(-1).Count(&total).Error
+}
+
+func (d *PromotionOperator) GroupByCompanyId(ctx context.Context, scope ...Scopef) ([]model.Promotion, error) {
+	var promotions []model.Promotion
+	return promotions, d.GetSessionContext(ctx).Select("company_id, MAX(id) as id").
+		Scopes(PromotionScope()).Scopes(scope...).Group("company_id").Find(&promotions).Error
+}
+
+func (d *PromotionOperator) GetByModel(ctx context.Context, where *model.Promotion, scope ...Scopef) (*model.Promotion, error) {
+	var promotion model.Promotion
+	if where != nil {
+		return &promotion, d.GetSessionContext(ctx).
+			Scopes(PromotionScope()).Where(where).Scopes(scope...).Find(&promotion).Error
+	}
+
+	return &promotion, d.GetSessionContext(ctx).
+		Scopes(PromotionScope()).Scopes(scope...).Find(&promotion).Error
 }
 
 func (d *PromotionOperator) Count(ctx context.Context, scope ...Scopef) (int64, error) {

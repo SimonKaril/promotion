@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 	"time"
 
 	"gorm.io/datatypes"
@@ -50,7 +51,9 @@ func (l *CreateDepositPromotionLogic) validatePromotionRequest(in *promotion.Cre
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	if len(in.Promotion.CurrencyCode) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
@@ -265,7 +268,7 @@ func (l *CreateDepositPromotionLogic) RecordOperationLog(updated *model.DepositP
 	updatedJson, _ := json.Marshal(updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	_, udt, _ := fetchModelDiff(nil, updated)
+	_, udt, _ := instrument.FetchModelDiff(nil, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

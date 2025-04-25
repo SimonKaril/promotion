@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 	"time"
 
@@ -163,7 +164,7 @@ func (l *CreateRegisterPromotionLogic) RecordOperationLog(updated *model.Registe
 	updatedJson, _ := json.Marshal(updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	_, udt, _ := fetchModelDiff(nil, updated)
+	_, udt, _ := instrument.FetchModelDiff(nil, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

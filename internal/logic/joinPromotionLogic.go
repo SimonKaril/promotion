@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -73,7 +74,7 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		res.Message = svcErr.ErrorSystemTxt
 		return res, nil
 	}
-	defer utils.UnlockPromotion(l.ctx, redisLock)
+	defer utils.Unlock(l.ctx, redisLock)
 
 	// 查询是否参加该活动
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId))
@@ -135,7 +136,7 @@ func (l *JoinPromotionLogic) recordOperationLog(key int32, userId int64) error {
 	updated := map[string]interface{}{"Key": key}
 	updatedJson, _ := json.Marshal(updated)
 
-	_, udt, _ := fetchModelDiff(nil, updated)
+	_, udt, _ := instrument.FetchModelDiff(nil, updated)
 
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,

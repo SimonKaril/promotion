@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/utils"
 	"time"
@@ -61,7 +62,7 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
 		return nil, err
 	}
-	defer utils.UnlockPromotion(l.ctx, redisLock)
+	defer utils.Unlock(l.ctx, redisLock)
 
 	// 检查是否参与此活动并且非退出非完成
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId), db.Quit(0), db.Completed(0), db.PromotionFilterScope(
@@ -80,18 +81,20 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		return res, nil
 	}
 
-	//查询此活动的状态
-	status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
-	if err != nil {
-		l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
-		return res, nil
-	}
+	if prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) { //转盘活动随时可退出，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
+		//查询此活动的状态
+		status, canQuit, err := promotionStatus.GetSingleManualJoinPromotionStatus(l, record, in.UserId)
+		if err != nil {
+			l.Errorf("getSingleManualJoinPromotionStatus failed: %+v, userId: %d, record: %d", err, in.UserId, record.Id)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
+			return res, nil
+		}
 
-	if !canQuit {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		res.Status = status
-		return res, nil
+		if !canQuit {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			res.Status = status
+			return res, nil
+		}
 	}
 
 	//更新记录
@@ -114,7 +117,7 @@ func (l *QuitPromotionLogic) recordOperationLog(key int32, userId int64) error {
 	origin := map[string]interface{}{"Key": key}
 	originJson, _ := json.Marshal(origin)
 
-	ori, _, _ := fetchModelDiff(origin, nil)
+	ori, _, _ := instrument.FetchModelDiff(origin, nil)
 
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,

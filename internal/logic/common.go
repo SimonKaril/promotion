@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"git.168tzi.com/cash/promotion/internal/types"
 	"math/rand"
 	"time"
 
@@ -14,13 +15,10 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
-	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/internal/base"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
 
@@ -77,16 +75,43 @@ func paginate[T any](slice []T, page, size int) []T {
 	return slice[start:end]
 }
 
-func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
-	//now := time.Now().UTC()
+func GetStartAndEndOfDaysByTimezone(timezone string, day int32, prom *model.Promotion) (start, end int64) {
 	loc, err := time.LoadLocation(timezone)
 	if err != nil {
 		loc = time.UTC
 	}
 	now := time.Now().In(loc)
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
-	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
-	return start, end
+
+	switch day {
+	case 1:
+		start = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
+		end = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
+		return
+	case 7:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		offset := int(time.Monday - now.Weekday())
+		if offset > 0 {
+			offset -= 7
+		}
+		weekStart := time.Date(now.Year(), now.Month(), now.Day()+offset, 0, 0, 0, 0, loc)
+		// 计算当前周的结束时间（星期日）
+		weekEnd := weekStart.AddDate(0, 0, 6).Add(time.Hour*23 + time.Minute*59 + time.Second*59)
+		if eventStartTime.After(weekStart) {
+			weekStart = eventStartTime
+		}
+		return weekStart.UnixMilli(), weekEnd.UnixMilli()
+	case 30:
+		eventStartTime := time.UnixMilli(prom.EventStart).In(loc)
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
+		// 计算下个月的开始时间，然后减去一秒，得到当前月的结束时间
+		monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Second)
+		if eventStartTime.After(monthStart) {
+			monthStart = eventStartTime
+		}
+		return monthStart.UnixMilli(), monthEnd.UnixMilli()
+	default:
+		return
+	}
 }
 
 func UniqueStringSlice(s []string) []string {
@@ -263,17 +288,6 @@ func storeCashItem(cashCategory, currency, betSum string, uid int64, m map[int64
 
 func getRandomValue(uid int64, typ string) string {
 	return fmt.Sprintf("%d-%d-%s", uid, rand.Int()%100, typ)
-}
-
-func fetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
-	o, u, err := utils.CalculateMapDifferences(original, updated, utils.DifferenceConfig{
-		FieldNamesMapping:  base.NaturalKey,
-		FieldValuesMapping: base.NaturalValue,
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	return o, u, nil
 }
 
 func emptyResponseForInvitePromotionReportDetailListRequest(in *promotion.GetInvitePromotionReportDetailListRequest, res *promotion.InvitePromotionReportDetailResponse) (*promotion.InvitePromotionReportDetailResponse, error) {

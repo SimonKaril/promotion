@@ -12,12 +12,12 @@ import (
 	"time"
 )
 
-func (p *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64, currency string) (decimal.Decimal, error) {
-	y, m, d := time.UnixMilli(orderCreateTime).Date()
+func (m *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64, currency string) (decimal.Decimal, error) {
+	y, p, d := time.UnixMilli(orderCreateTime).Date()
 	// 订单创建时间的当天零点
-	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	today := time.Date(y, p, d, 0, 0, 0, 0, time.UTC)
 	// 当天零点至次日零点这一天内的优惠发放总额
-	sum, err := p.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId, Currency: currency}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
+	sum, err := m.svcCtx.Dao.PromotionTransactionDao().Sum(ctx, model.PromotionTransaction{PromotionId: promotionId, Currency: currency}, today.UnixMilli(), today.Add(time.Hour*24).UnixMilli())
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SumPromotionTransactionDao err(%+v)", err)
 		return sum, err

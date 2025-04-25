@@ -11,7 +11,7 @@ type PromotionReferOperator struct {
 	mixin.SessionMixin
 }
 
-func (p *PromotionReferOperator) DeleteByPromotionId(ctx context.Context, promotionId int64) error {
+func (p *PromotionReferOperator) DeleteByPromotionId(ctx context.Context, promotionId int64, isLuckyWheel bool) error {
 	return p.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("promotion_id = ?", promotionId).Delete(&model.PromotionRefer{}).Error; err != nil {
 			return err
@@ -19,6 +19,15 @@ func (p *PromotionReferOperator) DeleteByPromotionId(ctx context.Context, promot
 		if err := tx.Where("promotion_id = ?", promotionId).Delete(&model.GameType{}).Error; err != nil {
 			return err
 		}
+		if isLuckyWheel {
+			if err := tx.Table(model.TableNameUserSpinTimesRecord).Where("promotion_id = ?", promotionId).Delete(&model.UserSpinTimesRecord{}).Error; err != nil {
+				return err
+			}
+			if err := tx.Table(model.TableNameUserSpinTimesRecordDetail).Where("promotion_id = ?", promotionId).Delete(&model.UserSpinTimesRecordDetail{}).Error; err != nil {
+				return err
+			}
+		}
+
 		return tx.Delete(&model.Promotion{Id: promotionId}).Error
 	})
 }

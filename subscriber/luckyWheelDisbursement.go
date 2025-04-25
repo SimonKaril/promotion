@@ -44,7 +44,7 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 
 	var reward *model.LuckyWheelPrize
 	for _, prize := range luckyWheelPromotion.LuckyWheelPrizeList {
-		if prize.Id == txn.ConditionId {
+		if prize.Id == txn.ConditionCurrencyId {
 			reward = &prize
 			break
 		}
@@ -56,7 +56,7 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 
 	return p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 		PromTransaction:            txn,
-		Currency:                   luckyWheelPromotion.Promotion.CurrencyCode[0], // 转盘活动有且仅有一个货币
+		Currency:                   reward.Currency,
 		UserId:                     txn.UserId,
 		CompanyId:                  txn.CompanyId,
 		PromotionAmount:            txn.Amount,

@@ -34,6 +34,10 @@ func checkPromotionValid(conditions interface{}, prom types.AbstractPromotion, k
 		if prom.GetJoin() != promotion.PromotionJoinType_PromotionJoinTypeDefault || prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
 			return fmt.Errorf("invite promotion must be default join and cash mode. prom: %v", prom)
 		}
+	case promotion.PromotionType_PromotionTypeLuckyWheel:
+		if prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
+			return fmt.Errorf("lucky wheel promotion must be cash mode. prom: %v", prom)
+		}
 	}
 
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeCash {

@@ -20,6 +20,9 @@ const (
 	TableNameInvitePromotionConditionCurrency = "invite_promotion_condition_currency"
 	TableNameInvitePromotionCustomCurrency    = "invite_promotion_custom_currency"
 	TableNameUserJoinRecord                   = "user_join_record"
+	TableNameUserSpinTimesRecord              = "user_spin_times_record"
+	TableNameUserSpinTimesRecordDetail        = "user_spin_times_record_detail"
+	TableNameUserAmountFlow                   = "user_amount_flow"
 )
 
 type AutoTimeStamp struct {
@@ -58,6 +61,7 @@ type Promotion struct {
 	Mode                 promotion.PromotionMode     // 活动形式 1.现金活动 2.游戏活动
 	Join                 promotion.PromotionJoinType // 参与方式 1.默认参与 2.主动参与
 	RequireEveryCurrency bool                        // 首充送的 单货币/多货币 完成条件配置
+	AutoLottery          bool                        // 转盘送的 自动抽奖
 
 	Extra datatypes.JSONType[PromotionExtra]
 

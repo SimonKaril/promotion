@@ -8,6 +8,7 @@ import (
 )
 
 const taskInterval = time.Minute * 5
+const luckyWheelTaskInterval = time.Minute * 10
 
 func InitScheduledTask(svcCtx *svc.ServiceContext) {
 	invitePromotionTask(svcCtx)
@@ -38,4 +39,15 @@ func invitePromotionTask(svcCtx *svc.ServiceContext) {
 
 		}
 	}()
+}
+
+func LuckyWheelPromotionTask(svcCtx *svc.ServiceContext) {
+	luckyWheel := luckyWheelPromotion{
+		svcCtx: svcCtx,
+	}
+
+	logx.Infof("luckyWheel promotion task start at %v", time.Now().String())
+	luckyWheel.run()
+	elapsedTime := time.Since(time.Now())
+	logx.Infof("luckyWheel promotion task completed within duration %v", elapsedTime.String())
 }

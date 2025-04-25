@@ -46,3 +46,7 @@ InviteePromotionCondition: 被邀请人奖励
 Bonus: 奖金
 AmountLimit: 奖励上限
 Probability: 概率
+
+ResidueTimes: 抽奖次数
+Remark: 备注
+PrizeId: 中奖ID

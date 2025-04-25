@@ -29,6 +29,14 @@ type LuckyWheelCache interface {
 	Decr(ctx context.Context, promotionId, prizeId int64) (int64, error)
 	DrawLock(ctx context.Context, promotionId, userId int64) (bool, error)
 	DrawUnlock(ctx context.Context, promotionId, userId int64) error
+	CollectUserId(ctx context.Context, promotionId, userId int64, currency string) error
+	CollectUserIds(ctx context.Context, promotionId int64, userIdMap map[int64]string) error
+	GetUserIdsLength(ctx context.Context, promotionId int64) (int, error)
+	GetUserIds(ctx context.Context, promotionId int64) (map[int64]string, error)
+	DeleteUserIds(ctx context.Context, promotionId int64) error
+
+	SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) error
+	ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) (bool, error)
 }
 
 type ReportCache interface {

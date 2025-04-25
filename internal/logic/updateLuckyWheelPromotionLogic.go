@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -65,6 +66,9 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
 		Sort:                in.Promotion.Sort,
+		Mode:                promotion.PromotionMode_PromotionModeCash,
+		Join:                in.Promotion.Join,
+		AutoLottery:         in.Promotion.AutoLottery,
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        upsertGameTypes,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
@@ -94,42 +98,62 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 	// 记录操作日志
 	go l.RecordOperationLog(wheelPromo, update, in.Promotion.CompanyId)
 
-	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(wheelPromo)}, nil
+	return &promotion.UpdateLuckyWheelPromotionResponse{BaseResp: successResp(), LuckyWheelPromotion: dto.LuckyWheelPromotionDto(update)}, nil
 }
 
 func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promotion.LuckyWheelPromotionConditionUpdate, promo *model.LuckyWheelPromotion) ([]model.LuckyWheelCondition, []model.LuckyWheelCondition, []model.LuckyWheelConditionCurrency) {
 	prevConditionMap := make(map[int64]model.LuckyWheelCondition)
+	prevCondCurrencyMap := make(map[int64]model.LuckyWheelConditionCurrency)
 	for _, c := range promo.LuckyWheelConditionList {
 		prevConditionMap[c.Id] = c
+		for _, cc := range c.CurrencyAmountInfo {
+			prevCondCurrencyMap[cc.Id] = cc
+		}
 	}
 	upsertConditions := make([]model.LuckyWheelCondition, 0)
 	deleteConditions := make([]model.LuckyWheelCondition, 0)
 	deleteCondCurrencies := make([]model.LuckyWheelConditionCurrency, 0)
 	for _, c := range in {
-		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
-			Id:                  c.Id,
-			PromotionReferId:    promo.Id,
-			PromotionTimesLimit: c.PromotionTimesLimit,
-			CurrencyAmountInfo: model.LuckyWheelConditionCurrency{
-				Id:                     c.LuckyWheelPromotionConditionCurrency.Id,
+		condCurrencies := make([]model.LuckyWheelConditionCurrency, 0, len(c.LuckyWheelPromotionConditionCurrency))
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			condCurrency := model.LuckyWheelConditionCurrency{
+				Id:                     cc.Id,
 				ConditionId:            c.Id,
-				Currency:               c.LuckyWheelPromotionConditionCurrency.Currency,
-				TotalAmountRequire:     decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalAmountRequire),
-				TotalFlowAmountRequire: decimal.NewFromInt(c.LuckyWheelPromotionConditionCurrency.TotalFlowAmountRequire),
-			},
+				Currency:               c.Currency,
+				AmountRequire:          decimal.NewFromInt(cc.AmountRequire),
+				TotalAmountRequire:     decimal.NewFromInt(cc.TotalAmountRequire),
+				TotalFlowAmountRequire: decimal.NewFromInt(cc.TotalFlowAmountRequire),
+				PromotionStable:        decimal.NewFromInt(cc.PromotionStable),
+			}
+			condCurrencies = append(condCurrencies, condCurrency)
+			if _, ok := prevCondCurrencyMap[cc.Id]; ok {
+				//如果之前的还在，就不用删除，如果不在则会跟着condition自动插入
+				delete(prevCondCurrencyMap, cc.Id)
+			}
+		}
+		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
+			Id:                 c.Id,
+			PromotionReferId:   promo.Id,
+			CurrencyAmountInfo: condCurrencies,
+			Extra: datatypes.NewJSONType(model.LuckyWheelConditionExtra{
+				Currency:          c.Currency,
+				LimitedAward:      c.LimitedAward,
+				DailyTimesLimit:   c.DailyTimesLimit,
+				WeeklyTimesLimit:  c.WeeklyTimesLimit,
+				MonthlyTimesLimit: c.MonthlyTimesLimit,
+			}),
 		})
 
 		if cond, ok := prevConditionMap[c.Id]; ok {
-			// 如果货币id为0，说明是新的货币信息，删除旧的货币信息
-			if c.LuckyWheelPromotionConditionCurrency.Id == 0 {
-				deleteCondCurrencies = append(deleteCondCurrencies, cond.CurrencyAmountInfo)
-			}
 			delete(prevConditionMap, cond.Id)
 		}
 	}
 
 	for _, c := range prevConditionMap {
 		deleteConditions = append(deleteConditions, c)
+	}
+	for _, cc := range prevCondCurrencyMap {
+		deleteCondCurrencies = append(deleteCondCurrencies, cc)
 	}
 
 	return upsertConditions, deleteConditions, deleteCondCurrencies
@@ -155,6 +179,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			PromotionReferId:                     promo.Id,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
+			Currency:                             p.Currency,
 			AmountAwarded:                        amountAwarded,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
@@ -179,15 +204,6 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	}
 	in.Promotion.EventStart = startTime
 
-	// 转盘活动只允许一个货币
-	if len(in.Promotion.CurrencyCode) != 1 || len(in.Promotion.DailyPromotionLimit) != 1 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
-	if _, ok := in.Promotion.DailyPromotionLimit[in.Promotion.CurrencyCode[0]]; !ok {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	}
-
 	if resp := l.validateLuckyWheelConditions(in.LuckyWheelPromotionConditionList); resp != nil {
 		return resp
 	}
@@ -196,10 +212,16 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	//if ok, err := !checkPromotionValid( in.LuckyWheelPromotionPrizeList[0], in.Promotion) {
-	//	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-	//}
+	if err := checkPromotionValid(in.LuckyWheelPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeLuckyWheel); err != nil {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
@@ -221,9 +243,11 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*prom
 	}
 
 	for _, c := range in {
-		// 抽奖次数至少为1
-		if c.PromotionTimesLimit < MinLuckyWheelConditionTimesLimit {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		for _, cc := range c.LuckyWheelPromotionConditionCurrency {
+			// 抽奖次数至少为1
+			if cc.PromotionStable < MinLuckyWheelConditionTimesLimit {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
 		}
 	}
 
@@ -231,23 +255,29 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelConditions(in []*prom
 }
 
 func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotion.LuckyWheelPromotionPrizeUpdate) *promotion.BaseResponse {
-	if len(in) < MinNumberOfLuckyWheelPrize || len(in) > MaxNumberOfLuckyWheelPrize {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	currencyToPrice := make(map[string][]*promotion.LuckyWheelPromotionPrizeUpdate)
+	for _, cc := range in {
+		currencyToPrice[cc.Currency] = append(currencyToPrice[cc.Currency], cc)
 	}
-
-	var totalProbability int32
-	for _, p := range in {
-		if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+	for _, prizeList := range currencyToPrice {
+		if len(prizeList) < MinNumberOfLuckyWheelPrize || len(prizeList) > MaxNumberOfLuckyWheelPrize {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		if p.AmountLimit <= 0 || p.Amount <= 0 {
+
+		var totalProbability int32
+		for _, p := range prizeList {
+			if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			if p.AmountLimit <= 0 || p.Amount <= 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			totalProbability += p.Probability
+		}
+
+		if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
-		totalProbability += p.Probability
-	}
-
-	if totalProbability != promEnum.SumLuckyWheelPrizeProbability {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	return nil
@@ -283,7 +313,7 @@ func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.Luck
 	updatedJson, _ := json.Marshal(updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, updated)
+	ori, udt, _ := instrument.FetchModelDiff(original, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

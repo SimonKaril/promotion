@@ -1,0 +1,65 @@
+package scheduledTask
+
+import (
+	"context"
+	"flag"
+	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
+	"git.168tzi.com/cash/promotion/internal/config"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"github.com/zeromicro/go-zero/core/conf"
+	"math/rand"
+	"testing"
+	"time"
+)
+
+var configFile = flag.String("f", "../etc/local.yaml", "the config file")
+
+func TestSchedule(t *testing.T) {
+	flag.Parse()
+
+	var c config.Config
+	conf.MustLoad(*configFile, &c)
+	svcCtx := svc.NewServiceContext(c)
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+	luckyWheel := luckyWheelPromotion{
+		svcCtx: svcCtx,
+	}
+	for i := 0; i < 100; i++ {
+		createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(5)+3, t)
+	}
+
+	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
+	for _, p := range proms {
+		luckyWheel.execute(ctx, &p, "Asia/Shanghai")
+	}
+}
+
+func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T) int64 {
+	start, end := instrument.GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
+	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId, PromotionId: 1}, db.CreateTimeBetweenScope(start, end)); r.Id == 0 {
+		if err != nil {
+			t.Fatal(err)
+			return 0
+		}
+		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, PromotionId: 1, Currency: "CNY"}
+		m.CreateTime = start + time.Hour.Milliseconds()
+		err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
+		if err != nil {
+			t.Fatal(err)
+			return 0
+		}
+
+		return m.Id
+	} else {
+		r.ResidueTimes = times
+		err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, r)
+		if err != nil {
+			t.Fatal(err)
+			return 0
+		}
+		return r.Id
+	}
+}

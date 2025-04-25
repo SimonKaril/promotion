@@ -22,6 +22,7 @@ type Context struct {
 	UserId                     int64
 	PromotionType              promotion.PromotionType
 	TransactionCount           int64
+	PromotionId                int64
 }
 
 func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
@@ -67,6 +68,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 			UserId:                     userId,
 			PromotionType:              promotion.PromotionType(v.Key),
 			TransactionCount:           transactionCountsMap[v.Id],
+			PromotionId:                v.Id,
 		}
 
 		if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
@@ -76,7 +78,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 				ctx.JoinRecord = record
 				stat.Status, stat.CanQuit = determineManuelJoinPromotionStatus(ctx)
 			} else {
-				status, _ := determineUnjoinedPromotionStatus(ctx)
+				status, _ := determineUnJoinedPromotionStatus(ctx)
 				stat.Status = status
 			}
 		}
@@ -102,9 +104,9 @@ func determineManuelJoinPromotionStatus(ctx *Context) (promotion.PromotionStatus
 	return evaluateStatusWithRules(ctx, rules)
 }
 
-func determineUnjoinedPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
+func determineUnJoinedPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
 	rules := []Rule{
-		unjoinedPromotionStatusRule,
+		unJoinedPromotionStatusRule,
 	}
 
 	return evaluateStatusWithRules(ctx, rules)
@@ -198,10 +200,10 @@ func GetSingleManualJoinPromotionStatus(l types.Logic, record *model.UserJoinRec
 	return
 }
 
-func getFirstDepositPromotionStatus(l types.Logic, prom *model.Promotion, userId int64, transactionCount int64) (status promotion.PromotionStatus, err error) {
-	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), prom.Id)
+func getFirstDepositPromotionStatus(l types.Logic, promotionId, userId int64, transactionCount int64) (status promotion.PromotionStatus, err error) {
+	firstDepositPromotion, err := l.GetSvcCtx().Dao.FirstDepositPromotionDao().GetByPromotionId(l.GetCtx(), promotionId)
 	if err != nil {
-		l.Errorf("getFirstDepositPromotionStatus.FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, prom.Id, userId)
+		l.Errorf("getFirstDepositPromotionStatus.FirstDepositPromotionDao GetByPromotionId err(%+v), promotionId: %d, userId: %d", err, promotionId, userId)
 		return promotion.PromotionStatus_PromotionStatusUnknown, MySqlError
 	}
 

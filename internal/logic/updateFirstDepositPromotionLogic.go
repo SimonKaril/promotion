@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -58,7 +59,13 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		l.Errorf("checkPromotionValid error:%v", err)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
+	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 
+	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
@@ -228,7 +235,7 @@ func (l *UpdateFirstDepositPromotionLogic) RecordOperationLog(original *model.Fi
 	(&model.FirstDepositPromotion{}).SliceFieldDistinct(original, updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := fetchModelDiff(original, updated)
+	ori, udt, _ := instrument.FetchModelDiff(original, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{

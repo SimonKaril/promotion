@@ -50,6 +50,11 @@ func (u *UserJoinRecordOperator) Save(ctx context.Context, record ...*model.User
 	return u.GetSessionContext(ctx).Save(record).Error
 }
 
+func (u *UserJoinRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserJoinRecord, error) {
+	stats := make([]model.UserJoinRecord, 0)
+	return stats, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Find(&stats).Error
+}
+
 func newUserJoinRecordOperator(conn gorm.DB) *UserJoinRecordOperator {
 	opr := &UserJoinRecordOperator{}
 	opr.SetTable(model.TableNameUserJoinRecord)

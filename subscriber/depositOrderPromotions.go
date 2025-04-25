@@ -50,6 +50,11 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
+	err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+	}
+
 	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
@@ -161,7 +166,7 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 	var locks []*redis.RedisLock
 	defer func() {
 		for _, l := range locks {
-			pUtils.UnlockPromotion(ctx, l)
+			pUtils.Unlock(ctx, l)
 		}
 	}()
 

@@ -61,6 +61,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		Join:                 m.Join,
 		RequireEveryCurrency: m.RequireEveryCurrency,
 		LocalizedContents:    localizedContents,
+		AutoLottery:          m.AutoLottery,
 	}
 }
 
@@ -305,18 +306,29 @@ func ExternalPromotionDto(m *model.ExternalPromotion) *promotion.ExternalPromoti
 
 func luckyWheelConditionListDto(ms []model.LuckyWheelCondition) []*promotion.LuckyWheelPromotionCondition {
 	res := make([]*promotion.LuckyWheelPromotionCondition, 0, len(ms))
-	for _, m := range ms {
+	for _, c := range ms {
+		condCurrencies := make([]*promotion.LuckyWheelPromotionConditionCurrency, 0, len(c.CurrencyAmountInfo))
+		for _, cc := range c.CurrencyAmountInfo {
+			condCurrencies = append(condCurrencies, &promotion.LuckyWheelPromotionConditionCurrency{
+				Id:                     cc.Id,
+				ConditionId:            cc.ConditionId,
+				AmountRequire:          cc.AmountRequire.IntPart(),
+				TotalAmountRequire:     cc.TotalAmountRequire.IntPart(),
+				TotalFlowAmountRequire: cc.TotalFlowAmountRequire.IntPart(),
+				PromotionStable:        cc.PromotionStable.IntPart(),
+				Currency:               c.Extra.Data().Currency,
+			})
+		}
+		extra := c.Extra.Data()
 		res = append(res, &promotion.LuckyWheelPromotionCondition{
-			Id:                  m.Id,
-			PromotionReferId:    m.PromotionReferId,
-			PromotionTimesLimit: m.PromotionTimesLimit,
-			LuckyWheelPromotionConditionCurrency: &promotion.LuckyWheelPromotionConditionCurrency{
-				Id:                     m.CurrencyAmountInfo.Id,
-				ConditionId:            m.CurrencyAmountInfo.ConditionId,
-				Currency:               m.CurrencyAmountInfo.Currency,
-				TotalAmountRequire:     m.CurrencyAmountInfo.TotalAmountRequire.IntPart(),
-				TotalFlowAmountRequire: m.CurrencyAmountInfo.TotalFlowAmountRequire.IntPart(),
-			},
+			Id:                                   c.Id,
+			PromotionReferId:                     c.PromotionReferId,
+			LuckyWheelPromotionConditionCurrency: condCurrencies,
+			Currency:                             extra.Currency,
+			LimitedAward:                         extra.LimitedAward,
+			DailyTimesLimit:                      extra.DailyTimesLimit,
+			WeeklyTimesLimit:                     extra.WeeklyTimesLimit,
+			MonthlyTimesLimit:                    extra.MonthlyTimesLimit,
 		})
 	}
 	return res
@@ -335,6 +347,7 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		Id:                                   m.Id,
 		PromotionReferId:                     m.PromotionReferId,
 		Amount:                               m.Bonus,
+		Currency:                             m.Currency,
 		PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),
 		Probability:                          m.Probability,
 		AmountLimit:                          m.AmountLimit,
@@ -353,4 +366,38 @@ func LocalizedContentsDto(LocalizedContents map[string]*promotion.LocalizedConte
 	}
 
 	return extra
+}
+
+func UserSpinTimesRecordDto(m *model.UserSpinTimesRecord) *promotion.UserLotteryTimesRecord {
+	return &promotion.UserLotteryTimesRecord{
+		Id:                  m.Id,
+		UserId:              m.UserId,
+		PromotionId:         m.PromotionId,
+		Currency:            m.Currency,
+		Timestamp:           m.CreateTime,
+		LastDayResidueTimes: m.LastDayResidueTimes,
+		SystemGiftTimes:     m.SystemGiftTimes,
+		ManualGiftTimes:     m.ManualGiftTimes,
+		UsedTimes:           m.UsedTimes,
+		ResidueTimes:        m.ResidueTimes,
+	}
+}
+
+func UserSpinTimesRecordDetailDto(m *model.UserSpinTimesRecordDetail) *promotion.UserLotteryTimesRecordDetail {
+	detail := &promotion.UserLotteryTimesRecordDetail{
+		UserId:              m.UserId,
+		Operation:           promotion.LuckyWheelLotteryTimesOperation(m.OperationType),
+		Timestamp:           m.CreateTime,
+		Id:                  m.Id,
+		PromotionId:         m.PromotionId,
+		PrizeId:             m.PrizeId,
+		ConditionId:         m.ConditionId,
+		ConditionCurrencyId: m.ConditionCurrencyId,
+	}
+	if detail.Operation == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery {
+		detail.UsedTimes = m.Times
+	} else {
+		detail.GiftTimes = m.Times
+	}
+	return detail
 }
