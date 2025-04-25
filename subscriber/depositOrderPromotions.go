@@ -272,6 +272,7 @@ func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMs
 		Currency:              order.Currency,
 		UserId:                order.UserId,
 		PromotionList:         promotionInfoList,
+		CompanyId:             order.CompanyId,
 	}
 	return transactions, userJoinRecords, req
 }

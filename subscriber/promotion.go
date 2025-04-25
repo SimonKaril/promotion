@@ -29,6 +29,7 @@ type grantPromotionBonusArgs struct {
 	// 以下字段是必须的
 	PromTransaction            *model.PromotionTransaction // 优惠发放的记录，执行发放操作的时候，需要根据这个记录的信息进行发放
 	UserId                     int64                       // 发放金额的目标用户
+	CompanyId                  int64                       // 用户所属公司
 	PromotionAmount            decimal.Decimal             // 发放的金额
 	PromotionRequireAmountFlow decimal.Decimal             // 发放的金额对应的流水要求
 	PromotionType              int32                       // 活动类型如首存活动、注册活动等
@@ -49,8 +50,9 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 		})
 	}
 	return &cashFlow.GrantPromotionRequest{
-		UserId:   g.UserId,
-		Currency: g.Currency,
+		CompanyId: g.CompanyId,
+		UserId:    g.UserId,
+		Currency:  g.Currency,
 		PromotionList: []*cashFlow.PromotionInfo{
 			{
 				WalletType:                 MapPromotionModeToWalletType(g.Promotion.Mode),

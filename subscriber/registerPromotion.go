@@ -121,6 +121,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 			err = p.grantPromotionBonus(ctx, grantPromotionBonusArgs{
 				PromTransaction:            promTrans,
 				UserId:                     user.Id,
+				CompanyId:                  user.CompanyId,
 				PromotionAmount:            promAmount,
 				PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
 				PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),

@@ -58,6 +58,7 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 		PromTransaction:            txn,
 		Currency:                   reward.Currency,
 		UserId:                     txn.UserId,
+		CompanyId:                  txn.CompanyId,
 		PromotionAmount:            txn.Amount,
 		PromotionRequireAmountFlow: txn.Amount.Mul(reward.PromotionRequireAmountFlowMultiplier),
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeLuckyWheel),
