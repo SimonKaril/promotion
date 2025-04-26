@@ -58,24 +58,51 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 
 func (l *DeletePromotionReferLogic) RecordOperationLog(original *model.Promotion, targetUserId int64) error {
 	originalJson, _ := json.Marshal(original)
-
+	//PromotionTypeDeposit = 1;
+	//PromotionTypeFirstDeposit = 2;
+	//PromotionTypeRegister = 3;
+	//PromotionTypeInvite = 4;
+	//PromotionTypeLuckyWheel = 5;
+	//PromotionTypeExternal = 6;
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
 	ori, udt, _ := instrument.FetchModelDiff(original, nil)
+	actionContent := "删除活动/" + getPromotionTypeString(promotion.PromotionType(original.Key))
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:      "活动设置",
-		ActionType:        int32(opsLog.ActionType_ADD),
-		ActionContent:     "新增活动/推荐好友",
+		ActionType:        int32(opsLog.ActionType_DELETE),
+		ActionContent:     actionContent,
 		OriginJson:        ori,
 		UpdatedJson:       udt,
-		CrrRpcApi:         "promotion.CreateInvitationPromotion",
+		CrrRpcApi:         "promotion.DeletePromotionRefer",
 		DownStreamRpcApis: nil,
 		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: nil},
 	}
 
 	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+}
+
+func getPromotionTypeString(key promotion.PromotionType) string {
+	switch key {
+	case promotion.PromotionType_PromotionTypeUnknown:
+		return "unknown"
+	case promotion.PromotionType_PromotionTypeDeposit:
+		return "充值送"
+	case promotion.PromotionType_PromotionTypeFirstDeposit:
+		return "首充送"
+	case promotion.PromotionType_PromotionTypeRegister:
+		return "注册送"
+	case promotion.PromotionType_PromotionTypeInvite:
+		return "邀请送"
+	case promotion.PromotionType_PromotionTypeLuckyWheel:
+		return "转盘送"
+	case promotion.PromotionType_PromotionTypeExternal:
+		return "活动内容"
+	default:
+		return "unknown"
+	}
 }
