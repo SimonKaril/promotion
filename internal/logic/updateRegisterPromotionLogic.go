@@ -244,7 +244,7 @@ func (l *UpdateRegisterPromotionLogic) RecordOperationLog(original *model.Regist
 	params := &mqLogic.LogInfoParams{
 		Ctx:             l.ctx,
 		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_OPERATION),
+		FirstModule:     int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:    "活动设置",
 		ActionType:      int32(opsLog.ActionType_UPDATE),
 		ActionContent:   "更新活动/注册送",

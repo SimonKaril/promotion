@@ -265,7 +265,7 @@ func (l *CreateInvitationPromotionLogic) RecordOperationLog(updated *model.Invit
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:      "活动设置",
 		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "新增活动/推荐好友",
