@@ -97,9 +97,9 @@ func getPromotionTypeString(key promotion.PromotionType) string {
 	case promotion.PromotionType_PromotionTypeRegister:
 		return "注册送"
 	case promotion.PromotionType_PromotionTypeInvite:
-		return "邀请送"
+		return "推荐好友"
 	case promotion.PromotionType_PromotionTypeLuckyWheel:
-		return "转盘送"
+		return "转盘活动"
 	case promotion.PromotionType_PromotionTypeExternal:
 		return "活动内容"
 	default:
