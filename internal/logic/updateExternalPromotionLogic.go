@@ -102,7 +102,7 @@ func (l *UpdateExternalPromotionLogic) RecordOperationLog(updated *model.Externa
 		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:      "活动设置",
 		ActionType:        int32(opsLog.ActionType_ADD),
-		ActionContent:     "更新活动/外部活动",
+		ActionContent:     "更新活动/活动内容",
 		OriginJson:        nil,
 		UpdatedJson:       udt,
 		CrrRpcApi:         "promotion.UpdateExternalPromotion",

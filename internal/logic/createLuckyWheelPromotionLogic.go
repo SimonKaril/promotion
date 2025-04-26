@@ -229,7 +229,7 @@ func (l *CreateLuckyWheelPromotionLogic) RecordOperationLog(updated *model.Lucky
 		FirstModule:     int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:    "活动设置",
 		ActionType:      int32(opsLog.ActionType_ADD),
-		ActionContent:   "新增活动/转盘抽奖",
+		ActionContent:   "新增活动/转盘活动",
 		OriginJson:      nil,
 		UpdatedJson:     udt,
 		CrrRpcApi:       "promotion.CreateLuckyWheelPromotion",
