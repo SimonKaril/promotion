@@ -413,7 +413,7 @@ func (l *luckyWheelPromotion) recordLog(ctx context.Context, record *model.UserS
 	//	Origin:        map[string]interface{}{},
 	//	Updated:       map[string]interface{}{},
 	//	Action:        opsLog.ActionType_UPDATE,
-	//	FirstModule:   opsLog.FirstModule_PROMOTION,
+	//	FirstModule:   opsLog.FirstModule_OPERATION,
 	//	SecondModule:  "会员",
 	//	ActionContent: "系统自动抽奖",
 	//	RpcApi:        "promotion.AutoLottery",

@@ -325,7 +325,7 @@ func (l *UpdateDepositPromotionLogic) RecordOperationLog(original *model.Deposit
 	params := &mqLogic.LogInfoParams{
 		Ctx:             l.ctx,
 		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_PROMOTION),
+		FirstModule:     int32(opsLog.FirstModule_OPERATION),
 		SecondModule:    "活动设置",
 		ActionType:      int32(opsLog.ActionType_UPDATE),
 		ActionContent:   "更新活动/充值送",
