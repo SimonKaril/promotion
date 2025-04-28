@@ -269,7 +269,7 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotio
 			if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
-			if p.AmountLimit <= 0 || p.Amount <= 0 {
+			if p.AmountLimit < 0 || p.Amount <= 0 {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
 			totalProbability += p.Probability
