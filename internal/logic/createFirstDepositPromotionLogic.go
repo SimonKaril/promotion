@@ -186,7 +186,7 @@ func (l *CreateFirstDepositPromotionLogic) RecordOperationLog(updated *model.Fir
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
 		SecondModule:      "活动设置",
 		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "新增活动/首存送",

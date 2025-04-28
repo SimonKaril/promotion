@@ -269,7 +269,7 @@ func (l *UpdateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotio
 			if p.Probability <= 0 || p.Probability > promEnum.SumLuckyWheelPrizeProbability {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
-			if p.AmountLimit <= 0 || p.Amount <= 0 {
+			if p.AmountLimit < 0 || p.Amount <= 0 {
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			}
 			totalProbability += p.Probability
@@ -319,7 +319,7 @@ func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.Luck
 	params := &mqLogic.LogInfoParams{
 		Ctx:             l.ctx,
 		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_PROMOTION),
+		FirstModule:     int32(opsLog.FirstModule_OPERATION),
 		SecondModule:    "活动设置",
 		ActionType:      int32(opsLog.ActionType_UPDATE),
 		ActionContent:   "更新活动/转盘活动",

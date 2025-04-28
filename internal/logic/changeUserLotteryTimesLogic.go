@@ -120,7 +120,7 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		Origin:        map[string]interface{}{oldRecord.Currency: oldRecord.ResidueTimes, "备注": lastDetail.Extra.Data().Remark},
 		Updated:       map[string]interface{}{record.Currency: in.Times, "备注": in.Remark},
 		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
+		FirstModule:   opsLog.FirstModule_USER,
 		SecondModule:  "会员",
 		ActionContent: "修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
