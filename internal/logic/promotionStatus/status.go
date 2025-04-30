@@ -2,6 +2,7 @@ package promotionStatus
 
 import (
 	"fmt"
+	"git.168tzi.com/cash/common/protocol/users"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/finance"
@@ -13,21 +14,26 @@ import (
 )
 
 type Context struct {
-	Mode                       promotion.PromotionMode
 	JoinRecord                 *model.UserJoinRecord
 	GameWalletExist            bool
 	HasProcessingGamePromotion bool
 	DefaultStatus              promotion.PromotionStatus
 	Logic                      types.Logic
 	UserId                     int64
-	PromotionType              promotion.PromotionType
 	TransactionCount           int64
-	PromotionId                int64
+	UserCreateTime             int64
+	Prom                       *model.Promotion
 }
 
 func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
 	items := make([]*promotion.UserPromotionStat, 0, len(promotions))
-
+	userRes, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil {
+		return items, err
+	}
+	if userRes.BaseResp.Code != svcErr.Success {
+		return items, RpcError
+	}
 	// Get joined promotions and game wallet status
 	joinedPromotions, joinedIdToRecord, err := getJoinedPromotions(l, userId)
 	if err != nil {
@@ -60,20 +66,19 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
 		ctx := &Context{
-			Mode:                       v.Mode,
 			GameWalletExist:            gameWalletExist,
 			HasProcessingGamePromotion: hasProcessingGamePromotion,
 			DefaultStatus:              promotion.PromotionStatus_PromotionStatusForbiddenJoin,
 			Logic:                      l,
 			UserId:                     userId,
-			PromotionType:              promotion.PromotionType(v.Key),
 			TransactionCount:           transactionCountsMap[v.Id],
-			PromotionId:                v.Id,
+			UserCreateTime:             userRes.User.CreateTime,
+			Prom:                       &v,
 		}
 
 		if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {
 			stat.Status, _ = determineDefaultJoinPromotionStatus(ctx)
-		} else {
+		} else { //注册送和邀请好友都是默认参与
 			if record, ok := joinedIdToRecord[v.Id]; ok {
 				ctx.JoinRecord = record
 				stat.Status, stat.CanQuit = determineManuelJoinPromotionStatus(ctx)

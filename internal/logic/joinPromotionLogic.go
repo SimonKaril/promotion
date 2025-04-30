@@ -86,9 +86,13 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 	}
 
 	stats, err := promotionStatus.GetUserPromotionStatuses(l, []model.Promotion{*prom}, in.UserId)
-	if err != nil {
-		res.Code = svcErr.SvcErrorSystem
-		res.Message = svcErr.ErrorSystemTxt
+	if errors.Is(err, promotionStatus.MySqlError) {
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	} else if errors.Is(err, promotionStatus.RpcError) {
+		res.Code = svcErr.SvcErrorRpcService
+		res.Message = svcErr.ErrorRpcServiceTxt
 		return res, nil
 	}
 

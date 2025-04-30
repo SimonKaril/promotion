@@ -26,14 +26,18 @@ func evaluateStatusWithRules(ctx *Context, rules []Rule) (promotion.PromotionSta
 
 func unJoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
 	status = promotion.PromotionStatus_PromotionStatusCanJoin
+	if ctx.UserCreateTime < ctx.Prom.MemberCreateStart || ctx.UserCreateTime > ctx.Prom.MemberCreateEnd {
+		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		return
+	}
 	// Check first deposit status only for FirstDeposit promotions
-	if ctx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
+	if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
 		status, err = validateFirstDepositStatus(ctx)
 		return
 	}
 
 	// Original game promotion check
-	if ctx.Mode == promotion.PromotionMode_PromotionModeGame {
+	if ctx.Prom.Mode == promotion.PromotionMode_PromotionModeGame {
 		if ctx.GameWalletExist {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
@@ -47,43 +51,48 @@ func unJoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 	return
 }
 
-func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
+func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
 	canQuit = false
-	if statusCtx.JoinRecord.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
+	if ctx.JoinRecord.Promotion.Key == int32(promotion.PromotionType_PromotionTypeRegister) {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 		return
 	}
 
-	if statusCtx.JoinRecord.CompleteTime > 0 {
+	if ctx.JoinRecord.CompleteTime > 0 {
 		status = promotion.PromotionStatus_PromotionStatusCompleted
 		return
 	}
 
-	if statusCtx.JoinRecord.QuitTime > 0 {
-		if statusCtx.TransactionCount > 0 && statusCtx.PromotionType != promotion.PromotionType_PromotionTypeLuckyWheel {
+	if ctx.JoinRecord.QuitTime > 0 {
+		if ctx.UserCreateTime < ctx.Prom.MemberCreateStart || ctx.UserCreateTime > ctx.Prom.MemberCreateEnd {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
 
-		switch statusCtx.JoinRecord.Promotion.Mode {
+		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			return
+		}
+
+		switch ctx.JoinRecord.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
-			if statusCtx.GameWalletExist || statusCtx.HasProcessingGamePromotion {
+			if ctx.GameWalletExist || ctx.HasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
-				if statusCtx.PromotionType != promotion.PromotionType_PromotionTypeFirstDeposit {
+				if ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
 					status = promotion.PromotionStatus_PromotionStatusCanJoin
 					return
 				}
 
-				status, err = validateFirstDepositStatus(statusCtx)
+				status, err = validateFirstDepositStatus(ctx)
 			}
 		case promotion.PromotionMode_PromotionModeCash:
-			if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeFirstDeposit {
-				status, err = validateFirstDepositStatus(statusCtx)
+			if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
+				status, err = validateFirstDepositStatus(ctx)
 				return
-			} else if statusCtx.PromotionType == promotion.PromotionType_PromotionTypeLuckyWheel {
+			} else if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
 				//转盘活动在退出后的隔天才能加入，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
-				day := utils.CalculateTimeDayDifference(statusCtx.JoinRecord.QuitTime, time.Now().UnixMilli(), "")
+				day := utils.CalculateTimeDayDifference(ctx.JoinRecord.QuitTime, time.Now().UnixMilli(), "")
 				if day == 0 {
 					status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 					return
@@ -96,7 +105,7 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 	}
 
 	status = promotion.PromotionStatus_PromotionStatusProcessing
-	if statusCtx.TransactionCount == 0 {
+	if ctx.TransactionCount == 0 {
 		canQuit = true
 	}
 
@@ -104,24 +113,27 @@ func manualJoinPromotionStatusRule(statusCtx *Context) (status promotion.Promoti
 }
 
 func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus, canQuit bool, err error) {
-	switch ctx.PromotionType {
+	key := promotion.PromotionType(ctx.Prom.Key)
+	switch key {
 	case promotion.PromotionType_PromotionTypeRegister:
 		status = promotion.PromotionStatus_PromotionStatusCompleted
-		return
-
-	case promotion.PromotionType_PromotionTypeFirstDeposit:
-		firstDepositStatus, rpcErr := getFirstDepositPromotionStatus(ctx.Logic, ctx.PromotionId, ctx.UserId, ctx.TransactionCount)
-		if rpcErr != nil {
-			return 0, false, rpcErr
-		}
-		status = firstDepositStatus
-		return
-
-	case promotion.PromotionType_PromotionTypeInvite,
-		promotion.PromotionType_PromotionTypeDeposit:
-	case promotion.PromotionType_PromotionTypeLuckyWheel:
+	case promotion.PromotionType_PromotionTypeInvite:
 		status = promotion.PromotionStatus_PromotionStatusProcessing
-		return
+	case promotion.PromotionType_PromotionTypeDeposit, promotion.PromotionType_PromotionTypeLuckyWheel, promotion.PromotionType_PromotionTypeFirstDeposit:
+		if ctx.UserCreateTime < ctx.Prom.MemberCreateStart || ctx.UserCreateTime > ctx.Prom.MemberCreateEnd {
+			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			return
+		}
+		if key == promotion.PromotionType_PromotionTypeFirstDeposit {
+			firstDepositStatus, rpcErr := getFirstDepositPromotionStatus(ctx.Logic, ctx.Prom.Id, ctx.UserId, ctx.TransactionCount)
+			err = rpcErr
+			if rpcErr != nil {
+				return
+			}
+			status = firstDepositStatus
+		} else {
+			status = promotion.PromotionStatus_PromotionStatusProcessing
+		}
 	}
 
 	return
