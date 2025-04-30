@@ -156,18 +156,16 @@ func (l *UpdateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Up
 	in.Promotion.EventStart = startTime
 
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
-	if err := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); res != nil {
+		return res
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

@@ -134,13 +134,12 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList) != len(in.Promotion.CurrencyCode) {
@@ -159,9 +158,8 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); res != nil {
+		return res
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

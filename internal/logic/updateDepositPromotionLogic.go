@@ -46,16 +46,15 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	in.Promotion.EventStart = startTime
 
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorMemberTimeIsInvalid, svcErr.ErrorMemberTimeIsInvalid)
 	}
 
 	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorMemberTimeAfterEventTime, svcErr.ErrorMemberTimeAfterEventTime)
 	}
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	// 货币去重
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
@@ -86,9 +85,8 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 		return resp
 	}
 
-	if err := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); res != nil {
+		return res
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,

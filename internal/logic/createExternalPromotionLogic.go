@@ -38,7 +38,7 @@ func (l *CreateExternalPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
 	return nil
