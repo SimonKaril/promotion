@@ -65,6 +65,11 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 	for _, v := range promotions {
 		v := v
 		stat := &promotion.UserPromotionStat{PromotionId: v.Id}
+		if v.Disabled || v.EventStart > time.Now().UnixMilli() || v.EventEnd < time.Now().UnixMilli() {
+			stat.Status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			items = append(items, stat)
+			continue
+		}
 		ctx := &Context{
 			GameWalletExist:            gameWalletExist,
 			HasProcessingGamePromotion: hasProcessingGamePromotion,
