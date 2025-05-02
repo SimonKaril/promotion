@@ -3,13 +3,16 @@ package main
 import (
 	"flag"
 	"fmt"
+	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/server"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/scheduledTask"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/robfig/cron/v3"
+	"github.com
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
@@ -27,6 +30,20 @@ func main() {
 	conf.MustLoad(*configFile, &c)
 
 	ctx := svc.NewServiceContext(c)
+
+	workers := workflows.Init(ctx)
+	for _, w := range workers {
+		err := w.Start()
+		if err != nil {
+			logx.Errorf("unable to start Worker (%+v)", err)
+			panic(0)
+		}
+	}
+	defer func() {
+		for _, w := range workers {
+			w.Stop()
+		}
+	}()
 
 	scheduledTask.InitScheduledTask(ctx)
 
@@ -48,6 +65,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor)
 	defer s.Stop()
 	logx.DisableStat()
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)

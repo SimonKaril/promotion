@@ -13,9 +13,11 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/client"
 )
 
 func (p *MQSubHandler) InvitePromotionHandler(event broker.Event) (err error) {
@@ -51,6 +53,20 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 		logx.WithContext(ctx).WithContext(ctx).Errorf("json parse err(%+v)", err)
 		return nil
 	}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{TaskQueue: workflows.InvitePromotionDisbursementWorkflowTaskQueue},
+		workflows.InvitePromotionDisbursementWorkflow,
+		workflows.PromotionDisbursement{
+			TransactionId: receiveData.TransactionId,
+			UserId:        receiveData.UserId,
+		})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start InvitePromotionDisbursementWorkflow err(%+v)", err)
+		return
+	}
+
+	return nil
 
 	logx.WithContext(ctx).Infof("InvitePromotionDisbursementHandler receive promotion disbursement(%+v)", receiveData)
 
@@ -144,6 +160,14 @@ func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker
 	}
 
 	logx.WithContext(ctx).Infof("InvitePromotionHandler receive user register(%+v)", receiveData)
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.InvitePromotionWorkflowTaskQueue}, workflows.InvitePromotionWorkflow, receiveData.UserId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start InvitePromotionWorkflow err(%+v)", err)
+		return
+	}
+
+	return nil
 
 	userClient := users.NewUsersClient(p.svcCtx.UsersCli.Conn())
 	inviteResp, err := userClient.GetUserInvitationDetail(ctx, &users.GetUserInvitationDetailRequest{UserId: receiveData.UserId})
