@@ -55,7 +55,10 @@ func (p *MQSubHandler) InvitePromotionDisbursementHandler(event broker.Event) (e
 	}
 
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
-		client.StartWorkflowOptions{TaskQueue: workflows.InvitePromotionDisbursementWorkflowTaskQueue},
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.InvitePromotionDisbursementWorkflowTaskQueue,
+			ID:        workflows.GetInvitePromotionDisbursementWorkflowId(receiveData.UserId, receiveData.TransactionId),
+		},
 		workflows.InvitePromotionDisbursementWorkflow,
 		workflows.PromotionDisbursement{
 			TransactionId: receiveData.TransactionId,
@@ -161,7 +164,13 @@ func (p *MQSubHandler) processUserRegistration(ctx context.Context, event broker
 
 	logx.WithContext(ctx).Infof("InvitePromotionHandler receive user register(%+v)", receiveData)
 
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.InvitePromotionWorkflowTaskQueue}, workflows.InvitePromotionWorkflow, receiveData.UserId)
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.InvitePromotionWorkflowTaskQueue,
+			ID:        workflows.GetInvitePromotionRegisterWorkflowId(receiveData.UserId),
+		},
+		workflows.InvitePromotionWorkflow, receiveData.UserId,
+	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start InvitePromotionWorkflow err(%+v)", err)
 		return

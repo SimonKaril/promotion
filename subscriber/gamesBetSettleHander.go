@@ -49,7 +49,16 @@ func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
 	//	return err
 	//}
 
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(betDetail.UserId, betDetail.SettlementTime, betDetail.Currency)}, workflows.LuckyWheelPromotionWorkflow, betDetail.Currency, betDetail.UserId, betDetail.SettlementTime)
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
+			ID:        workflows.GetLuckyWheelPromotionWorkflowId(betDetail.UserId, betDetail.SettlementTime, betDetail.Currency),
+		},
+		workflows.LuckyWheelPromotionWorkflow,
+		betDetail.Currency,
+		betDetail.UserId,
+		betDetail.SettlementTime,
+	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
 		return

@@ -7,8 +7,10 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
+	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 	"gorm.io/gorm"
+	"time"
 )
 
 const (
@@ -21,6 +23,20 @@ type PromotionDisbursement struct {
 }
 
 func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDisbursement) (string, error) {
+	retryPolicy := &temporal.RetryPolicy{
+		InitialInterval:        time.Second,
+		BackoffCoefficient:     2.0,
+		MaximumInterval:        600 * time.Second,
+		MaximumAttempts:        10,
+		NonRetryableErrorTypes: []string{},
+	}
+
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+		RetryPolicy:         retryPolicy,
+	}
+	ctx = workflow.WithActivityOptions(ctx, options)
+
 	var tran *model.PromotionTransaction
 	err := workflow.ExecuteActivity(ctx, GetPromotionTransactionActivity, input.TransactionId).Get(ctx, &tran)
 	if err != nil {

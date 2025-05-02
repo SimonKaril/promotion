@@ -2,6 +2,7 @@ package workflows
 
 import (
 	"context"
+	"fmt"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -310,4 +311,24 @@ func SumUserAmountFlowActivity(ctx context.Context, req *finance.SumUserAmountFl
 	}
 
 	return amount, nil
+}
+
+func GetLuckyWheelPromotionWorkflowId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(LuckyWheelPromotionWorkflowID, userId, currency, createTime)
+}
+
+func GetRegisterPromotionWorkflowId(userId, createTime int64) string {
+	return fmt.Sprintf(RegisterPromotionWorkflowID, userId, createTime)
+}
+
+func GetDepositPromotionWorkflowId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(DepositPromotionWorkflowID, userId, currency, createTime)
+}
+
+func GetInvitePromotionDisbursementWorkflowId(userId int64, transactionId string) string {
+	return fmt.Sprintf(InvitePromotionDisbursementWorkflowID, userId, transactionId)
+}
+
+func GetInvitePromotionRegisterWorkflowId(userId int64) string {
+	return fmt.Sprintf(InvitePromotionWorkflowID, userId)
 }

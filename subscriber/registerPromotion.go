@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
@@ -39,7 +40,14 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 		return nil
 	}
 
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.RegisterPromotionWorkflowTaskQueue}, workflows.RegisterPromotionWorkflow, receiveData.UserId)
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.RegisterPromotionWorkflowTaskQueue,
+			ID:        workflows.GetRegisterPromotionWorkflowId(receiveData.UserId, time.Now().UnixMilli()),
+		},
+		workflows.RegisterPromotionWorkflow,
+		receiveData.UserId,
+	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start RegisterPromotionWorkflow err(%+v)", err)
 		return
