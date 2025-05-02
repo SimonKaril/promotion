@@ -107,7 +107,7 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, user *users.User, time
 	var locks []*redis.RedisLock
 	defer func() {
 		for _, l := range locks {
-			pUtils.UnlockPromotion(ctx, l)
+			pUtils.Unlock(ctx, l)
 		}
 	}()
 

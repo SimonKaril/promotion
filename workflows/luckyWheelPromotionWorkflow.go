@@ -52,7 +52,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	}
 
 	var startTime int64
-	err = workflow.ExecuteActivity(ctx, GetUserJoinPromotionStartTimeActivity, user, prom).Get(ctx, &startTime)
+	err = workflow.ExecuteActivity(ctx, GetUserJoinPromotionStartTimeActivity, user, prom.Promotion).Get(ctx, &startTime)
 	if err != nil {
 		return "", err
 	}

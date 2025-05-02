@@ -44,6 +44,7 @@ func GetAvailableLuckyWheelPromotionActivity(ctx context.Context, companyId, hap
 
 func GetUserJoinPromotionStartTimeActivity(ctx context.Context, user *users.User, prom *model.Promotion) (int64, error) {
 	if user.CreateTime > prom.MemberCreateEnd || user.CreateTime < prom.MemberCreateStart {
+		logx.WithContext(ctx).Infof("user: %d is not suitable for prom: %d", user.Id, prom.Id)
 		return 0, fmt.Errorf("user: %d is not suitable for prom: %d", user.Id, prom.Id)
 	}
 
@@ -54,6 +55,7 @@ func GetUserJoinPromotionStartTimeActivity(ctx context.Context, user *users.User
 			return 0, err
 		}
 		if record.QuitTime != 0 || record.CompleteTime != 0 {
+			logx.WithContext(ctx).Infof("user:%d is not joined this promotion, quit:%d, complete:%d", user.Id, record.QuitTime, record.CompleteTime)
 			return 0, fmt.Errorf("user:%d is not joined this promotion, quit:%d, complete:%d", user.Id, record.QuitTime, record.CompleteTime)
 		}
 
@@ -111,6 +113,7 @@ type ProcessLuckyWheelActivityContext struct {
 }
 
 func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) error {
+	data.TotalAmountFlow = data.TotalAmountFlow.Add(data.UserAmountFlow.WithdrawAmountFlow)
 	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(ctx, data.Prom.PromotionId, data.UserId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", data.Prom.PromotionId, err)
