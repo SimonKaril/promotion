@@ -78,6 +78,15 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterActivity(GetCompanyActivity)
 	luckyWheelPromW.RegisterActivity(ProcessLuckyWheelPromotionActivity)
 
+	luckyWheelPromDisW := worker.New(svc.TemporalCli, LuckyWheelPromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, luckyWheelPromDisW)
+
+	luckyWheelPromDisW.RegisterWorkflow(LuckyWheelPromotionDisbursementWorkflow)
+	luckyWheelPromDisW.RegisterActivity(GetPromotionTransactionActivity)
+	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
+	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
+	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
+
 	return workers
 }
 
@@ -93,6 +102,7 @@ func CreatePromotionTransactionActivity(ctx context.Context, promTrans *model.Pr
 type grantPromotionBonusArgs struct {
 	// 以下字段是必须的
 	PromTransaction            *model.PromotionTransaction // 优惠发放的记录，执行发放操作的时候，需要根据这个记录的信息进行发放
+	CompanyId                  int64                       // 用户所属公司
 	UserId                     int64                       // 发放金额的目标用户
 	PromotionAmount            decimal.Decimal             // 发放的金额
 	PromotionRequireAmountFlow decimal.Decimal             // 发放的金额对应的流水要求
@@ -114,8 +124,9 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 		})
 	}
 	return &cashFlow.GrantPromotionRequest{
-		UserId:   g.UserId,
-		Currency: g.Currency,
+		UserId:    g.UserId,
+		Currency:  g.Currency,
+		CompanyId: g.CompanyId,
 		PromotionList: []*cashFlow.PromotionInfo{
 			{
 				WalletType:                 MapPromotionModeToWalletType(g.Promotion.Mode),
@@ -275,6 +286,7 @@ func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([
 		Currency:              order.Currency,
 		UserId:                order.UserId,
 		PromotionList:         promotionInfoList,
+		CompanyId:             order.CompanyId,
 	}
 	return transactions, userJoinRecords, req
 }
@@ -315,6 +327,10 @@ func SumUserAmountFlowActivity(ctx context.Context, req *finance.SumUserAmountFl
 
 func GetLuckyWheelPromotionWorkflowId(userId, createTime int64, currency string) string {
 	return fmt.Sprintf(LuckyWheelPromotionWorkflowID, userId, currency, createTime)
+}
+
+func GetLuckyWheelPromotionDisbursementWorkflowId(userId int64, transactionId string) string {
+	return fmt.Sprintf(LuckyWheelPromotionDisbursementWorkflowID, userId, transactionId)
 }
 
 func GetRegisterPromotionWorkflowId(userId, createTime int64) string {

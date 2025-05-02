@@ -7,7 +7,9 @@ import (
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/client"
 )
 
 func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err error) {
@@ -29,6 +31,23 @@ func (p *MQSubHandler) LuckyWheelDisbursementHandler(event broker.Event) (err er
 	}
 
 	logx.WithContext(ctx).Infof("LuckyWheelDisbursementHandler receive promotion disbursement(%+v)", receiveData)
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.LuckyWheelPromotionDisbursementWorkflowTaskQueue,
+			ID:        workflows.GetLuckyWheelPromotionDisbursementWorkflowId(receiveData.UserId, receiveData.TransactionId),
+		},
+		workflows.LuckyWheelPromotionDisbursementWorkflow,
+		workflows.PromotionDisbursement{
+			TransactionId: receiveData.TransactionId,
+			UserId:        receiveData.UserId,
+		})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionDisbursementWorkflow err(%+v)", err)
+		return
+	}
+
+	return nil
 
 	txn, err := p.svcCtx.Dao.PromotionTransactionDao().Get(ctx, receiveData.TransactionId)
 	if err != nil {

@@ -80,6 +80,7 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 
 	grantArgs := grantPromotionBonusArgs{
 		PromTransaction:            tran,
+		CompanyId:                  tran.CompanyId,
 		Currency:                   currency,
 		UserId:                     userId,
 		PromotionAmount:            amount,

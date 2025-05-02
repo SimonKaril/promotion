@@ -76,6 +76,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 
 				grantArgs := grantPromotionBonusArgs{
 					PromTransaction:            promTrans,
+					CompanyId:                  promTrans.CompanyId,
 					UserId:                     user.Id,
 					PromotionAmount:            promAmount,
 					PromotionRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
