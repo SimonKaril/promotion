@@ -790,6 +790,12 @@ message CashItem {
   int64 amount = 2;//相应的币种的奖金
 }
 
+message InvitationRelation {
+  int64 InviterId = 1;  // 邀请者id
+  int64 InviteeNum = 2; // 注册人数
+  int64 AgentId = 3;    // 代理id
+}
+
 message GetInvitePromotionReportListRequest {//邀请活动报表的list页
   int64 companyId = 1;
   repeated int64 inviterIds = 2;//邀请人用户id
@@ -797,7 +803,9 @@ message GetInvitePromotionReportListRequest {//邀请活动报表的list页
   int64 startTimeStamp = 4;
   int64 endTimeStamp = 5;
   int64 agentId = 6;//代理ID
-  Pagination pagination = 7;
+  repeated InvitationRelation relations = 7;
+  map<int64, UserInfo> uIdToUserInfo = 8;
+  Pagination pagination = 9;
 }
 
 message InvitePromotionReportListResponse {
