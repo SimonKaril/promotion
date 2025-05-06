@@ -49,6 +49,7 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 			Currency:              order.Currency,
 			UserId:                order.UserId,
 			PromotionList:         nil, // 代理用户的充值不会触发活动奖励，但仍然需要回调cashflow去完成订单
+			CompanyId:             order.CompanyId,
 		}
 
 		var grantResp *cashFlow.GrantPromotionResponse

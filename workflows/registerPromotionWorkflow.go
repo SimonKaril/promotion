@@ -66,6 +66,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 					Amount:              promAmount,
 					Currency:            currencyInfo.Currency,
 					CreateTime:          user.CreateTime,
+					CompanyId:           user.CompanyId,
 					Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
 				}
 

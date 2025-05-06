@@ -128,6 +128,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 				Amount:              promAmount,
 				Currency:            currencyInfo.Currency,
 				CreateTime:          user.CreateTime,
+				CompanyId:           user.CompanyId,
 				Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
 			}
 
