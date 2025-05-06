@@ -63,6 +63,8 @@ type (
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
+	GetUserAllRelationInviteeRequest             = promotion.GetUserAllRelationInviteeRequest
+	GetUserAllRelationInviteeResponse            = promotion.GetUserAllRelationInviteeResponse
 	GetUserLotteryTimesRecordDetailRequest       = promotion.GetUserLotteryTimesRecordDetailRequest
 	GetUserLotteryTimesRecordDetailResponse      = promotion.GetUserLotteryTimesRecordDetailResponse
 	GetUserLotteryTimesRecordRequest             = promotion.GetUserLotteryTimesRecordRequest
@@ -73,6 +75,8 @@ type (
 	GetUserPromotionAmountFlowResponse           = promotion.GetUserPromotionAmountFlowResponse
 	GetUserPromotionStatusRequest                = promotion.GetUserPromotionStatusRequest
 	GetUserPromotionStatusResponse               = promotion.GetUserPromotionStatusResponse
+	GetUserRelationInviteeRequest                = promotion.GetUserRelationInviteeRequest
+	GetUserRelationInviteeResponse               = promotion.GetUserRelationInviteeResponse
 	GetUserResidueLotteryTimesRequest            = promotion.GetUserResidueLotteryTimesRequest
 	GetUserResidueLotteryTimesResponse           = promotion.GetUserResidueLotteryTimesResponse
 	InvitationPromotion                          = promotion.InvitationPromotion
@@ -178,6 +182,8 @@ type (
 		GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
 		RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error)
+		GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error)
+		GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -359,4 +365,14 @@ func (m *defaultPromotionZrpcClient) RecordUserInitialWithdrawAmountFlow(ctx con
 func (m *defaultPromotionZrpcClient) GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetUserPromotionAmountFlow(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserRelationInvitee(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserAllRelationInvitee(ctx, in, opts...)
 }

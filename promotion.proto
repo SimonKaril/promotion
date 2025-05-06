@@ -1057,6 +1057,32 @@ message GetUserPromotionAmountFlowResponse {
   int64 promotionId = 7;
 }
 
+message GetUserRelationInviteeRequest {
+  int64 inviterId = 1;//邀请人id
+  repeated int64 inviteeIds = 2;//被邀请人Id
+  int64 startTimeStamp = 3;
+  int64 endTimeStamp = 4;
+  Pagination pagination = 5;
+}
+
+message GetUserRelationInviteeResponse {
+  BaseResponse baseResp = 1;
+  repeated int64 inviteeIds = 2;
+  int64 inviterId = 3;
+  int64 agentId = 4;
+  int64 total = 5;
+  Pagination pagination = 6;
+}
+
+message GetUserAllRelationInviteeRequest {
+  int64 inviterId = 1;//邀请人id
+}
+
+message GetUserAllRelationInviteeResponse {
+  BaseResponse baseResp = 1;
+  repeated int64 inviteeIds = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1092,4 +1118,6 @@ service promotion {
   rpc GetUserLotteryTimesRecordDetail(GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
   rpc RecordUserInitialWithdrawAmountFlow(RecordUserInitialWithdrawAmountFlowRequest) returns (BaseResponse);
   rpc GetUserPromotionAmountFlow(GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
+  rpc GetUserRelationInvitee(GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
+  rpc GetUserAllRelationInvitee(GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
 }

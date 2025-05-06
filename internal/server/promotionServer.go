@@ -191,3 +191,13 @@ func (s *PromotionServer) GetUserPromotionAmountFlow(ctx context.Context, in *pr
 	l := logic.NewGetUserPromotionAmountFlowLogic(ctx, s.svcCtx)
 	return l.GetUserPromotionAmountFlow(in)
 }
+
+func (s *PromotionServer) GetUserRelationInvitee(ctx context.Context, in *promotion.GetUserRelationInviteeRequest) (*promotion.GetUserRelationInviteeResponse, error) {
+	l := logic.NewGetUserRelationInviteeLogic(ctx, s.svcCtx)
+	return l.GetUserRelationInvitee(in)
+}
+
+func (s *PromotionServer) GetUserAllRelationInvitee(ctx context.Context, in *promotion.GetUserAllRelationInviteeRequest) (*promotion.GetUserAllRelationInviteeResponse, error) {
+	l := logic.NewGetUserAllRelationInviteeLogic(ctx, s.svcCtx)
+	return l.GetUserAllRelationInvitee(in)
+}

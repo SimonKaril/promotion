@@ -55,6 +55,8 @@ const (
 	Promotion_GetUserLotteryTimesRecordDetail_FullMethodName     = "/promotion.promotion/GetUserLotteryTimesRecordDetail"
 	Promotion_RecordUserInitialWithdrawAmountFlow_FullMethodName = "/promotion.promotion/RecordUserInitialWithdrawAmountFlow"
 	Promotion_GetUserPromotionAmountFlow_FullMethodName          = "/promotion.promotion/GetUserPromotionAmountFlow"
+	Promotion_GetUserRelationInvitee_FullMethodName              = "/promotion.promotion/GetUserRelationInvitee"
+	Promotion_GetUserAllRelationInvitee_FullMethodName           = "/promotion.promotion/GetUserAllRelationInvitee"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -95,6 +97,8 @@ type PromotionClient interface {
 	GetUserLotteryTimesRecordDetail(ctx context.Context, in *GetUserLotteryTimesRecordDetailRequest, opts ...grpc.CallOption) (*GetUserLotteryTimesRecordDetailResponse, error)
 	RecordUserInitialWithdrawAmountFlow(ctx context.Context, in *RecordUserInitialWithdrawAmountFlowRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error)
+	GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error)
+	GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error)
 }
 
 type promotionClient struct {
@@ -445,6 +449,26 @@ func (c *promotionClient) GetUserPromotionAmountFlow(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *promotionClient) GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserRelationInviteeResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserRelationInvitee_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserAllRelationInviteeResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetUserAllRelationInvitee_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility.
@@ -483,6 +507,8 @@ type PromotionServer interface {
 	GetUserLotteryTimesRecordDetail(context.Context, *GetUserLotteryTimesRecordDetailRequest) (*GetUserLotteryTimesRecordDetailResponse, error)
 	RecordUserInitialWithdrawAmountFlow(context.Context, *RecordUserInitialWithdrawAmountFlowRequest) (*BaseResponse, error)
 	GetUserPromotionAmountFlow(context.Context, *GetUserPromotionAmountFlowRequest) (*GetUserPromotionAmountFlowResponse, error)
+	GetUserRelationInvitee(context.Context, *GetUserRelationInviteeRequest) (*GetUserRelationInviteeResponse, error)
+	GetUserAllRelationInvitee(context.Context, *GetUserAllRelationInviteeRequest) (*GetUserAllRelationInviteeResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -594,6 +620,12 @@ func (UnimplementedPromotionServer) RecordUserInitialWithdrawAmountFlow(context.
 }
 func (UnimplementedPromotionServer) GetUserPromotionAmountFlow(context.Context, *GetUserPromotionAmountFlowRequest) (*GetUserPromotionAmountFlowResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserPromotionAmountFlow not implemented")
+}
+func (UnimplementedPromotionServer) GetUserRelationInvitee(context.Context, *GetUserRelationInviteeRequest) (*GetUserRelationInviteeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserRelationInvitee not implemented")
+}
+func (UnimplementedPromotionServer) GetUserAllRelationInvitee(context.Context, *GetUserAllRelationInviteeRequest) (*GetUserAllRelationInviteeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserAllRelationInvitee not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 func (UnimplementedPromotionServer) testEmbeddedByValue()                   {}
@@ -1228,6 +1260,42 @@ func _Promotion_GetUserPromotionAmountFlow_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetUserRelationInvitee_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserRelationInviteeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserRelationInvitee(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserRelationInvitee_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserRelationInvitee(ctx, req.(*GetUserRelationInviteeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetUserAllRelationInvitee_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserAllRelationInviteeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetUserAllRelationInvitee(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetUserAllRelationInvitee_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetUserAllRelationInvitee(ctx, req.(*GetUserAllRelationInviteeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1370,6 +1438,14 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserPromotionAmountFlow",
 			Handler:    _Promotion_GetUserPromotionAmountFlow_Handler,
+		},
+		{
+			MethodName: "GetUserRelationInvitee",
+			Handler:    _Promotion_GetUserRelationInvitee_Handler,
+		},
+		{
+			MethodName: "GetUserAllRelationInvitee",
+			Handler:    _Promotion_GetUserAllRelationInvitee_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
