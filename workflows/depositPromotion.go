@@ -23,11 +23,12 @@ import (
 
 func processPromotion(ctx context.Context, promo *model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {
 	var record *model.UserJoinRecord
+	var err error
 	// 主动参与类型活动需要判断是否已经参与
 	if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
 		// 查询活动是否参与并且未完成
 		scopes := []db.Scopef{db.CompleteTimeScope(0), db.QuitTimeScope(0), db.PromotionIdScope(promo.Id), db.UserIdScope(user.Id)}
-		record, err := svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, scopes...)
+		record, err = svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, scopes...)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				logx.WithContext(ctx).Infof("UserJoinRecord not found, promotionId: %d, userId: %d", promo.Id, user.Id)
