@@ -26,7 +26,7 @@ func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.
 	var promotions []model.Promotion
 	var total int64
 	return promotions, total, d.GetSessionContext(ctx).
-		Scopes(PromotionScope()).Scopes(scope...).Order("sort,id desc").Find(&promotions).
+		Scopes(PromotionScope()).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 
