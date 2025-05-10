@@ -30,10 +30,14 @@ func unJoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 		return
 	}
-	// Check first deposit status only for FirstDeposit promotions
-	if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
-		status, err = validateFirstDepositStatus(ctx)
-		return
+
+	if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		//转盘活动在退出后的隔天才能加入，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
+		day := utils.CalculateTimeDayDifference(ctx.JoinRecord.QuitTime, time.Now().UnixMilli(), "")
+		if day == 0 {
+			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+			return
+		}
 	}
 
 	// Original game promotion check
@@ -46,6 +50,12 @@ func unJoinedPromotionStatusRule(ctx *Context) (status promotion.PromotionStatus
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
 		}
+	}
+
+	// 首充送有点特殊
+	if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
+		status, err = validateFirstDepositStatus(ctx)
+		return
 	}
 
 	return
