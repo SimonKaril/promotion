@@ -866,6 +866,9 @@ message InvitePromotionReportDetail {
 message GetUserPromotionStatusRequest {
   int64 userId = 1;
   repeated int64 promotionIds = 2;
+  int64 userCreateTime = 3;
+  bool gameWalletExist = 4;
+  bool hasFirstDepositOrder = 5;
 }
 
 message UserPromotionStat {

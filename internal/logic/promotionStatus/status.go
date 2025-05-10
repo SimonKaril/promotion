@@ -23,9 +23,10 @@ type Context struct {
 	TransactionCount           int64
 	UserCreateTime             int64
 	Prom                       *model.Promotion
+	HasFirstDepositOrder       bool
 }
 
-func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64) ([]*promotion.UserPromotionStat, error) {
+func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64, in *promotion.GetUserPromotionStatusRequest) ([]*promotion.UserPromotionStat, error) {
 	items := make([]*promotion.UserPromotionStat, 0, len(promotions))
 	userRes, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil {
@@ -71,14 +72,15 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 			continue
 		}
 		ctx := &Context{
-			GameWalletExist:            gameWalletExist,
+			GameWalletExist:            in.GameWalletExist,
 			HasProcessingGamePromotion: hasProcessingGamePromotion,
 			DefaultStatus:              promotion.PromotionStatus_PromotionStatusForbiddenJoin,
 			Logic:                      l,
 			UserId:                     userId,
 			TransactionCount:           transactionCountsMap[v.Id],
-			UserCreateTime:             userRes.User.CreateTime,
+			UserCreateTime:             in.UserCreateTime,
 			Prom:                       &v,
+			HasFirstDepositOrder:       in.HasFirstDepositOrder,
 		}
 
 		if v.Join == promotion.PromotionJoinType_PromotionJoinTypeDefault {

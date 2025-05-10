@@ -141,6 +141,12 @@ func defaultJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionSta
 
 func validateFirstDepositStatus(ctx *Context) (status promotion.PromotionStatus, err error) {
 	status = promotion.PromotionStatus_PromotionStatusCanJoin
+	if ctx.HasFirstDepositOrder {
+		status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		return
+	}
+
+	return
 	firstDepositResp, rpcErr := cashFlow.NewCashFlowClient(ctx.Logic.GetSvcCtx().CashFlowCli.Conn()).GetFirstDepositOrder(
 		ctx.Logic.GetCtx(),
 		&cashFlow.GetFirstDepositOrderRequest{UserId: ctx.UserId},
