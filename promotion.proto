@@ -891,6 +891,7 @@ message JoinPromotionRequest {//主动参与活动
 message QuitPromotionRequest {//被动参与活动
   int64 userId = 1;
   int64 promotionId = 2;
+  bool gameWalletExist = 3;
 }
 
 message QuitPromotionResponse {

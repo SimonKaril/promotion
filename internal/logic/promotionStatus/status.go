@@ -2,7 +2,6 @@ package promotionStatus
 
 import (
 	"fmt"
-	"git.168tzi.com/cash/common/protocol/users"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/finance"
@@ -26,25 +25,12 @@ type Context struct {
 	HasFirstDepositOrder       bool
 }
 
-func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userId int64, in *promotion.GetUserPromotionStatusRequest) ([]*promotion.UserPromotionStat, error) {
+func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, in *promotion.GetUserPromotionStatusRequest) ([]*promotion.UserPromotionStat, error) {
 	items := make([]*promotion.UserPromotionStat, 0, len(promotions))
-	userRes, err := users.NewUsersClient(l.GetSvcCtx().UsersCli.Conn()).GetUserInfoByUserId(l.GetCtx(), &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil {
-		return items, err
-	}
-	if userRes.BaseResp.Code != svcErr.Success {
-		return items, RpcError
-	}
 	// Get joined promotions and game wallet status
-	joinedPromotions, joinedIdToRecord, err := getJoinedPromotions(l, userId)
+	joinedPromotions, joinedIdToRecord, err := getJoinedPromotions(l, in.UserId)
 	if err != nil {
 		return items, err
-	}
-
-	gameWalletExist, err := isPromotionGameWalletExist(l, userId)
-	if err != nil {
-		l.Errorf("isPromotionGameWalletExist failed: %+v, userId: %d", err, userId)
-		return items, RpcError
 	}
 
 	// Get transaction counts
@@ -53,7 +39,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 		promotionIds = append(promotionIds, v.PromotionId)
 	}
 
-	transactionCountsMap, err := getTransactionCount(l, promotionIds, userId)
+	transactionCountsMap, err := getTransactionCount(l, promotionIds, in.UserId)
 	if err != nil {
 		return nil, MySqlError
 	}
@@ -76,7 +62,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 			HasProcessingGamePromotion: hasProcessingGamePromotion,
 			DefaultStatus:              promotion.PromotionStatus_PromotionStatusForbiddenJoin,
 			Logic:                      l,
-			UserId:                     userId,
+			UserId:                     in.UserId,
 			TransactionCount:           transactionCountsMap[v.Id],
 			UserCreateTime:             in.UserCreateTime,
 			Prom:                       &v,
@@ -88,7 +74,7 @@ func GetUserPromotionStatuses(l types.Logic, promotions []model.Promotion, userI
 		} else { //注册送和邀请好友都是默认参与
 			if record, ok := joinedIdToRecord[v.Id]; ok {
 				ctx.JoinRecord = record
-				stat.Status, stat.CanQuit = determineManuelJoinPromotionStatus(ctx)
+				stat.Status, stat.CanQuit = determineManualJoinPromotionStatus(ctx)
 			} else {
 				status, _ := determineUnJoinedPromotionStatus(ctx)
 				stat.Status = status
@@ -108,9 +94,17 @@ func determineDefaultJoinPromotionStatus(ctx *Context) (promotion.PromotionStatu
 	return evaluateStatusWithRules(ctx, rules)
 }
 
-func determineManuelJoinPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
+func determineManualJoinPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
 	rules := []Rule{
 		manualJoinPromotionStatusRule,
+	}
+
+	return evaluateStatusWithRules(ctx, rules)
+}
+
+func determineManualQuitPromotionStatus(ctx *Context) (promotion.PromotionStatus, bool) {
+	rules := []Rule{
+		manualQuitPromotionStatusRule,
 	}
 
 	return evaluateStatusWithRules(ctx, rules)
@@ -190,14 +184,7 @@ func GetSingleManualJoinPromotionStatus(l types.Logic, record *model.UserJoinRec
 		Logic:      l,
 		JoinRecord: record,
 		UserId:     userId,
-	}
-
-	if record.Promotion.Mode == promotion.PromotionMode_PromotionModeGame {
-		ctx.GameWalletExist, err = isPromotionGameWalletExist(l, userId)
-		if err != nil {
-			l.Errorf("GetSingleManualJoinPromotionStatus.getWalletExist failed: %+v, userId: %d, promotionId: %v", err, userId, record.PromotionId)
-			return
-		}
+		Prom:       record.Promotion,
 	}
 
 	countMap, err := getTransactionCount(l, []int64{record.PromotionId}, userId)
@@ -206,9 +193,7 @@ func GetSingleManualJoinPromotionStatus(l types.Logic, record *model.UserJoinRec
 	}
 	ctx.TransactionCount = countMap[record.PromotionId]
 
-	ctx.HasProcessingGamePromotion = false
-
-	status, canQuit = determineManuelJoinPromotionStatus(ctx)
+	status, canQuit = determineManualQuitPromotionStatus(ctx)
 	return
 }
 
