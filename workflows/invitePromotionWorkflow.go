@@ -64,7 +64,7 @@ func InvitePromotionWorkflow(ctx workflow.Context, userId int64) (string, error)
 	}
 
 	var proms []model.InvitePromotion
-	err = workflow.ExecuteActivity(ctx, ListInvitePromotionActivity, inviter.CompanyId, inviter.CreateTime).Get(ctx, &proms)
+	err = workflow.ExecuteActivity(ctx, ListInvitePromotionActivity, inviteResp.UserInfo.CompanyId, inviteResp.UserInfo.CreateTime).Get(ctx, &proms)
 	if err != nil {
 		return "", err
 	}
