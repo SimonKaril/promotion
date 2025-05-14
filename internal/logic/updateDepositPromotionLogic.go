@@ -62,14 +62,14 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	currencySeen := make(map[string]bool)
 	for _, c := range in.Promotion.CurrencyCode {
 		if _, ok := in.Promotion.DailyPromotionLimit[c]; !ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorPromotionLimitCurrencyIsNotEqualCurrency, svcErr.ErrorPromotionLimitCurrencyIsNotEqualCurrency)
 		}
 		currencySeen[c] = false
 	}
 	for c := range in.Promotion.DailyPromotionLimit {
 		// 禁止多余货币
 		if _, ok := currencySeen[c]; !ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorPromotionLimitCurrencyIsNotEqualCurrency, svcErr.ErrorPromotionLimitCurrencyIsNotEqualCurrency)
 		} else {
 			currencySeen[c] = true
 		}
@@ -77,7 +77,7 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	// 禁止缺少货币
 	for _, seen := range currencySeen {
 		if !seen {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorPromotionLimitCurrencyIsNotEqualCurrency, svcErr.ErrorPromotionLimitCurrencyIsNotEqualCurrency)
 		}
 	}
 
@@ -114,39 +114,39 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	for _, info := range in[0].DepositPromotionConditionCurrencyList {
 		// 禁止同一种货币重复配置
 		if _, ok := currencyInfoMap[info.Currency]; ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 		}
 		currencyInfoMap[info.Currency] = info
 	}
 	// 判断货币信息是否完整
 	if len(currencyInfoMap) != len(currencies) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 	// 对第一个条件中第一个货币信息进行判断
 	currencyInfo := currencyInfoMap[currencies[0]]
 	isTotalAmountRequire, isAmountRequire := currencyInfo.TotalAmountRequire > 0, currencyInfo.AmountRequire > 0
 	// 累计金额和单笔金额有且仅有一个存在
 	if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 	}
 
 	// 如果 currency 是单笔送 但 condition 中的条件却表示的是 充满送
 	if in[0].TotalAmountRequireDateRangeLimit > 0 && isAmountRequire {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 	}
 	// 如果 currency 是充满送 但 condition 中的条件却表示的是 单笔送
 	if in[0].TotalAmountRequireDateRangeLimit == 0 && isTotalAmountRequire {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 	}
 
 	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorGamePromotionIsNotSupportTotalAmount, svcErr.ErrorGamePromotionIsNotSupportTotalAmount)
 	}
 	// 对其他货币信息进行一致性判断
 	for i := 1; i < len(currencies); i++ {
 		currencyInfo = currencyInfoMap[currencies[i]]
 		if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 		}
 	}
 
@@ -156,19 +156,19 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		currencyInfoMap = make(map[string]*promotion.DepositPromotionConditionCurrencyUpdate)
 		for _, info := range in[0].DepositPromotionConditionCurrencyList {
 			if _, ok := currencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currencyInfoMap[info.Currency] = info
 		}
 		// 判断该条件货币信息是否完整
 		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 		// 判断该条件货币信息累计金额/单笔金额要求是否一致
 		for _, currency := range currencies {
 			currencyInfo = currencyInfoMap[currency]
 			if isTotalAmountRequire != (currencyInfo.TotalAmountRequire > 0) || isAmountRequire != (currencyInfo.AmountRequire > 0) {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
 		}
 
@@ -176,7 +176,7 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
 			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {
 				//固定优惠不能和比例优惠同时存在
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
 		}
 	}

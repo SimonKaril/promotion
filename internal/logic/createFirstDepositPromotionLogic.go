@@ -87,18 +87,18 @@ func (l *CreateFirstDepositPromotionLogic) validateConditions(in []*promotion.Fi
 		for _, info := range condition.FirstDepositPromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currencyInfoMap[info.Currency] = info
 		}
 		// 判断货币信息是否完整
 		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 
 		for _, currencyCond := range condition.FirstDepositPromotionConditionCurrencyList {
 			if currencyCond.PromotionStable > 0 && condition.PromotionPercent > 0 { //固定优惠不能和比例优惠同时存在
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
 		}
 	}

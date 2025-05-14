@@ -75,20 +75,20 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 func (l *CreateRegisterPromotionLogic) validatePromotionConditions(in []*promotion.RegisterPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
 	for _, condition := range in {
 		if condition.MemberCreateEnd <= condition.MemberCreateStart {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorMemberTimeIsInvalid, svcErr.ErrorMemberTimeIsInvalid)
 		}
 
 		currencyInfoMap := make(map[string]*promotion.RegisterPromotionConditionCurrencyCreate)
 		for _, info := range condition.RegisterPromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currencyInfoMap[info.Currency] = info
 		}
 		// 判断货币信息是否完整
 		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 	}
 
