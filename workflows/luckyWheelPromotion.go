@@ -114,7 +114,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return "", err
 	}
 
-	if len(condCurrencies) == 0 {
+	if len(meetCondCurrencies) == 0 {
 		return fmt.Sprintf("UserSpinTimesRecord: no condition currencies, userId: %d, promotion: %d", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId), nil
 	}
 
