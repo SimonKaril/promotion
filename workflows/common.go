@@ -70,7 +70,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
 	luckyWheelPromW.RegisterActivity(GetUserActivity)
 	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
-	luckyWheelPromW.RegisterActivity(GetUserJoinPromotionStartTimeActivity)
+	luckyWheelPromW.RegisterActivity(GetUserJoinedRecord)
 	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
 	luckyWheelPromW.RegisterActivity(SumAmountForUserDepositActivity)
 	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)

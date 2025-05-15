@@ -2,11 +2,11 @@ package workflows
 
 import (
 	"fmt"
-
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
@@ -42,11 +42,31 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return "", nil
 	}
 
-	var startTime int64
-	err = workflow.ExecuteActivity(ctx, GetUserJoinPromotionStartTimeActivity, user, prom.Promotion).Get(ctx, &startTime)
-	if err != nil {
-		return "", err
+	if user.CreateTime > prom.Promotion.MemberCreateEnd || user.CreateTime < prom.Promotion.MemberCreateStart {
+		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
 	}
+
+	var startTime int64
+	var record *model.UserJoinRecord
+	if prom.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
+		err = workflow.ExecuteActivity(ctx, GetUserJoinedRecord, user.Id, prom.Promotion).Get(ctx, &record)
+		if err != nil {
+			return "", err
+		}
+
+		if record.QuitTime != 0 || record.CompleteTime != 0 {
+			return fmt.Sprintf("user:%d is not joined this promotion, quit:%d, complete:%d", user.Id, record.QuitTime, record.CompleteTime), nil
+		}
+
+		startTime = record.JoinTime
+	} else {
+		if user.CreateTime > prom.Promotion.EventStart {
+			startTime = user.CreateTime
+		} else {
+			startTime = prom.Promotion.EventStart
+		}
+	}
+
 	userWalletFuture := workflow.ExecuteActivity(ctx, ListUserWalletActivity, &finance.ListUserWalletRequest{
 		UserId:   userId,
 		Currency: currency,
@@ -107,7 +127,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	if err != nil {
 		return "", err
 	}
-
+	var message string
 	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, ProcessLuckyWheelActivityContext{
 		UserId:          userId,
 		DepositAmount:   depositAmount,
@@ -115,10 +135,10 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		UserAmountFlow:  userAmountFlow,
 		Prom:            prom,
 		Timezone:        company.CompanyExtra.Timezone,
-	}).Get(ctx, nil)
+	}).Get(ctx, &message)
 	if err != nil {
 		return "", err
 	}
 
-	return "", nil
+	return message, nil
 }

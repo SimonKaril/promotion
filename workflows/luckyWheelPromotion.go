@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -42,31 +41,14 @@ func GetAvailableLuckyWheelPromotionActivity(ctx context.Context, companyId, hap
 	return luckyWheelPromotion, nil
 }
 
-func GetUserJoinPromotionStartTimeActivity(ctx context.Context, user *users.User, prom *model.Promotion) (int64, error) {
-	if user.CreateTime > prom.MemberCreateEnd || user.CreateTime < prom.MemberCreateStart {
-		logx.WithContext(ctx).Infof("user: %d is not suitable for prom: %d", user.Id, prom.Id)
-		return 0, fmt.Errorf("user: %d is not suitable for prom: %d", user.Id, prom.Id)
+func GetUserJoinedRecord(ctx context.Context, userId int64, prom *model.Promotion) (*model.UserJoinRecord, error) {
+	//查找用户是否主动参与了活动
+	record, err := svcCtx.Dao.UserJoinRecordDao().Get(ctx, userId, db.PromotionIdScope(prom.Id))
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
 	}
 
-	if prom.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
-		//查找用户是否主动参与了活动
-		record, err := svcCtx.Dao.UserJoinRecordDao().Get(ctx, user.Id, db.PromotionIdScope(prom.Id))
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			return 0, err
-		}
-		if record.QuitTime != 0 || record.CompleteTime != 0 {
-			logx.WithContext(ctx).Infof("user:%d is not joined this promotion, quit:%d, complete:%d", user.Id, record.QuitTime, record.CompleteTime)
-			return 0, fmt.Errorf("user:%d is not joined this promotion, quit:%d, complete:%d", user.Id, record.QuitTime, record.CompleteTime)
-		}
-
-		return record.JoinTime, nil
-	}
-
-	if user.CreateTime > prom.EventStart {
-		return user.CreateTime, nil
-	}
-
-	return prom.EventStart, nil
+	return record, nil
 }
 
 type UserAmountFlowContext struct {
@@ -112,25 +94,36 @@ type ProcessLuckyWheelActivityContext struct {
 	Timezone        string
 }
 
-func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) error {
+func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) (string, error) {
 	data.TotalAmountFlow = data.TotalAmountFlow.Add(data.UserAmountFlow.WithdrawAmountFlow)
 	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(ctx, data.Prom.PromotionId, data.UserId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", data.Prom.PromotionId, err)
-		return err
+		return "", err
 	}
 	defer pUtils.Unlock(ctx, redisLock)
 
-	condCurrencies, err := getMeetLuckyWheelCondCurrencies(ctx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom)
-	if err != nil {
-		return err
-	}
-	err = updateUserSpinTimesRecord(ctx, data.Prom.PromotionId, data.UserId, condCurrencies, data.Timezone)
-	if err != nil {
-		return err
+	currencyToCondCurrencies := getLuckyWheelCurrencyConditions(data.Prom)
+	condCurrencies, ok := currencyToCondCurrencies[data.UserAmountFlow.Currency]
+	if !ok {
+		return fmt.Sprintf("can't find condCurrency for user: %d, promotion: %d, currency: %s", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId, data.UserAmountFlow.Currency), nil
 	}
 
-	return nil
+	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(ctx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies)
+	if err != nil {
+		return "", err
+	}
+
+	if len(condCurrencies) == 0 {
+		return fmt.Sprintf("UserSpinTimesRecord: no condition currencies, userId: %d, promotion: %d", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId), nil
+	}
+
+	err = updateUserSpinTimesRecord(ctx, data.Prom.PromotionId, data.UserId, meetCondCurrencies, data.Timezone)
+	if err != nil {
+		return "", err
+	}
+
+	return "", nil
 }
 
 func getLuckyWheelCurrencyConditions(prom *model.LuckyWheelPromotion) map[string][]*model.LuckyWheelConditionCurrency {
@@ -149,14 +142,7 @@ func getLuckyWheelCurrencyConditions(prom *model.LuckyWheelPromotion) map[string
 	return result
 }
 
-func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion) ([]*model.LuckyWheelConditionCurrency, error) {
-
-	currencyToCondCurrencies := getLuckyWheelCurrencyConditions(prom)
-	condCurrencies, ok := currencyToCondCurrencies[userAmountFlow.Currency]
-	if !ok {
-		logx.WithContext(ctx).Infof("can't find condCurrency for user: %d, promotion: %d, currency: %s", userAmountFlow.UserId, userAmountFlow.PromotionId, userAmountFlow.Currency)
-		return nil, nil
-	}
+func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, condCurrencies []*model.LuckyWheelConditionCurrency) ([]*model.LuckyWheelConditionCurrency, error) {
 
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
@@ -199,10 +185,7 @@ func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAm
 }
 
 func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency, timezone string) error {
-	if len(condCurrencies) == 0 {
-		logx.WithContext(ctx).Infof("UserSpinTimesRecord: no condition currencies")
-		return nil
-	}
+
 	currency := condCurrencies[0].Currency
 	//检查是否今日已有 user_spin_times_record, 没有则创建, 有就更新
 	record, err := svcCtx.Dao.LuckWheelPrizeDao().GetTodayUserSpinTimesRecord(ctx, nil, userId, promotionId, currency, timezone)
