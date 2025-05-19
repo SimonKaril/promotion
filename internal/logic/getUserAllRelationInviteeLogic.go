@@ -26,7 +26,7 @@ func NewGetUserAllRelationInviteeLogic(ctx context.Context, svcCtx *svc.ServiceC
 }
 
 func (l *GetUserAllRelationInviteeLogic) GetUserAllRelationInvitee(in *promotion.GetUserAllRelationInviteeRequest) (*promotion.GetUserAllRelationInviteeResponse, error) {
-	res := &promotion.GetUserAllRelationInviteeResponse{}
+	res := &promotion.GetUserAllRelationInviteeResponse{BaseResp: successResp()}
 	stats, _, err := l.svcCtx.Dao.UserInvitationStatsDao().List(l.ctx, db.InviteStatInviter(in.InviterId))
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("UserInvitationStatsDao List err:%v", err)

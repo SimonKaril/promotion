@@ -25,7 +25,7 @@ func NewGetUserRelationInviteeLogic(ctx context.Context, svcCtx *svc.ServiceCont
 }
 
 func (l *GetUserRelationInviteeLogic) GetUserRelationInvitee(in *promotion.GetUserRelationInviteeRequest) (*promotion.GetUserRelationInviteeResponse, error) {
-	res := &promotion.GetUserRelationInviteeResponse{}
+	res := &promotion.GetUserRelationInviteeResponse{BaseResp: successResp()}
 
 	scopes := make([]db.Scopef, 0)
 	scopes = append(scopes, db.InviteStatInviter(in.InviterId))
