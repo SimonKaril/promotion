@@ -202,7 +202,7 @@ func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promot
 	}
 
 	//统计所有的达标人数，注册人数由users统计，总邀请人数也就是数据的total也由users统计
-	achieveCount, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, db.InviteStatInInviterIds(ids), db.InviteStatInviteeDisbursedScope(true))
+	achieveCount, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, db.InviteStatInInviterIds(ids), db.InviteStatDisbursedScope(true))
 
 	return achieveCount, err
 }
