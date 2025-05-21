@@ -124,11 +124,6 @@ func manualQuitPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 	}
 
 	if ctx.JoinRecord.QuitTime > 0 {
-		if ctx.UserCreateTime < ctx.Prom.MemberCreateStart || ctx.UserCreateTime > ctx.Prom.MemberCreateEnd {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
-
 		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
 			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			return
