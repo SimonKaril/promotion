@@ -1,8 +1,8 @@
 cloud.google.com/go v0.26.0/go.mod h1:aQUYkXzVsufM+DwF1aE+0xfcU+56JwCaLick0ClmMTw=
 filippo.io/edwards25519 v1.1.0 h1:FNf4tywRC1HmFuKW5xopWpigGjJKiJSV0Cqo0cJWDaA=
 filippo.io/edwards25519 v1.1.0/go.mod h1:BxyFTGdWcka3PhytdK4V28tE5sGfRvvvRV7EaN4VDT4=
-git.168tzi.com/cash/common v1.1.64 h1:fNEhP915pwFL7VSRSbXyweOcy0M6TQ4sFQznqZF6r+k=
-git.168tzi.com/cash/common v1.1.64/go.mod h1:184un5ce6iiVxN/vzNBFIHarIO4DB9Mp/m5HlrnA0fA=
+git.168tzi.com/cash/common v1.1.79 h1:+L5W7yhHQAxN3fiCvX5Ooe4PFnyj+T74DHFiaVyQ2xE=
+git.168tzi.com/cash/common v1.1.79/go.mod h1:184un5ce6iiVxN/vzNBFIHarIO4DB9Mp/m5HlrnA0fA=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2 h1:5IcZpTvzydCQeHzK4Ef/D5rrSqwxob0t8PQPMybUNFM=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2/go.mod h1:yDgFjdqOqDEKOvasDdhWNXYg9BVp4O+o5f6V/ehm6Oo=
