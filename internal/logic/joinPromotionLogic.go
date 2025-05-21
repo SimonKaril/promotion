@@ -9,9 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
-	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/instrument"
-	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
@@ -83,30 +81,6 @@ func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
-	}
-
-	stats, err := promotionStatus.GetUserPromotionStatuses(l, []model.Promotion{*prom}, in.UserId)
-	if errors.Is(err, promotionStatus.MySqlError) {
-		res.Code = svcErr.SvcErrorMysql
-		res.Message = svcErr.ErrorMysqlTxt
-		return res, nil
-	} else if errors.Is(err, promotionStatus.RpcError) {
-		res.Code = svcErr.SvcErrorRpcService
-		res.Message = svcErr.ErrorRpcServiceTxt
-		return res, nil
-	}
-
-	for _, s := range stats {
-		if s.PromotionId != in.PromotionId {
-			continue
-		}
-
-		if s.Status != promotion.PromotionStatus_PromotionStatusCanJoin {
-			l.Errorf("can't join the prom:%v, status:%d", prom, s.Status)
-			res.Code = svcErr.SvcErrorNotEligibleForPromotion
-			res.Message = svcErr.ErrorNotEligibleForPromotion
-			return res, nil
-		}
 	}
 
 	if record.Id == 0 {

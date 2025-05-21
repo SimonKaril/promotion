@@ -34,7 +34,7 @@ func NewGetUserInvitePromotionInfoLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promotion.GetInvitePromotionUserInfoRequest) (*promotion.GetInvitePromotionUserInfoResponse, error) {
-	res := &promotion.GetInvitePromotionUserInfoResponse{}
+	res := &promotion.GetInvitePromotionUserInfoResponse{BaseResp: successResp()}
 
 	if in.UserId <= 0 {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
@@ -106,7 +106,6 @@ func (l *GetUserInvitePromotionInfoLogic) GetUserInvitePromotionInfo(in *promoti
 		}
 	}
 
-	res.BaseResp = successResp()
 	res.InviteUserInfo = &inviteUserInfo
 	return res, nil
 }

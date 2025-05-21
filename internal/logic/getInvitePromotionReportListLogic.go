@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -51,32 +50,12 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		return res, nil
 	}
 
-	relationResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListInviteRelation(l.ctx, &users.ListInviteRelationRequest{
-		CompanyId: in.CompanyId,
-		InviterId: in.InviterIds,
-		StartTime: in.StartTimeStamp,
-		EndTime:   in.EndTimeStamp,
-		InviteeId: in.InviteeIds,
-		Pagination: &users.Pagination{
-			Page:     in.Pagination.Page,
-			PageSize: in.Pagination.PageSize,
-		},
-	})
-	if err != nil || relationResp.BaseResp.Code != svcErr.Success {
-		l.Errorf("userClient.ListInviteRelation error! err(%+v) resp(%+v)", err, relationResp)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-		return res, nil
-	}
-
-	inviterIds := make([]int64, 0)
-	uIdSet := make(map[int64]struct{})
-	for _, v := range relationResp.List {
-		inviterIds = append(inviterIds, v.InviterId)
-		uIdSet[v.InviterId] = struct{}{}
-		uIdSet[v.AgentId] = struct{}{}
-	}
-
 	result := make([]*promotion.InvitePromotionReportItem, 0, in.Pagination.PageSize)
+	inviterIds := make([]int64, 0)
+	for _, v := range in.Relations {
+		inviterIds = append(inviterIds, v.InviterId)
+	}
+
 	if len(inviterIds) > 0 {
 		//找到这些 邀请人 的所有记录
 		stats, err := l.svcCtx.Dao.UserInvitationStatsDao().PageList(l.ctx, db.InviteStatInInviterIds(inviterIds))
@@ -92,14 +71,8 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 			inviterIdToInviteesMap[stat.InviterId] = append(inviterIdToInviteesMap[stat.InviterId], stat)
 		}
 
-		//获取 userInfo map
-		uIdToUInfo, err := l.getUIdToUInfoMap(uIdSet)
-		if err != nil {
-			res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-			return res, nil
-		}
 		//组装数据
-		result, err = l.getResultItems(inviterIds, relationResp.List, uIdToUInfo, inviterIdToInviteesMap)
+		result, err = l.getResultItems(inviterIds, in.Relations, in.UIdToUserInfo, inviterIdToInviteesMap)
 		if err != nil {
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, nil
@@ -120,12 +93,8 @@ func (l *GetInvitePromotionReportListLogic) GetInvitePromotionReportList(in *pro
 		}
 	}
 
-	res.TotalRegisterUsers = relationResp.TotalInvitee
-
 	res.BaseResp = successResp()
 	res.Items = result
-
-	in.Pagination.Total = relationResp.TotalInviter
 	res.Pagination = in.Pagination
 
 	return res, nil
@@ -153,7 +122,7 @@ func (l *GetInvitePromotionReportListLogic) getUIdToUInfoMap(uIdSet map[int64]st
 	return uidToUInfo, err
 }
 
-func (l *GetInvitePromotionReportListLogic) getResultItems(inviterIds []int64, list []*users.InvitationRelation, uIdToUInfo map[int64]*promotion.UserInfo, uIdToInviteesMap map[int64][]model.UserInvitationStat) ([]*promotion.InvitePromotionReportItem, error) {
+func (l *GetInvitePromotionReportListLogic) getResultItems(inviterIds []int64, list []*promotion.InvitationRelation, uIdToUInfo map[int64]*promotion.UserInfo, uIdToInviteesMap map[int64][]model.UserInvitationStat) ([]*promotion.InvitePromotionReportItem, error) {
 	//获取 邀请人 所对应的 邀请活动的 transaction
 	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListByGroup(l.ctx, db.UserIdsInScope(inviterIds), db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeInvite)), db.PromotionSourceScope(promEnum.PromotionAwardSourceInviter))
 	if err != nil {
@@ -227,9 +196,13 @@ func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promot
 		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
 	}
 
+	ids, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+
 	//统计所有的达标人数，注册人数由users统计，总邀请人数也就是数据的total也由users统计
-	scopes = append(scopes, db.InviteStatDisbursedScope(true))
-	achieveCount, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, scopes...)
+	achieveCount, err := l.svcCtx.Dao.UserInvitationStatsDao().Count(l.ctx, db.InviteStatInInviterIds(ids), db.InviteStatDisbursedScope(true))
 
 	return achieveCount, err
 }

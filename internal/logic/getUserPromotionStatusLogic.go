@@ -46,7 +46,7 @@ func (l *GetUserPromotionStatusLogic) GetUserPromotionStatus(in *promotion.GetUs
 		return res, nil
 	}
 
-	stats, err := promotionStatus.GetUserPromotionStatuses(l, promotions, in.UserId)
+	stats, err := promotionStatus.GetUserPromotionStatuses(l, promotions, in)
 	if errors.Is(err, promotionStatus.MySqlError) {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil

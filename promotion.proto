@@ -790,6 +790,12 @@ message CashItem {
   int64 amount = 2;//相应的币种的奖金
 }
 
+message InvitationRelation {
+  int64 InviterId = 1;  // 邀请者id
+  int64 InviteeNum = 2; // 注册人数
+  int64 AgentId = 3;    // 代理id
+}
+
 message GetInvitePromotionReportListRequest {//邀请活动报表的list页
   int64 companyId = 1;
   repeated int64 inviterIds = 2;//邀请人用户id
@@ -797,7 +803,9 @@ message GetInvitePromotionReportListRequest {//邀请活动报表的list页
   int64 startTimeStamp = 4;
   int64 endTimeStamp = 5;
   int64 agentId = 6;//代理ID
-  Pagination pagination = 7;
+  repeated InvitationRelation relations = 7;
+  map<int64, UserInfo> uIdToUserInfo = 8;
+  Pagination pagination = 9;
 }
 
 message InvitePromotionReportListResponse {
@@ -858,6 +866,9 @@ message InvitePromotionReportDetail {
 message GetUserPromotionStatusRequest {
   int64 userId = 1;
   repeated int64 promotionIds = 2;
+  int64 userCreateTime = 3;
+  bool gameWalletExist = 4;
+  bool hasFirstDepositOrder = 5;
 }
 
 message UserPromotionStat {
@@ -880,6 +891,7 @@ message JoinPromotionRequest {//主动参与活动
 message QuitPromotionRequest {//被动参与活动
   int64 userId = 1;
   int64 promotionId = 2;
+  bool gameWalletExist = 3;
 }
 
 message QuitPromotionResponse {
@@ -1049,6 +1061,32 @@ message GetUserPromotionAmountFlowResponse {
   int64 promotionId = 7;
 }
 
+message GetUserRelationInviteeRequest {
+  int64 inviterId = 1;//邀请人id
+  repeated int64 inviteeIds = 2;//被邀请人Id
+  int64 startTimeStamp = 3;
+  int64 endTimeStamp = 4;
+  Pagination pagination = 5;
+}
+
+message GetUserRelationInviteeResponse {
+  BaseResponse baseResp = 1;
+  repeated int64 inviteeIds = 2;
+  int64 inviterId = 3;
+  int64 agentId = 4;
+  int64 total = 5;
+  Pagination pagination = 6;
+}
+
+message GetUserAllRelationInviteeRequest {
+  int64 inviterId = 1;//邀请人id
+}
+
+message GetUserAllRelationInviteeResponse {
+  BaseResponse baseResp = 1;
+  repeated int64 inviteeIds = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1084,4 +1122,6 @@ service promotion {
   rpc GetUserLotteryTimesRecordDetail(GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
   rpc RecordUserInitialWithdrawAmountFlow(RecordUserInitialWithdrawAmountFlowRequest) returns (BaseResponse);
   rpc GetUserPromotionAmountFlow(GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
+  rpc GetUserRelationInvitee(GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
+  rpc GetUserAllRelationInvitee(GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
 }

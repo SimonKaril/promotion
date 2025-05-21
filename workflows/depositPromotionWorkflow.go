@@ -1,0 +1,145 @@
+package workflows
+
+import (
+	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
+	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/redis"
+	"go.temporal.io/sdk/temporal"
+	"go.temporal.io/sdk/workflow"
+	"time"
+)
+
+const (
+	DepositPromotionWorkflowTaskQueue = "deposit-promotion-workflow"
+)
+
+func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (string, error) {
+	retryPolicy := &temporal.RetryPolicy{
+		InitialInterval:        time.Second,
+		BackoffCoefficient:     2.0,
+		MaximumInterval:        600 * time.Second,
+		MaximumAttempts:        10,
+		NonRetryableErrorTypes: []string{},
+	}
+
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+		RetryPolicy:         retryPolicy,
+	}
+
+	ctx = workflow.WithActivityOptions(ctx, options)
+
+	var user *users.User
+	err := workflow.ExecuteActivity(ctx, GetUserActivity, order.UserId).Get(ctx, &user)
+	if err != nil {
+		return "", err
+	}
+
+	if user.UserType == int32(users.UserType_UserTypeAgent) {
+		req := &cashFlow.GrantPromotionRequest{
+			MerchantUniqueOrderId: order.MerchantUniqueOrderId,
+			Currency:              order.Currency,
+			UserId:                order.UserId,
+			PromotionList:         nil, // 代理用户的充值不会触发活动奖励，但仍然需要回调cashflow去完成订单
+			CompanyId:             order.CompanyId,
+		}
+
+		var grantResp *cashFlow.GrantPromotionResponse
+
+		err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, req).Get(ctx, &grantResp)
+		if err != nil {
+			return "", err
+		}
+
+		return "agent user, skipping promotion and callback cashflow done", nil
+	}
+
+	if user.UserType != int32(users.UserType_UserTypeMember) {
+		return "User is not a member, skipping promotion", nil
+	}
+
+	var promotions []model.Promotion
+	err = workflow.ExecuteActivity(ctx, ListAvailableDepositPromotionActivity, user, &order).Get(ctx, &promotions)
+	if err != nil {
+		return "", err
+	}
+
+	var company *users.Company
+	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
+	if err != nil {
+		return "", err
+	}
+
+	var resp *cashFlow.GrantPromotionResponse
+	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, user, company.CompanyExtra.Timezone, &order, promotions).Get(ctx, &resp)
+	if err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("deposit promotion for user(%d), order(%d) success", user.Id, order.Id), nil
+}
+
+// ListAvailableDepositPromotionActivity 获取用户的充值订单在时间维度上能够匹配的充值活动和首充活动
+func ListAvailableDepositPromotionActivity(ctx context.Context, user *users.User, order *mqMsg.DepositOrder) ([]model.Promotion, error) {
+	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx,
+		db.PromotionCompanyScope(user.CompanyId),
+		db.EventTimeScope(order.CreateTime),
+		db.DisabledScope(false),
+		db.PromotionKeyInScope([]int32{int32(promotion.PromotionType_PromotionTypeDeposit), int32(promotion.PromotionType_PromotionTypeFirstDeposit)}))
+	if err != nil {
+		return nil, err
+	}
+
+	promotionSorter(promotions).Sort()
+
+	return promotions, nil
+}
+
+func ApplyEligiblePromotionsActivity(ctx context.Context, user *users.User, timezone string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
+	var rewards []PromotionReward
+	var locks []*redis.RedisLock
+	defer func() {
+		for _, l := range locks {
+			pUtils.Unlock(ctx, l)
+		}
+	}()
+
+	for _, promo := range promotions {
+		lock, err := acquireLockIfNeeded(ctx, &promo, user.Id)
+		if err != nil {
+			return nil, err
+		}
+		if lock != nil {
+			locks = append(locks, lock)
+		}
+		// 找出该订单与该活动所能达成的奖励信息
+		reward, err := processPromotion(ctx, &promo, user, order, timezone)
+		if err != nil {
+			return nil, err
+		}
+		// 未触发奖励则跳过
+		if reward == nil {
+			logx.WithContext(ctx).Infof("promotion %d not triggered", promo.Id)
+			continue
+		}
+		rewards = append(rewards, *reward)
+		// 如果是游戏活动，则只触发一次，并且标记合并订单金额
+		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
+			logx.WithContext(ctx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
+			rewards = []PromotionReward{*reward}
+			break
+		}
+	}
+
+	logx.WithContext(ctx).Infof("rewards: %+v for order: %d", rewards, order.Id)
+
+	return grantRewards(ctx, rewards, order)
+}

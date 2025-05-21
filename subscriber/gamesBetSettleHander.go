@@ -6,8 +6,10 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/client"
 )
 
 type BetDetail struct {
@@ -41,10 +43,25 @@ func (p *MQSubHandler) BetSettlementHandler(event broker.Event) (err error) {
 	}
 	logx.WithContext(ctx).Infof("Promotion BetSettlementHandler receives bet userId:%d betId:%d status:%d detail:%+v", receiveData.UserId, receiveData.BetId, receiveData.Status, betDetail)
 
-	err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.SettlementTime)
+	//err = p.processLuckyWheelPromotion(ctx, betDetail.Currency, betDetail.UserId, betDetail.SettlementTime)
+	//if err != nil {
+	//	logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler processLuckyWheelPromotion err:%+v", err)
+	//	return err
+	//}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
+			ID:        workflows.GetLuckyWheelPromotionWorkflowId(betDetail.UserId, betDetail.SettlementTime, betDetail.Currency),
+		},
+		workflows.LuckyWheelPromotionWorkflow,
+		betDetail.Currency,
+		betDetail.UserId,
+		betDetail.SettlementTime,
+	)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("Promotion BetSettlementHandler processLuckyWheelPromotion err:%+v", err)
-		return err
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+		return
 	}
 
 	return nil

@@ -46,25 +46,24 @@ func (l *UpdateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 	in.Promotion.EventStart = startTime
 
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if resp := l.validateConditions(in.FirstDepositPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
-	if err := checkPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.FirstDepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeFirstDeposit); res != nil {
+		return res
 	}
+
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorMemberTimeIsInvalid, svcErr.ErrorMemberTimeIsInvalid)
 	}
 
 	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorMemberTimeAfterEventTime, svcErr.ErrorMemberTimeAfterEventTime)
 	}
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),

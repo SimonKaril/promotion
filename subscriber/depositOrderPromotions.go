@@ -14,10 +14,12 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"go.temporal.io/sdk/client"
 	"gorm.io/gorm"
 	"sort"
 )
@@ -50,10 +52,30 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
-	err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
+	//err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
+	//if err != nil {
+	//	logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+	//}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.DepositPromotionWorkflowTaskQueue,
+			ID:        workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency),
+		},
+		workflows.DepositPromotionWorkflow,
+		receiveData.Model,
+	)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
+		logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
 	}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+		return
+	}
+
+	return nil
 
 	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
 	if err != nil {

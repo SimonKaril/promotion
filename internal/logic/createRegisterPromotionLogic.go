@@ -42,22 +42,20 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if resp := l.validatePromotionConditions(in.RegisterPromotionConditionList, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
-	if err := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.RegisterPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeRegister); res != nil {
+		return res
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
@@ -77,20 +75,20 @@ func (l *CreateRegisterPromotionLogic) validatePromotionRequest(in *promotion.Cr
 func (l *CreateRegisterPromotionLogic) validatePromotionConditions(in []*promotion.RegisterPromotionConditionCreate, currencies []string) *promotion.BaseResponse {
 	for _, condition := range in {
 		if condition.MemberCreateEnd <= condition.MemberCreateStart {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorMemberTimeIsInvalid, svcErr.ErrorMemberTimeIsInvalid)
 		}
 
 		currencyInfoMap := make(map[string]*promotion.RegisterPromotionConditionCurrencyCreate)
 		for _, info := range condition.RegisterPromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currencyInfoMap[info.Currency] = info
 		}
 		// 判断货币信息是否完整
 		if len(currencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 	}
 

@@ -13,8 +13,14 @@ type Config struct {
 	FinanceRpc  zrpc.RpcClientConf
 	UsersRpc    zrpc.RpcClientConf
 	CashFlowRpc zrpc.RpcClientConf
+	Temporal    Temporal
 }
 
 type Kafka struct {
 	Address []string
+}
+
+type Temporal struct {
+	HostPort  string
+	Namespace string
 }

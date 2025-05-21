@@ -1,0 +1,350 @@
+package workflows
+
+import (
+	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/users"
+	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/worker"
+
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/pkg/errors"
+	"github.com/shopspring/decimal"
+)
+
+var (
+	svcCtx *svc.ServiceContext
+)
+
+func Init(svc *svc.ServiceContext) []worker.Worker {
+	svcCtx = svc
+
+	workers := make([]worker.Worker, 0)
+
+	registerPromW := worker.New(svc.TemporalCli, RegisterPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, registerPromW)
+
+	registerPromW.RegisterWorkflow(RegisterPromotionWorkflow)
+	registerPromW.RegisterActivity(GetUserActivity)
+	registerPromW.RegisterActivity(GetRegisterPromotionActivity)
+	registerPromW.RegisterActivity(CreatePromotionTransactionActivity)
+	registerPromW.RegisterActivity(GrantPromotionBonusActivity)
+
+	depositPromW := worker.New(svc.TemporalCli, DepositPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, depositPromW)
+
+	depositPromW.RegisterWorkflow(DepositPromotionWorkflow)
+	depositPromW.RegisterActivity(GetUserActivity)
+	depositPromW.RegisterActivity(GrantPromotionBonusActivity)
+	depositPromW.RegisterActivity(ListAvailableDepositPromotionActivity)
+	depositPromW.RegisterActivity(GetCompanyActivity)
+	depositPromW.RegisterActivity(ApplyEligiblePromotionsActivity)
+	depositPromW.RegisterActivity(SumAmountForUserDepositActivity)
+
+	invitePromW := worker.New(svc.TemporalCli, InvitePromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, invitePromW)
+
+	invitePromW.RegisterWorkflow(InvitePromotionWorkflow)
+	invitePromW.RegisterActivity(GetUserActivity)
+	invitePromW.RegisterActivity(GetUserInvitationDetailActivity)
+	invitePromW.RegisterActivity(ListInvitePromotionActivity)
+	invitePromW.RegisterActivity(CreateUserInvitationStatActivity)
+
+	invitePromDisW := worker.New(svc.TemporalCli, InvitePromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, invitePromDisW)
+
+	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
+	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
+	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
+
+	luckyWheelPromW := worker.New(svc.TemporalCli, LuckyWheelPromotionWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, luckyWheelPromW)
+
+	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
+	luckyWheelPromW.RegisterActivity(GetUserActivity)
+	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
+	luckyWheelPromW.RegisterActivity(GetUserJoinPromotionStartTimeActivity)
+	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
+	luckyWheelPromW.RegisterActivity(SumAmountForUserDepositActivity)
+	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
+	luckyWheelPromW.RegisterActivity(GetUserWithdrawFlowActivity)
+	luckyWheelPromW.RegisterActivity(GetCompanyActivity)
+	luckyWheelPromW.RegisterActivity(ProcessLuckyWheelPromotionActivity)
+
+	luckyWheelPromDisW := worker.New(svc.TemporalCli, LuckyWheelPromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, luckyWheelPromDisW)
+
+	luckyWheelPromDisW.RegisterWorkflow(LuckyWheelPromotionDisbursementWorkflow)
+	luckyWheelPromDisW.RegisterActivity(GetPromotionTransactionActivity)
+	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
+	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
+	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
+
+	return workers
+}
+
+func CreatePromotionTransactionActivity(ctx context.Context, promTrans *model.PromotionTransaction) error {
+	err := svcCtx.Dao.PromotionTransactionDao().Create(ctx, promTrans)
+	if err != nil && !utils.IsDuplicateKeyError(err) {
+		return err
+	}
+
+	return nil
+}
+
+type grantPromotionBonusArgs struct {
+	// 以下字段是必须的
+	PromTransaction            *model.PromotionTransaction // 优惠发放的记录，执行发放操作的时候，需要根据这个记录的信息进行发放
+	CompanyId                  int64                       // 用户所属公司
+	UserId                     int64                       // 发放金额的目标用户
+	PromotionAmount            decimal.Decimal             // 发放的金额
+	PromotionRequireAmountFlow decimal.Decimal             // 发放的金额对应的流水要求
+	PromotionType              int32                       // 活动类型如首存活动、注册活动等
+	Promotion                  *model.Promotion            // 由哪一个活动触发了发放
+	Currency                   string                      // 发放活动钱包的货币
+
+	// 以下字段是可选的
+	sourceOrderId         int64           // 用于记录发放金额的来源订单id，比如首存活动的充值订单id
+	CashRequireAmountFlow decimal.Decimal // 活动触发后，可以对现金钱包增加流水要求
+}
+
+func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.GrantPromotionRequest {
+	gameTypeList := make([]*cashFlow.GameType, 0, len(g.Promotion.GameTypeList))
+	for _, gameType := range g.Promotion.GameTypeList {
+		gameTypeList = append(gameTypeList, &cashFlow.GameType{
+			Type:    gameType.Type,
+			SubType: gameType.SubType,
+		})
+	}
+	return &cashFlow.GrantPromotionRequest{
+		UserId:    g.UserId,
+		Currency:  g.Currency,
+		CompanyId: g.CompanyId,
+		PromotionList: []*cashFlow.PromotionInfo{
+			{
+				WalletType:                 MapPromotionModeToWalletType(g.Promotion.Mode),
+				Amount:                     g.PromotionAmount.String(),
+				PromotionId:                g.Promotion.Id,
+				RequireAmountFlow:          g.PromotionRequireAmountFlow.String(),
+				GameTypeList:               gameTypeList,
+				MergeDeposit:               false,
+				CashExtraRequireAmountFlow: g.CashRequireAmountFlow.String(),
+				TransactionId:              g.PromTransaction.GetNewUniqueKey(),
+			},
+		},
+	}
+}
+
+func MapPromotionModeToWalletType(mode promotion.PromotionMode) cashFlow.WalletType {
+	switch mode {
+	case promotion.PromotionMode_PromotionModeCash:
+		return cashFlow.WalletType_WalletTypeCash
+	case promotion.PromotionMode_PromotionModeGame:
+		return cashFlow.WalletType_WalletTypePromotion
+	default:
+		return cashFlow.WalletType_WalletTypeUnknown
+	}
+}
+
+func GrantPromotionBonusActivity(ctx context.Context, req *cashFlow.GrantPromotionRequest) (*cashFlow.GrantPromotionResponse, error) {
+	resp, err := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn()).GrantPromotion(ctx, req)
+	if err != nil {
+		return nil, errors.Errorf("GrantPromotion err(%+v)", err)
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GrantPromotion err(%+v)", resp.BaseResp)
+	}
+	return resp, nil
+}
+
+func GetUserActivity(ctx context.Context, userId int64) (*users.User, error) {
+	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil {
+		return nil, errors.Errorf("GetUserInfoByUserId err(%+v)", err)
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetUserInfoByUserId err(%+v)", resp.BaseResp)
+	}
+
+	return resp.User, nil
+}
+
+func GetCompanyActivity(ctx context.Context, companyId int64) (*users.Company, error) {
+	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
+	if err != nil {
+		return nil, errors.Errorf("GetCompanyDetails err(%+v)", err)
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetCompanyDetails err(%+v)", resp.BaseResp)
+	}
+
+	return resp.Element.Company, nil
+}
+
+func SumAmountForUserDepositActivity(ctx context.Context, req *cashFlow.SumAmountForUserDepositRequest) (decimal.Decimal, error) {
+	sumResp, err := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn()).SumAmountForUserDeposit(ctx, req)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit err(%+v)", err)
+	}
+	if sumResp.BaseResp.Code != svcErr.Success {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit err(%+v)", sumResp.BaseResp)
+	}
+
+	sum, err := decimal.NewFromString(sumResp.Sum)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("SumAmountForUserDeposit invalid resp (%+v)", sumResp)
+	}
+
+	return sum, nil
+}
+
+func ListPromotionTransactionActivity(ctx context.Context, where model.PromotionTransaction, start, end int64) ([]model.PromotionTransaction, error) {
+	return svcCtx.Dao.PromotionTransactionDao().List(ctx, where, start, end)
+}
+
+type PromotionReward struct {
+	PromotionMode          promotion.PromotionMode
+	Amount                 decimal.Decimal
+	PromotionId            int64
+	BonusRequireAmountFlow decimal.Decimal
+	GameTypeList           []model.GameType
+	MergeOrderAmount       bool
+	ExtraRequireAmountFlow decimal.Decimal
+	TransactionId          string
+	ConditionId            int64
+	ConditionCurrencyId    int64
+	UserId                 int64
+	Currency               string
+	PromotionKey           int32
+	UserJoinRecord         *model.UserJoinRecord
+}
+
+func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
+	gameTypes := make([]*cashFlow.GameType, 0, len(r.GameTypeList))
+	for _, t := range r.GameTypeList {
+		gameTypes = append(gameTypes, &cashFlow.GameType{
+			Type:    t.Type,
+			SubType: t.SubType,
+		})
+	}
+	return &cashFlow.PromotionInfo{
+		WalletType:                 r.PromotionModeToWalletType(),
+		Amount:                     r.Amount.String(),
+		PromotionId:                r.PromotionId,
+		RequireAmountFlow:          r.BonusRequireAmountFlow.String(),
+		GameTypeList:               gameTypes,
+		MergeDeposit:               r.MergeOrderAmount,
+		CashExtraRequireAmountFlow: r.ExtraRequireAmountFlow.String(),
+	}
+}
+
+func (r *PromotionReward) PromotionModeToWalletType() cashFlow.WalletType {
+	return MapPromotionModeToWalletType(r.PromotionMode)
+}
+
+func (r *PromotionReward) ToPromotionTransaction() *model.PromotionTransaction {
+	return &model.PromotionTransaction{
+		TransactionId:       r.TransactionId,
+		PromotionId:         r.PromotionId,
+		ConditionId:         r.ConditionId,
+		ConditionCurrencyId: r.ConditionCurrencyId,
+		UserId:              r.UserId,
+		Amount:              r.Amount,
+		Currency:            r.Currency,
+		Key:                 r.PromotionKey,
+	}
+}
+
+func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
+	transactions := make([]*model.PromotionTransaction, 0, len(rewards))
+	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
+	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
+	for _, reward := range rewards {
+		if reward.UserJoinRecord != nil {
+			reward.UserJoinRecord.CompleteTime = order.CreateTime
+			userJoinRecords = append(userJoinRecords, reward.UserJoinRecord)
+		}
+		// 无效金额和不需要记录交易情况（比如只是记录活动参与）直接返回nil
+		if reward.Amount.IsZero() {
+			continue
+		}
+		txn := reward.ToPromotionTransaction()
+		transactions = append(transactions, txn)
+		promotionInfo := reward.ToCashFlowPromotionInfo()
+		promotionInfo.TransactionId = txn.GetNewUniqueKey()
+		promotionInfoList = append(promotionInfoList, promotionInfo)
+	}
+	req := &cashFlow.GrantPromotionRequest{
+		MerchantUniqueOrderId: order.MerchantUniqueOrderId,
+		Currency:              order.Currency,
+		UserId:                order.UserId,
+		PromotionList:         promotionInfoList,
+		CompanyId:             order.CompanyId,
+	}
+	return transactions, userJoinRecords, req
+}
+
+func ListUserWalletActivity(ctx context.Context, req *finance.ListUserWalletRequest) (wallets []*finance.Wallet, err error) {
+	financeClient := finance.NewFinanceClient(svcCtx.FinanceCli.Conn())
+	resp, err := financeClient.ListUserWallet(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("finance.BatchListUserWallet rpc failed: %v", resp.BaseResp)
+	}
+	if len(resp.WalletList) == 0 {
+		return nil, errors.Errorf("finance.BatchListUserWallet can't find user wallet, req: %+v", req)
+	}
+	return resp.WalletList, nil
+}
+
+func SumUserAmountFlowActivity(ctx context.Context, req *finance.SumUserAmountFlowRequest) (result decimal.Decimal, err error) {
+	financeClient := finance.NewFinanceClient(svcCtx.FinanceCli.Conn())
+	sumAmountFlow, err := financeClient.SumUserAmountFlow(ctx, req)
+	if err != nil {
+		return decimal.Decimal{}, err
+	}
+	if sumAmountFlow == nil || sumAmountFlow.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("finance.SumUserAmountFlow rpc failed: %v", err)
+		return decimal.Decimal{}, errors.Errorf("finance.SumUserAmountFlow rpc failed: %v", sumAmountFlow.BaseResp)
+	}
+
+	amount, err := decimal.NewFromString(sumAmountFlow.TotalAmountFlow)
+	if err != nil {
+		return decimal.Decimal{}, errors.Errorf("sumAmountFlow.TotalAmountFlow to decimal err: %v", err)
+	}
+
+	return amount, nil
+}
+
+func GetLuckyWheelPromotionWorkflowId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(LuckyWheelPromotionWorkflowID, userId, currency, createTime)
+}
+
+func GetLuckyWheelPromotionDisbursementWorkflowId(userId int64, transactionId string) string {
+	return fmt.Sprintf(LuckyWheelPromotionDisbursementWorkflowID, userId, transactionId)
+}
+
+func GetRegisterPromotionWorkflowId(userId, createTime int64) string {
+	return fmt.Sprintf(RegisterPromotionWorkflowID, userId, createTime)
+}
+
+func GetDepositPromotionWorkflowId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(DepositPromotionWorkflowID, userId, currency, createTime)
+}
+
+func GetInvitePromotionDisbursementWorkflowId(userId int64, transactionId string) string {
+	return fmt.Sprintf(InvitePromotionDisbursementWorkflowID, userId, transactionId)
+}
+
+func GetInvitePromotionRegisterWorkflowId(userId int64) string {
+	return fmt.Sprintf(InvitePromotionWorkflowID, userId)
+}

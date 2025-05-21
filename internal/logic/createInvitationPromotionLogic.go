@@ -134,17 +134,16 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
 	if len(in.Promotion.CurrencyCode) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
-
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList) != len(in.Promotion.CurrencyCode) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 
 	if resp := l.validatePromotionCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
@@ -159,9 +158,8 @@ func (l *CreateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 		return resp
 	}
 
-	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); res != nil {
+		return res
 	}
 
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
@@ -208,19 +206,19 @@ func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 	for _, info := range in[0].InvitePromotionConditionCurrencyList {
 		// 禁止同一种货币重复配置
 		if _, ok := prevCurrencyInfoMap[info.Currency]; ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 		}
 		prevCurrencyInfoMap[info.Currency] = info
 	}
 	// 判断货币信息是否完整
 	if len(prevCurrencyInfoMap) != len(currencies) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 
 	// 先对第一个条件的所有货币信息进行判断
 	minInvitees, maxInvitees := in[0].MinInvitees, in[0].MaxInvitees
 	if minInvitees > maxInvitees {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorInvitePromotionMinInviteeMustLessThanMaxInvitee, svcErr.ErrorInvitePromotionMinInviteeMustLessThanMaxInvitee)
 	}
 	// 对第一个条件中第一个货币信息进行判断
 	for i := 1; i < len(in); i++ {
@@ -232,13 +230,13 @@ func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 		for _, info := range in[i].InvitePromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currentCurrencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currentCurrencyInfoMap[info.Currency] = info
 		}
 		// 判断货币信息是否完整
 		if len(currentCurrencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 		for currency, info := range currentCurrencyInfoMap {
 			if info.DepositAmountThreshold < prevCurrencyInfoMap[currency].DepositAmountThreshold ||
@@ -249,7 +247,7 @@ func (l *CreateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 
 		minInvitees, maxInvitees, prevCurrencyInfoMap = in[i].MinInvitees, in[i].MaxInvitees, currentCurrencyInfoMap
 		if minInvitees > maxInvitees {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorInvitePromotionMinInviteeMustLessThanMaxInvitee, svcErr.ErrorInvitePromotionMinInviteeMustLessThanMaxInvitee)
 		}
 	}
 	return nil

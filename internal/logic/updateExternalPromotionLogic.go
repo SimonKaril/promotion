@@ -33,7 +33,7 @@ func NewUpdateExternalPromotionLogic(ctx context.Context, svcCtx *svc.ServiceCon
 
 func (l *UpdateExternalPromotionLogic) validatePromotionRequest(in *promotion.UpdateExternalPromotionRequest, prom *model.ExternalPromotion) *promotion.BaseResponse {
 	if prom.Promotion.Key != int32(promotion.PromotionType_PromotionTypeExternal) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorPromotionKeyIsWrong, svcErr.ErrorPromotionKeyIsWrong)
 	}
 	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &prom.Promotion)
 	if response != nil {

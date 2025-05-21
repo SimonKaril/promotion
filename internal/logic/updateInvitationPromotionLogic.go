@@ -198,7 +198,7 @@ func (l *UpdateInvitationPromotionLogic) getCustomCurrencyAmountUpdateDetails(in
 
 func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.UpdateInvitationPromotionRequest, promo *model.InvitePromotion) *promotion.BaseResponse {
 	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeInvite) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorPromotionKeyIsWrong, svcErr.ErrorPromotionKeyIsWrong)
 	}
 
 	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
@@ -208,23 +208,22 @@ func (l *UpdateInvitationPromotionLogic) validatePromotionRequest(in *promotion.
 	in.Promotion.EventStart = startTime
 	if len(in.Promotion.CurrencyCode) == 0 {
 		l.Logger.Infof("promotion currency empty. invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyCodeIsNone, svcErr.ErrorCurrencyCodeIsNone)
 	}
 
 	in.Promotion.CurrencyCode = UniqueStringSlice(in.Promotion.CurrencyCode)
 
 	if len(in.InvitePromotionCustom.InvitePromotionCustomCurrencyList) != len(in.Promotion.CurrencyCode) {
 		l.Logger.Infof("promotion custom currency and currency mismatch invite promotion(%d) update(%+v)", promo.Id, in.Promotion)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 
 	if resp := l.validatePromoteCustom(in.InvitePromotionCustom, in.Promotion.CurrencyCode); resp != nil {
 		return resp
 	}
 
-	if err := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); err != nil {
-		l.Errorf("checkPromotionValid error:%v", err)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	if res := checkPromotionValid(in.InvitePromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeInvite); res != nil {
+		return res
 	}
 
 	sort.Slice(in.InvitePromotionConditionList, func(i, j int) bool {
@@ -259,19 +258,19 @@ func (l *UpdateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 	for _, info := range in[0].InvitePromotionConditionCurrencyList {
 		// 禁止同一种货币重复配置
 		if _, ok := prevCurrencyInfoMap[info.Currency]; ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 		}
 		prevCurrencyInfoMap[info.Currency] = info
 	}
 	// 判断货币信息是否完整
 	if len(prevCurrencyInfoMap) != len(currencies) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 
 	// 先对第一个条件的所有货币信息进行判断
 	minInvitees, maxInvitees := in[0].MinInvitees, in[0].MaxInvitees
 	if minInvitees > maxInvitees {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorInvitePromotionMinInviteeMustLessThanMaxInvitee, svcErr.ErrorInvitePromotionMinInviteeMustLessThanMaxInvitee)
 	}
 	// 对第一个条件中第一个货币信息进行判断
 	for i := 1; i < len(in); i++ {
@@ -283,13 +282,13 @@ func (l *UpdateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 		for _, info := range in[0].InvitePromotionConditionCurrencyList {
 			// 禁止同一种货币重复配置
 			if _, ok := currentCurrencyInfoMap[info.Currency]; ok {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+				return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 			}
 			currentCurrencyInfoMap[info.Currency] = info
 		}
 		// 判断货币信息是否完整
 		if len(currentCurrencyInfoMap) != len(currencies) {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 		for currency, info := range currentCurrencyInfoMap {
 			if info.DepositAmountThreshold < prevCurrencyInfoMap[currency].DepositAmountThreshold ||
@@ -300,7 +299,7 @@ func (l *UpdateInvitationPromotionLogic) validatePromoteConditions(in []*promoti
 
 		minInvitees, maxInvitees, prevCurrencyInfoMap = in[i].MinInvitees, in[i].MaxInvitees, currentCurrencyInfoMap
 		if minInvitees > maxInvitees {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorInvitePromotionMinInviteeMustLessThanMaxInvitee, svcErr.ErrorInvitePromotionMinInviteeMustLessThanMaxInvitee)
 		}
 	}
 	return nil
@@ -315,14 +314,14 @@ func (l *UpdateInvitationPromotionLogic) validatePromoteCustom(in *promotion.Inv
 	for _, info := range in.InvitePromotionCustomCurrencyList {
 		// 禁止同一种货币重复配置
 		if _, ok := currencyInfoMap[info.Currency]; ok {
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			return packageBaseResponse(svcErr.SvcErrorCurrencyIsDuplicate, svcErr.ErrorCurrencyIsDuplicate)
 		}
 		currencyInfoMap[info.Currency] = info
 	}
 
 	// 判断货币信息是否完整
 	if len(currencyInfoMap) != len(currencies) {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 	}
 	return nil
 }
