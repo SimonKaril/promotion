@@ -3,6 +3,7 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
@@ -88,7 +89,7 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeInvite),
 		Promotion:                  &invitePromotion.Promotion,
 	}
-	var grantResp string
+	var grantResp *cashFlow.GrantPromotionResponse
 	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
 	if err != nil {
 		return "", err
