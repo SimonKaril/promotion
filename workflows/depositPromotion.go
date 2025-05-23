@@ -381,7 +381,7 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 	// 多币种完成
 	if firstDepositProm.Promotion.RequireEveryCurrency {
 		// 只有在多币种首笔订单条件下，才会赋值currency用于后续判断该币种下的首次充值订单
-		currency = order.DepositConfig.Currency
+		currency = order.Currency
 		// 判断是否是最后一笔订单
 		// 如果是最后一笔订单，则需要更新参与完成状态
 		// 如果不是最后一笔订单，则不需要更新参与完成状态
