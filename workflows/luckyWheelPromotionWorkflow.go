@@ -99,7 +99,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	walletTotalAmountFlow, _ := decimal.NewFromString(wallets[0].TotalAmountFlow)
 	currentWalletRequireAmountFlow := walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow)
 	if currentWalletRequireAmountFlow.GreaterThan(decimal.Zero) {
-		return "", fmt.Errorf("user:%d withdraw require amount flow is not reached: %d", userId, currentWalletRequireAmountFlow.IntPart())
+		return fmt.Sprintf("user:%d withdraw require amount flow is not reached: %d", userId, currentWalletRequireAmountFlow.IntPart()), nil
 	}
 
 	var company *users.Company
