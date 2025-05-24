@@ -413,12 +413,12 @@ func (p *MQSubHandler) applyDepositPromotion(ctx context.Context, depositProm *m
 	// 不能超过当日优惠最大限
 	var promotionLimit map[string]int64
 	_ = json.Unmarshal(depositProm.Promotion.DailyPromotionLimit, &promotionLimit)
-	if promotionLimit != nil && promotionLimit[order.DepositConfig.Currency] > 0 {
+	if promotionLimit != nil && promotionLimit[order.Currency] > 0 {
 		sum, err := p.sumPromotionDailyAmount(ctx, order.CreateTime, depositProm.PromotionId, conditionCurrency.Currency)
 		if err != nil {
 			return nil, err
 		}
-		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
+		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.Currency])) {
 			logx.WithContext(ctx).Infof("Exceed the daily promotion limit, orderId: %v, depositPromotionId: %v", order.MerchantUniqueOrderId, depositProm.Id)
 			return nil, nil
 		}
@@ -481,7 +481,7 @@ func (p *MQSubHandler) applyFirstDepositPromotion(ctx context.Context, firstDepo
 	// 多币种完成
 	if firstDepositProm.Promotion.RequireEveryCurrency {
 		// 只有在多币种首笔订单条件下，才会赋值currency用于后续判断该币种下的首次充值订单
-		currency = order.DepositConfig.Currency
+		currency = order.Currency
 		// 判断是否是最后一笔订单
 		// 如果是最后一笔订单，则需要更新参与完成状态
 		// 如果不是最后一笔订单，则不需要更新参与完成状态

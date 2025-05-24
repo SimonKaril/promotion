@@ -33,10 +33,10 @@ func (x firstDepositConditionCurrencyLocator) GetCurrencyInfo(currency string) *
 
 func (p *MQSubHandler) lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
-	firstDepositPromCondSorter(firstDepositProm.FirstDepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
+	firstDepositPromCondSorter(firstDepositProm.FirstDepositPromotionConditionList).SortByTargetCurrency(order.Currency)
 
 	for _, condition := range firstDepositProm.FirstDepositPromotionConditionList {
-		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
 		logx.WithContext(ctx).Infof("lookupFirstDepositPromotionCondition conditionCurrency: %+v", conditionCurrency)
 		if conditionCurrency == nil {
 			continue
