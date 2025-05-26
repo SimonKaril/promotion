@@ -105,6 +105,8 @@ type (
 	ListPromotionByTransactionIdsResponse        = promotion.ListPromotionByTransactionIdsResponse
 	ListPromotionRequest                         = promotion.ListPromotionRequest
 	ListPromotionResponse                        = promotion.ListPromotionResponse
+	ListValidPromotionRequest                    = promotion.ListValidPromotionRequest
+	ListValidPromotionResponse                   = promotion.ListValidPromotionResponse
 	LocalizedContent                             = promotion.LocalizedContent
 	LotteryTimes                                 = promotion.LotteryTimes
 	LuckyWheelPromotion                          = promotion.LuckyWheelPromotion
@@ -184,6 +186,7 @@ type (
 		GetUserPromotionAmountFlow(ctx context.Context, in *GetUserPromotionAmountFlowRequest, opts ...grpc.CallOption) (*GetUserPromotionAmountFlowResponse, error)
 		GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error)
 		GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error)
+		ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -375,4 +378,9 @@ func (m *defaultPromotionZrpcClient) GetUserRelationInvitee(ctx context.Context,
 func (m *defaultPromotionZrpcClient) GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetUserAllRelationInvitee(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ListValidPromotion(ctx, in, opts...)
 }
