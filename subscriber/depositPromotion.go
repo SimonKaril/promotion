@@ -47,10 +47,10 @@ const (
 
 func (p *MQSubHandler) lookupDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, timezone string) (*model.DepositPromotionCondition, *model.DepositConditionCurrency, error) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
-	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
+	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.Currency)
 
 	for _, condition := range depositProm.DepositPromotionConditionList {
-		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
 		if conditionCurrency == nil {
 			continue
 		}

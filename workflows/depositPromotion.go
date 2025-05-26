@@ -214,10 +214,10 @@ func (x depositConditionCurrencyLocator) GetCurrencyInfo(currency string) *model
 
 func lookupDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, depositProm *model.DepositPromotion, timezone string) (*model.DepositPromotionCondition, *model.DepositConditionCurrency, error) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
-	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
+	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.Currency)
 
 	for _, condition := range depositProm.DepositPromotionConditionList {
-		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
 		ok, err := checkDepositPromotionConditionIsOk(ctx, order, depositProm, &condition, conditionCurrency, timezone)
 		if err != nil {
 			return nil, nil, errors.Wrapf(err, "checkDepositPromotionConditionIsOk err")
@@ -314,12 +314,12 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 	// 不能超过当日优惠最大限
 	var promotionLimit map[string]int64
 	_ = json.Unmarshal(depositProm.Promotion.DailyPromotionLimit, &promotionLimit)
-	if promotionLimit != nil && promotionLimit[order.DepositConfig.Currency] > 0 {
+	if promotionLimit != nil && promotionLimit[order.Currency] > 0 {
 		sum, err := sumPromotionDailyAmount(ctx, order.CreateTime, depositProm.PromotionId, conditionCurrency.Currency)
 		if err != nil {
 			return nil, err
 		}
-		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.DepositConfig.Currency])) {
+		if sum.Add(promAmount).GreaterThan(decimal.NewFromInt(promotionLimit[order.Currency])) {
 			logx.WithContext(ctx).Infof("Promotion daily limit exceeded, promotionId: %d, order: %+v", depositProm.PromotionId, order)
 			return nil, nil
 		}
@@ -381,7 +381,7 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 	// 多币种完成
 	if firstDepositProm.Promotion.RequireEveryCurrency {
 		// 只有在多币种首笔订单条件下，才会赋值currency用于后续判断该币种下的首次充值订单
-		currency = order.DepositConfig.Currency
+		currency = order.Currency
 		// 判断是否是最后一笔订单
 		// 如果是最后一笔订单，则需要更新参与完成状态
 		// 如果不是最后一笔订单，则不需要更新参与完成状态
@@ -441,10 +441,10 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 
 func lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency) {
 	// 按照活动条件对应的单比满/总额满金额，倒序排序
-	firstDepositPromCondSorter(firstDepositProm.FirstDepositPromotionConditionList).SortByTargetCurrency(order.DepositConfig.Currency)
+	firstDepositPromCondSorter(firstDepositProm.FirstDepositPromotionConditionList).SortByTargetCurrency(order.Currency)
 
 	for _, condition := range firstDepositProm.FirstDepositPromotionConditionList {
-		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.DepositConfig.Currency)
+		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
 		if order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
 			return &condition, conditionCurrency
 		}
