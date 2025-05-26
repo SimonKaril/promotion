@@ -201,3 +201,8 @@ func (s *PromotionServer) GetUserAllRelationInvitee(ctx context.Context, in *pro
 	l := logic.NewGetUserAllRelationInviteeLogic(ctx, s.svcCtx)
 	return l.GetUserAllRelationInvitee(in)
 }
+
+func (s *PromotionServer) ListValidPromotion(ctx context.Context, in *promotion.ListValidPromotionRequest) (*promotion.ListValidPromotionResponse, error) {
+	l := logic.NewListValidPromotionLogic(ctx, s.svcCtx)
+	return l.ListValidPromotion(in)
+}

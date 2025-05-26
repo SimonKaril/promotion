@@ -230,6 +230,16 @@ message ListPromotionResponse {
   Pagination pagination = 3;
 }
 
+message ListValidPromotionRequest {
+  int64 companyId = 1;
+  repeated int64 promotionIds = 2;
+}
+
+message ListValidPromotionResponse {
+  BaseResponse baseResp = 1;
+  repeated Promotion promotionList = 2;
+}
+
 message GetPromotionRequest {
   int64 id = 1;
   PromotionType key = 2;
@@ -1124,4 +1134,5 @@ service promotion {
   rpc GetUserPromotionAmountFlow(GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
   rpc GetUserRelationInvitee(GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
   rpc GetUserAllRelationInvitee(GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
+  rpc ListValidPromotion(ListValidPromotionRequest) returns (ListValidPromotionResponse);
 }
