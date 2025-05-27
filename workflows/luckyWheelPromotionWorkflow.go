@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 	"time"
@@ -28,13 +29,18 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	}
 
 	ctx = workflow.WithActivityOptions(ctx, options)
+
+	traceId := GetDepositPromotionTraceId(userId, createTime, currency)
+	traceCtx := GetTraceCtxFromTraceId(traceId)
+	logx.WithContext(traceCtx).Infof("LuckyWheelPromotionWorkflow start")
+
 	var user *users.User
 	err := workflow.ExecuteActivity(ctx, GetUserActivity, userId).Get(ctx, &user)
 	if err != nil {
 		return "", err
 	}
 	var prom *model.LuckyWheelPromotion
-	err = workflow.ExecuteActivity(ctx, GetAvailableLuckyWheelPromotionActivity, user.CompanyId, createTime).Get(ctx, &prom)
+	err = workflow.ExecuteActivity(ctx, GetAvailableLuckyWheelPromotionActivity, traceId, user.CompanyId, createTime).Get(ctx, &prom)
 	if err != nil {
 		return "", err
 	}
@@ -135,6 +141,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		UserAmountFlow:  userAmountFlow,
 		Prom:            prom,
 		Timezone:        company.CompanyExtra.Timezone,
+		TraceId:         traceId,
 	}).Get(ctx, &message)
 	if err != nil {
 		return "", err

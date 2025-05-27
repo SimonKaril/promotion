@@ -17,24 +17,26 @@ import (
 	"time"
 )
 
-func GetAvailableLuckyWheelPromotionActivity(ctx context.Context, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
+func GetAvailableLuckyWheelPromotionActivity(ctx context.Context, traceId string, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
+	traceCtx := logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: traceId})
+
 	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx,
 		db.PromotionCompanyScope(companyId),
 		db.EventTimeScope(happenedTime),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)))
 	if err != nil {
-		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
+		logx.WithContext(traceCtx).Errorf("PromotionDao.List err: %v", err)
 		return nil, err
 	}
 	if len(promotions) == 0 {
-		logx.WithContext(ctx).Infof("can't find available lucky wheel promotion err: %v", err)
+		logx.WithContext(traceCtx).Infof("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 
 	luckyWheelPromotion, err := svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotions[0].Id)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
+		logx.WithContext(traceCtx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
 		return nil, err
 	}
 
@@ -92,16 +94,19 @@ type ProcessLuckyWheelActivityContext struct {
 	UserAmountFlow  *model.UserAmountFlow
 	Prom            *model.LuckyWheelPromotion
 	Timezone        string
+	TraceId         string
 }
 
 func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) (string, error) {
+	traceCtx := GetTraceCtxFromTraceId(data.TraceId)
+
 	data.TotalAmountFlow = data.TotalAmountFlow.Add(data.UserAmountFlow.WithdrawAmountFlow)
-	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(ctx, data.Prom.PromotionId, data.UserId)
+	redisLock, err := AcquireLockUserForGrantLuckyLotteryTimes(traceCtx, data.Prom.PromotionId, data.UserId)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", data.Prom.PromotionId, err)
+		logx.WithContext(traceCtx).Errorf("try to get promotion:%d, AcquireLockForGrantLuckyLotteryTimes error(%v)", data.Prom.PromotionId, err)
 		return "", err
 	}
-	defer pUtils.Unlock(ctx, redisLock)
+	defer pUtils.Unlock(traceCtx, redisLock)
 
 	currencyToCondCurrencies := getLuckyWheelCurrencyConditions(data.Prom)
 	condCurrencies, ok := currencyToCondCurrencies[data.UserAmountFlow.Currency]
@@ -109,7 +114,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return fmt.Sprintf("can't find condCurrency for user: %d, promotion: %d, currency: %s", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId, data.UserAmountFlow.Currency), nil
 	}
 
-	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(ctx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies)
+	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(traceCtx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies)
 	if err != nil {
 		return "", err
 	}
@@ -118,7 +123,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return fmt.Sprintf("UserSpinTimesRecord: no condition currencies, userId: %d, promotion: %d", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId), nil
 	}
 
-	err = updateUserSpinTimesRecord(ctx, data.Prom.PromotionId, data.UserId, meetCondCurrencies, data.Timezone)
+	err = updateUserSpinTimesRecord(traceCtx, data.Prom.PromotionId, data.UserId, meetCondCurrencies, data.Timezone)
 	if err != nil {
 		return "", err
 	}
