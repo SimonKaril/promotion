@@ -45,6 +45,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 
 	var proms []model.RegisterPromotion
 	err = workflow.ExecuteActivity(ctx, GetRegisterPromotionActivity, user).Get(ctx, &proms)
+
 	if err != nil {
 		return "", err
 	}

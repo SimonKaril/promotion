@@ -36,6 +36,9 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	}
 
 	ctx = workflow.WithActivityOptions(ctx, options)
+	traceId := GetDepositPromotionTraceId(order.UserId, order.CreateTime, order.Currency)
+	traceCtx := GetTraceCtxFromTraceId(traceId)
+	logx.WithContext(traceCtx).Infof("DepositPromotionWorkflow start")
 
 	var user *users.User
 	err := workflow.ExecuteActivity(ctx, GetUserActivity, order.UserId).Get(ctx, &user)
@@ -79,7 +82,7 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	}
 
 	var resp *cashFlow.GrantPromotionResponse
-	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, user, company.CompanyExtra.Timezone, &order, promotions).Get(ctx, &resp)
+	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, traceId, user, company.CompanyExtra.Timezone, &order, promotions).Get(ctx, &resp)
 	if err != nil {
 		return "", err
 	}
@@ -103,17 +106,19 @@ func ListAvailableDepositPromotionActivity(ctx context.Context, user *users.User
 	return promotions, nil
 }
 
-func ApplyEligiblePromotionsActivity(ctx context.Context, user *users.User, timezone string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
+func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *users.User, timezone string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
+	traceCtx := GetTraceCtxFromTraceId(traceId)
+
 	var rewards []PromotionReward
 	var locks []*redis.RedisLock
 	defer func() {
 		for _, l := range locks {
-			pUtils.Unlock(ctx, l)
+			pUtils.Unlock(traceCtx, l)
 		}
 	}()
 
 	for _, promo := range promotions {
-		lock, err := acquireLockIfNeeded(ctx, &promo, user.Id)
+		lock, err := acquireLockIfNeeded(traceCtx, &promo, user.Id)
 		if err != nil {
 			return nil, err
 		}
@@ -121,25 +126,25 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, user *users.User, time
 			locks = append(locks, lock)
 		}
 		// 找出该订单与该活动所能达成的奖励信息
-		reward, err := processPromotion(ctx, &promo, user, order, timezone)
+		reward, err := processPromotion(traceCtx, &promo, user, order, timezone)
 		if err != nil {
 			return nil, err
 		}
 		// 未触发奖励则跳过
 		if reward == nil {
-			logx.WithContext(ctx).Infof("promotion %d not triggered", promo.Id)
+			logx.WithContext(traceCtx).Infof("promotion %d not triggered", promo.Id)
 			continue
 		}
 		rewards = append(rewards, *reward)
 		// 如果是游戏活动，则只触发一次，并且标记合并订单金额
 		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
-			logx.WithContext(ctx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
+			logx.WithContext(traceCtx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
 			rewards = []PromotionReward{*reward}
 			break
 		}
 	}
 
-	logx.WithContext(ctx).Infof("rewards: %+v for order: %d", rewards, order.Id)
+	logx.WithContext(traceCtx).Infof("rewards: %+v for order: %d", rewards, order.Id)
 
-	return grantRewards(ctx, rewards, order)
+	return grantRewards(traceCtx, rewards, order)
 }

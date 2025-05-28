@@ -70,7 +70,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
 	luckyWheelPromW.RegisterActivity(GetUserActivity)
 	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
-	luckyWheelPromW.RegisterActivity(GetUserJoinPromotionStartTimeActivity)
+	luckyWheelPromW.RegisterActivity(GetUserJoinedRecord)
 	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
 	luckyWheelPromW.RegisterActivity(SumAmountForUserDepositActivity)
 	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
@@ -347,4 +347,16 @@ func GetInvitePromotionDisbursementWorkflowId(userId int64, transactionId string
 
 func GetInvitePromotionRegisterWorkflowId(userId int64) string {
 	return fmt.Sprintf(InvitePromotionWorkflowID, userId)
+}
+
+func GetDepositPromotionTraceId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(DepositPromotionTraceID, userId, currency, createTime)
+}
+
+func GetLuckyWheelPromotionTraceId(userId, createTime int64, currency string) string {
+	return fmt.Sprintf(LuckyWheelPromotionTraceID, userId, currency, createTime)
+}
+
+func GetTraceCtxFromTraceId(traceId string) context.Context {
+	return logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: traceId})
 }
