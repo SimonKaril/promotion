@@ -30,7 +30,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 
 	ctx = workflow.WithActivityOptions(ctx, options)
 
-	traceId := GetDepositPromotionTraceId(userId, createTime, currency)
+	traceId := GetLuckyWheelPromotionTraceId(userId, createTime, currency)
 	traceCtx := GetTraceCtxFromTraceId(traceId)
 	logx.WithContext(traceCtx).Infof("LuckyWheelPromotionWorkflow start")
 
