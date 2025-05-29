@@ -44,6 +44,10 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 		return "", err
 	}
 
+	if tran == nil {
+		return "", errors.New(fmt.Sprintf("transaction %s not found", input.TransactionId))
+	}
+
 	invitePromotion := tran.Extra.Data().InvitePromotionSnapshot
 	if invitePromotion == nil {
 		return "", errors.Errorf("invite promotion of promotion transaction: %d is nil", tran.Id)
