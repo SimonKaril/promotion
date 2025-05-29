@@ -9,7 +9,6 @@ import (
 
 func Test_depositPromCondSorter_SortByTargetCurrency(t *testing.T) {
 	// Prepare example data
-
 	conditions := []model.DepositPromotionCondition{
 		{
 			Id: 1,
