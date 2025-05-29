@@ -1,20 +1,13 @@
 package subscriber
 
 import (
-	"context"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
-	"github.com/zeromicro/go-zero/core/logx"
 	"testing"
-
-	"go.opentelemetry.io/otel/trace"
 )
 
 func Test_depositPromCondSorter_SortByTargetCurrency(t *testing.T) {
-	traceCtx2 := logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: trace.TraceID{}.String()})
-	logx.WithContext(traceCtx2).Infof("la la la 2")
-
 	// Prepare example data
 	conditions := []model.DepositPromotionCondition{
 		{
