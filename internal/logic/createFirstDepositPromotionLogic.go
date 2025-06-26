@@ -12,7 +12,6 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"github.com/shopspring/decimal"
@@ -63,16 +62,19 @@ func (l *CreateFirstDepositPromotionLogic) validatePromotionRequest(in *promotio
 		return res
 	}
 
-	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
+	/*
+		允许活动多开，不再检查是否存在时间上的冲突
+	*/
+	//count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+	//	db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+	//	db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeFirstDeposit)),
+	//	db.PromotionCompanyScope(in.Promotion.CompanyId))
+	//if err != nil {
+	//	return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	//}
+	//if count > 0 {
+	//	return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	//}
 
 	return nil
 }
