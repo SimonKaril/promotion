@@ -140,6 +140,10 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
+	if in.DrawEndTime != 0 && in.DrawEndTime < in.Promotion.EventEnd {
+		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
+	}
+
 	if in.Promotion.MemberCreateEnd <= in.Promotion.MemberCreateStart {
 		return packageBaseResponse(svcErr.SvcErrorMemberTimeIsInvalid, svcErr.ErrorMemberTimeIsInvalid)
 	}
@@ -160,15 +164,29 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return res
 	}
 
-	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+	proms, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx,
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+
+	for _, p := range proms {
+		luckyWheelProm, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
+		if err != nil {
+			l.Errorf("get lucky wheel promotion by promotion id %d error: %+v", p.Id, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		}
+		// 已存在活动的有效结束时间，旧数据没有DrawEndTime字段
+		endTime := luckyWheelProm.Promotion.EventEnd
+		if luckyWheelProm.Extra.Data().DrawEndTime != 0 {
+			endTime = luckyWheelProm.Extra.Data().DrawEndTime
+		}
+
+		// 检查新活动的时间是否与已存在的活动冲突
+		if in.Promotion.EventStart <= endTime {
+			return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+		}
 	}
 
 	return nil
