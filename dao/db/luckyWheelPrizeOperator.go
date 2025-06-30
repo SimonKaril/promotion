@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"time"
@@ -42,7 +43,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 		}
 
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
-		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.TimesLimit > 0 && prize.TimesAwarded >= prize.TimesLimit) {
+		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.Extra.Data().TimesLimit > 0 && prize.Extra.Data().TimesAwarded >= prize.Extra.Data().TimesLimit) {
 			awarded = false
 		}
 		// 找到当日的用户抽奖次数记录
@@ -73,9 +74,11 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 
 		if awarded {
 			// 记录累计送出的奖励
+			extra := prize.Extra.Data()
+			extra.TimesAwarded += 1
 			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{
 				AmountAwarded: prize.AmountAwarded + prize.Bonus,
-				TimesAwarded:  prize.TimesAwarded + 1,
+				Extra:         datatypes.NewJSONType[model.LuckyWheelPrizeExtra](extra),
 			}).Error; err != nil {
 				return err
 			}
@@ -151,7 +154,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		}
 		originPrize.AmountAwarded = prize.AmountAwarded
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
-		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.TimesLimit > 0 && prize.TimesAwarded >= prize.TimesLimit) {
+		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.Extra.Data().TimesLimit > 0 && prize.Extra.Data().TimesAwarded >= prize.Extra.Data().TimesLimit) {
 			awarded = false
 			return nil
 		}

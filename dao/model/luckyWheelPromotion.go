@@ -70,7 +70,11 @@ func (LuckyWheelConditionCurrency) TableName() string {
 	return TableNamePromotionConditionCurrency
 }
 
-type LuckyWheelPrizeExtra struct{}
+type LuckyWheelPrizeExtra struct {
+	TimesLimit   int32 // 奖品限制抽奖次数
+	TimesAwarded int32 // 已发放次数
+
+}
 
 // LuckyWheelPrize 幸运转盘奖品表
 type LuckyWheelPrize struct {
@@ -80,9 +84,7 @@ type LuckyWheelPrize struct {
 	Currency                             string                                   `gorm:"column:currency;not null;comment:币种;" json:"currency"`    // 币种
 	Bonus                                int64                                    `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"` // 奖金
 	AmountLimit                          int64                                    `gorm:"column:amount_limit;not null;default:0;comment:奖励上限" json:"amount_limit"`
-	TimesLimit                           int32                                    `gorm:"column:times_limit;not null;default:0;comment:发放次数限制" json:"times_limit"` // 发放次数限制
 	AmountAwarded                        int64                                    `gorm:"column:amount_awarded;not null;default:0;comment:已发放奖励" json:"amount_awarded"`
-	TimesAwarded                         int32                                    `gorm:"column:times_awarded;not null;default:0;comment:已发放次数" json:"times_awarded"`                                                   // 已发放次数
 	Probability                          int32                                    `gorm:"column:probability;not null;comment:概率" json:"probability"`                                                                    // 概率
 	PromotionRequireAmountFlowMultiplier decimal.Decimal                          `gorm:"column:promotion_require_amount_flow_multiplier;not null;comment:活动要求的流水金额乘数" json:"promotion_require_amount_flow_multiplier"` // 活动要求的流水金额乘数
 	CreateTime                           int64                                    `gorm:"column:create_time;not null;autoCreateTime:milli" json:"create_time"`

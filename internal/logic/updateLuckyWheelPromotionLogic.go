@@ -176,7 +176,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 		var timesAwarded int32
 		if prize, ok := prevPrizeMap[p.Id]; ok {
 			amountAwarded = prize.AmountAwarded
-			timesAwarded = prize.TimesAwarded
+			timesAwarded = prize.Extra.Data().TimesAwarded
 			delete(prevPrizeMap, prize.Id)
 		}
 		upsertPrizes = append(upsertPrizes, model.LuckyWheelPrize{
@@ -184,10 +184,9 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			PromotionReferId:                     promo.Id,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
-			TimesLimit:                           p.TimesLimit,
+			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: timesAwarded}),
 			Currency:                             p.Currency,
 			AmountAwarded:                        amountAwarded,
-			TimesAwarded:                         timesAwarded,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
 		})

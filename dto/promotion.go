@@ -353,8 +353,8 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		Probability:                          m.Probability,
 		AmountLimit:                          m.AmountLimit,
 		AmountAwarded:                        m.AmountAwarded,
-		TimesLimit:                           m.TimesLimit,
-		TimesAwarded:                         m.TimesAwarded,
+		TimesLimit:                           m.Extra.Data().TimesLimit,
+		TimesAwarded:                         m.Extra.Data().TimesAwarded,
 	}
 }
 

@@ -104,7 +104,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 			Currency:                             p.Currency,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
-			TimesLimit:                           p.TimesLimit,
+			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: 0}),
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
 		})
