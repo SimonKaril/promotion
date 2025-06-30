@@ -492,6 +492,8 @@ message LuckyWheelPromotionPrize {
   int64 amountLimit = 6;
   int64 amountAwarded = 7;
   string currency = 8;
+  int32 timesLimit = 9;
+  int32 timesAwarded = 10;
 }
 
 message LuckyWheelPromotionCondition {
@@ -525,6 +527,7 @@ message LuckyWheelPromotion {
   int64 updaterId = 7;
   int64 createTime = 8;
   int64 updateTime = 9;
+  int64 drawEndTime = 10;
 }
 
 message LuckyWheelPromotionPrizeCreate {
@@ -533,6 +536,8 @@ message LuckyWheelPromotionPrizeCreate {
   int32 probability = 3;
   int64 amountLimit = 4;
   string currency = 5;
+  int32 timesLimit = 6;
+  int32 timesAwarded = 7;
 }
 
 message LuckyWheelPromotionConditionCreate {//转盘送的优惠条件是每个币种对应一个condition
@@ -556,6 +561,7 @@ message CreateLuckyWheelPromotionRequest {
   repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;//优惠条件设置
   repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;//奖金设置，其实应该放在优惠条件中，这里前端会一起把多个币种的奖金设置一起传过来
   int64 creatorId = 4;
+  int64 drawEndTime = 5;
 }
 
 message CreateLuckyWheelPromotionResponse {
@@ -735,6 +741,8 @@ message LuckyWheelPromotionPrizeUpdate {
   int32 probability = 4;
   int64 amountLimit = 5;
   string currency = 6;
+  int32 timesLimit = 7;
+  int32 timesAwarded = 8;
 }
 
 message LuckyWheelPromotionConditionUpdate {
@@ -763,6 +771,7 @@ message UpdateLuckyWheelPromotionRequest {
   int64 updaterId = 5;
   int64 createTime = 6;
   int64 updateTime = 7;
+  int64 drawEndTime = 8;
 }
 
 message UpdateLuckyWheelPromotionResponse {

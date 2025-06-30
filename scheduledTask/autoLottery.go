@@ -59,7 +59,7 @@ func (l *luckyWheelPromotion) run() {
 	}
 
 	for _, p := range proms {
-		if p.Promotion.EventEnd >= time.Now().UnixMilli() {
+		if p.Extra.Data().DrawEndTime >= time.Now().UnixMilli() {
 			continue
 		}
 		if !p.Promotion.AutoLottery {
@@ -303,7 +303,7 @@ func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context,
 		// 这里目的要先判断是否已经没有奖了，没有奖了就把所有用户剩余次数清空
 		currencyToNoPrize := make(map[string]bool)
 		for _, prizes := range currencyToPrizes {
-			currencyToNoPrize[prizes[0].Currency] = instrument.IsPrizeAllLimited(prizes)
+			currencyToNoPrize[prizes[0].Currency] = instrument.IsPrizeOrTimesAllLimited(prizes)
 		}
 		var i int64
 		for i = 0; i < count; i += pageSizeLimit {

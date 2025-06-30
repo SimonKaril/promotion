@@ -194,6 +194,8 @@ create table `lucky_wheel_prize`
     `bonus`                       bigint                not null default 0 comment '奖金',
     `amount_limit`                bigint                not null default 0 comment '奖励上限',
     `amount_awarded`              bigint                not null default 0 comment '已发放奖励',
+    `times_limit`                 bigint                not null default 0 comment '次数限制',
+    `times_awarded`               bigint                not null default 0 comment '已发放次数',
     `probability`                 int                   not null default 0 comment '概率',
     `promotion_require_amount_flow_multiplier`  decimal(10,4)         not null default 0 comment '流水倍数',
     `extra`                       json                  null comment '扩展字段',

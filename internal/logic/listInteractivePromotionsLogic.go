@@ -34,7 +34,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 
 	scopes := []db.Scopef{
 		db.PromotionKeyInScope(keys),
-		db.EventTimeScope(now), db.PromotionCompanyScope(in.CompanyId),
+		db.EventTimeScope(now), db.PromotionCompanyScope(in.CompanyId), // todo:对于轮盘送，需要将活动开始时间-活动结束时间改为活动开始时间-抽奖结束时间
 	}
 	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
 	if err != nil {

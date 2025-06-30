@@ -104,6 +104,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 			Currency:                             p.Currency,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
+			TimesLimit:                           p.TimesLimit,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
 		})
@@ -113,7 +114,10 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		Promotion:               prom,
 		LuckyWheelConditionList: luckyWheelConditionList,
 		LuckyWheelPrizeList:     luckyWheelPrizeList,
-		CreatorId:               in.CreatorId,
+		Extra: datatypes.NewJSONType(model.LuckyWheelPromotionExtra{
+			DrawEndTime: in.DrawEndTime,
+		}),
+		CreatorId: in.CreatorId,
 	}
 
 	created, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Create(l.ctx, &m)

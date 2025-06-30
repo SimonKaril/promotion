@@ -42,7 +42,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 		}
 
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
-		if prize.Bonus+prize.AmountAwarded > prize.AmountLimit {
+		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.TimesLimit > 0 && prize.TimesAwarded >= prize.TimesLimit) {
 			awarded = false
 		}
 		// 找到当日的用户抽奖次数记录
@@ -73,7 +73,10 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 
 		if awarded {
 			// 记录累计送出的奖励
-			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Update("amount_awarded", prize.AmountAwarded+prize.Bonus).Error; err != nil {
+			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{
+				AmountAwarded: prize.AmountAwarded + prize.Bonus,
+				TimesAwarded:  prize.TimesAwarded + 1,
+			}).Error; err != nil {
 				return err
 			}
 			// 记录奖励流水
@@ -148,7 +151,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		}
 		originPrize.AmountAwarded = prize.AmountAwarded
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
-		if prize.Bonus+prize.AmountAwarded > prize.AmountLimit {
+		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.TimesLimit > 0 && prize.TimesAwarded >= prize.TimesLimit) {
 			awarded = false
 			return nil
 		}

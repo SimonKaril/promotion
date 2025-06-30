@@ -20,9 +20,13 @@ func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
 	return start, end
 }
 
-func IsPrizeAllLimited(prizes []*model.LuckyWheelPrize) bool {
+func IsPrizeOrTimesAllLimited(prizes []*model.LuckyWheelPrize) bool {
+	// todo:由于新增了派发次数限制，需要判断所有奖项的派发次数是否都已达到限制，并且为了向前兼容，仍然需要判断所有奖项的派发金额是否都已达到限制
 	for _, prize := range prizes {
-		if prize.Bonus+prize.AmountAwarded < prize.AmountLimit {
+		if prize.TimesLimit > 0 && prize.TimesAwarded < prize.TimesLimit {
+			return false
+		}
+		if prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded < prize.AmountLimit {
 			return false
 		}
 	}
@@ -57,7 +61,9 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 		}
 	}
 
-	if awarded != nil && awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit {
+	if awarded != nil &&
+		((awarded.AmountLimit > 0 && awarded.Bonus+awarded.AmountAwarded > awarded.AmountLimit) ||
+			(awarded.TimesLimit > 0 && awarded.TimesAwarded >= awarded.TimesLimit)) {
 		*prizes = append((*prizes)[:index], (*prizes)[index+1:]...)
 	} else {
 		return awarded
