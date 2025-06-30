@@ -20,7 +20,7 @@ type LuckyWheelPromotion struct {
 
 	AutoTimeStamp
 
-	Promotion               Promotion             // todo:新增抽奖结束时间，C端轮盘展示以活动开始时间-抽奖结束时间为准，需要在此表中新增抽奖结束字段，以及更改前后端的相应协议
+	Promotion               Promotion
 	LuckyWheelPrizeList     []LuckyWheelPrize     `gorm:"foreignkey:PromotionReferId"` //通过currency分组，对应每个币种的奖金
 	LuckyWheelConditionList []LuckyWheelCondition `gorm:"foreignkey:PromotionReferId"` //不通过currency分组
 }
@@ -77,9 +77,9 @@ type LuckyWheelPrize struct {
 	Id               int64 `gorm:"column:id;primaryKey;autoIncrement:true" json:"id"`
 	PromotionReferId int64 `gorm:"column:promotion_refer_id;not null;comment:活动id;<-:create" json:"promotion_refer_id"` // 活动id
 	//通过currency来区分属于哪个币种的奖励列表
-	Currency                             string                                   `gorm:"column:currency;not null;comment:币种;" json:"currency"`                    // 币种
-	Bonus                                int64                                    `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"`                 // 奖金
-	AmountLimit                          int64                                    `gorm:"column:amount_limit;not null;default:0;comment:奖励上限" json:"amount_limit"` // todo:去掉金额限制，增加发放次数限制。此字段默认零值即可，额外新增次数限制字段，已发放次数字段
+	Currency                             string                                   `gorm:"column:currency;not null;comment:币种;" json:"currency"`    // 币种
+	Bonus                                int64                                    `gorm:"column:bonus;not null;default:0;comment:奖金" json:"bonus"` // 奖金
+	AmountLimit                          int64                                    `gorm:"column:amount_limit;not null;default:0;comment:奖励上限" json:"amount_limit"`
 	TimesLimit                           int32                                    `gorm:"column:times_limit;not null;default:0;comment:发放次数限制" json:"times_limit"` // 发放次数限制
 	AmountAwarded                        int64                                    `gorm:"column:amount_awarded;not null;default:0;comment:已发放奖励" json:"amount_awarded"`
 	TimesAwarded                         int32                                    `gorm:"column:times_awarded;not null;default:0;comment:已发放次数" json:"times_awarded"`                                                   // 已发放次数

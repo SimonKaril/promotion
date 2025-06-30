@@ -21,7 +21,6 @@ func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
 }
 
 func IsPrizeOrTimesAllLimited(prizes []*model.LuckyWheelPrize) bool {
-	// todo:由于新增了派发次数限制，需要判断所有奖项的派发次数是否都已达到限制，并且为了向前兼容，仍然需要判断所有奖项的派发金额是否都已达到限制
 	for _, prize := range prizes {
 		if prize.TimesLimit > 0 && prize.TimesAwarded < prize.TimesLimit {
 			return false
