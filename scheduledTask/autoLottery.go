@@ -59,7 +59,9 @@ func (l *luckyWheelPromotion) run() {
 	}
 
 	for _, p := range proms {
-		if p.Extra.Data().DrawEndTime >= time.Now().UnixMilli() {
+		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
+		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
+			p.Promotion.EventEnd >= time.Now().UnixMilli() {
 			continue
 		}
 		if !p.Promotion.AutoLottery {
