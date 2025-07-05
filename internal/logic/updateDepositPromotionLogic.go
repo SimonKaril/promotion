@@ -11,7 +11,6 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -88,18 +87,18 @@ func (l *UpdateDepositPromotionLogic) validatePromotionRequest(in *promotion.Upd
 	if res := checkPromotionValid(in.DepositPromotionConditionList, in.Promotion, promotion.PromotionType_PromotionTypeDeposit); res != nil {
 		return res
 	}
-
-	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId),
-		db.NotIdScope(promo.Promotion.Id))
-	if err != nil {
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-	}
+	// 如果是更新活动，则不需要检查活动时间冲突
+	//count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+	//	db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+	//	db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeDeposit)),
+	//	db.PromotionCompanyScope(in.Promotion.CompanyId),
+	//	db.NotIdScope(promo.Promotion.Id))
+	//if err != nil {
+	//	return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	//}
+	//if count > 0 {
+	//	return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+	//}
 
 	return nil
 }
