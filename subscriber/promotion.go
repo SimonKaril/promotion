@@ -83,10 +83,11 @@ func (p *MQSubHandler) grantPromotionBonus(ctx context.Context, params grantProm
 	return nil
 }
 
-type PromotionDisbursementSync struct {
-	TransactionId string `json:"transactionId"`
-	UserId        int64  `json:"userId"`
-}
+// 解决循环引用问题，将该结构体放到mq包
+//type PromotionDisbursementSync struct {
+//	TransactionId string `json:"transactionId"`
+//	UserId        int64  `json:"userId"`
+//}
 
 func MapPromotionModeToWalletType(mode promotion.PromotionMode) cashFlow.WalletType {
 	switch mode {

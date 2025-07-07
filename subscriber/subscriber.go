@@ -6,20 +6,22 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/mq"
 	"github.com/zeromicro/go-zero/core/logx"
 	"strconv"
 	"time"
 )
 
 const (
-	TopicDepositOrderPromotions             = "cash.topic.promotion.deposit-order"
-	TopicDepositOrderPromotionsDied         = "cash.topic.promotion.deposit-order.died"
-	TopicRegisterPromotion                  = "cash.topic.promotion.register"
-	TopicRegisterPromotionDied              = "cash.topic.promotion.register.died"
-	TopicInvitePromotion                    = "cash.topic.promotion.invite"
-	TopicInvitePromotionDied                = "cash.topic.promotion.invite.died"
-	TopicLuckyWheelDisbursement             = "cash.topic.promotion.lucky-wheel-disbursement"
-	TopicLuckyWheelDisbursementDied         = "cash.topic.promotion.lucky-wheel-disbursement.died"
+	TopicDepositOrderPromotions     = "cash.topic.promotion.deposit-order"
+	TopicDepositOrderPromotionsDied = "cash.topic.promotion.deposit-order.died"
+	TopicRegisterPromotion          = "cash.topic.promotion.register"
+	TopicRegisterPromotionDied      = "cash.topic.promotion.register.died"
+	TopicInvitePromotion            = "cash.topic.promotion.invite"
+	TopicInvitePromotionDied        = "cash.topic.promotion.invite.died"
+	// 为了解决循环引用问题，将该topic放到mq中
+	//TopicLuckyWheelDisbursement             = "cash.topic.promotion.lucky-wheel-disbursement"
+	//TopicLuckyWheelDisbursementDied         = "cash.topic.promotion.lucky-wheel-disbursement.died"
 	TopicInviteDisbursement                 = "cash.topic.promotion.invite-disbursement"
 	TopicInviteDisbursementDied             = "cash.topic.promotion.invite-disbursement.died"
 	TopicGamesBetSettlementApprovalSync     = "cash.topic.games.bet-settlement-approval.sync"
@@ -93,7 +95,7 @@ func (p *MQSubHandler) Subscriber() {
 		panic(0)
 	}
 
-	if _, err := p.bk.Subscribe(TopicLuckyWheelDisbursement, p.LuckyWheelDisbursementHandler, func(opt *broker.SubscribeOptions) {
+	if _, err := p.bk.Subscribe(mq.TopicLuckyWheelDisbursement, p.LuckyWheelDisbursementHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
 		opt.Queue = "group.id.promotion.lucky-wheel-promotion-disbursement.sync"
 	}); err != nil {

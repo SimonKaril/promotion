@@ -9,14 +9,11 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
-	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
-	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/workflows"
-	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/client"
 )
@@ -51,50 +48,6 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start RegisterPromotionWorkflow err(%+v)", err)
 		return
-	}
-
-	return nil
-
-	logx.WithContext(ctx).Infof("RegisterPromotionHandler receive user register(%+v)", receiveData)
-
-	resp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: receiveData.UserId})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
-		return err
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", resp.BaseResp)
-		return errors.Errorf("get user info err(%+v)", resp.BaseResp)
-	}
-
-	user := resp.User
-
-	// 活动只送会员
-	if user.UserType != int32(users.UserType_UserTypeMember) {
-		return nil
-	}
-
-	proms, _, err := p.svcCtx.Dao.RegisterPromotionDao().List(ctx, db.PromotionFilterScope(
-		db.EventTimeScope(user.CreateTime),
-		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeRegister)),
-		db.PromotionCompanyScope(user.CompanyId),
-		db.DisabledScope(false),
-	))
-	if err != nil {
-		logx.WithContext(ctx).Errorf("list registerPromotion err(%+v)", err)
-		return err
-	} else if len(proms) == 0 {
-		logx.WithContext(ctx).Infof("not matching register promotion for user:(%+v)", user.Id)
-		return nil
-	}
-
-	// 注册送优惠原则上允许公司同一时间配置一个注册送活动
-	for _, prom := range proms {
-		err = p.registerPromotion(ctx, user, &prom)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("register promotion err(%+v)", err)
-			return err
-		}
 	}
 
 	return nil

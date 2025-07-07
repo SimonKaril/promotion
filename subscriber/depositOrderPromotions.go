@@ -76,45 +76,6 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	}
 
 	return nil
-
-	userResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetUserInfoByUserId(context.Background(), &users.GetUserInfoByUserIdRequest{UserId: order.UserId})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", err)
-		return err
-	}
-	if userResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get user info err(%+v)", userResp.BaseResp)
-		return errors.Errorf("get user info err(%+v)", userResp.BaseResp)
-	}
-	// 由于充值用户也可能是代理，cashflow服务还是需要等待回调最终完成处理订单
-	if userResp.User.UserType == int32(users.UserType_UserTypeAgent) {
-		err = p.grantRewards(ctx, []PromotionReward{}, &order)
-		logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler grantRewards for agent (%d) orderId (%d), err (%+v)", order.UserId, order.Id, err)
-		return
-	}
-
-	if userResp.User.UserType != int32(users.UserType_UserTypeMember) {
-		return nil
-	}
-
-	logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler GetCompanyDetails %d", userResp.User.CompanyId)
-	companyResp, err := users.NewUsersClient(p.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: userResp.User.CompanyId})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("GetCompanyDetails err(%+v)", err)
-		return err
-	}
-	if companyResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("get company info err(%+v)", companyResp.BaseResp)
-		return errors.Errorf("get company info err(%+v)", companyResp.BaseResp)
-	}
-
-	err = p.applyEligiblePromotions(ctx, userResp.User, companyResp.Element.Company, &order)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("applyEligiblePromotions err(%+v)", err)
-		return err
-	}
-
-	return nil
 }
 
 func (p *MQSubHandler) isReadyNormalOrder(order *mqMsg.DepositOrder) bool {
