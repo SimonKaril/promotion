@@ -34,7 +34,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 
 	scopes := []db.Scopef{
 		db.PromotionKeyInScope(keys),
-		db.PromotionCompanyScope(in.CompanyId),
+		db.EventTimeScope(now), db.PromotionCompanyScope(in.CompanyId),
 	}
 	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
 	if err != nil {
@@ -46,14 +46,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 		switch p.Key {
 		case int32(promotion.PromotionType_PromotionTypeLuckyWheel):
 			m, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
-			if err != nil {
-				continue
-			}
-			// 对于轮盘送，活动开始时间-抽奖结束时间
-			if m.Promotion.EventStart <= now &&
-				((m.Extra.Data().DrawEndTime > 0 && m.Extra.Data().DrawEndTime >= now) ||
-					// 这里为了兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
-					m.Promotion.EventEnd >= now) {
+			if err == nil {
 				resp.LuckyWheelPromotion = dto.LuckyWheelPromotionDto(m)
 			}
 		}
