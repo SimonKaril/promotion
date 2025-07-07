@@ -7,9 +7,7 @@ import (
 
 const TableNameLuckyWheelPrize = "lucky_wheel_prize"
 
-type LuckyWheelPromotionExtra struct {
-	DrawEndTime int64
-}
+type LuckyWheelPromotionExtra struct{}
 type LuckyWheelPromotion struct {
 	Id          int64 `gorm:"primary_key"`
 	PromotionId int64 `gorm:"<-:create"`
@@ -70,11 +68,7 @@ func (LuckyWheelConditionCurrency) TableName() string {
 	return TableNamePromotionConditionCurrency
 }
 
-type LuckyWheelPrizeExtra struct {
-	TimesLimit   int32 // 奖品限制抽奖次数
-	TimesAwarded int32 // 已发放次数
-
-}
+type LuckyWheelPrizeExtra struct{}
 
 // LuckyWheelPrize 幸运转盘奖品表
 type LuckyWheelPrize struct {

@@ -280,7 +280,6 @@ func LuckyWheelPromotionDto(m *model.LuckyWheelPromotion) *promotion.LuckyWheelP
 		Promotion:                        PromotionDto(&m.Promotion),
 		LuckyWheelPromotionConditionList: luckyWheelConditionListDto(m.LuckyWheelConditionList),
 		LuckyWheelPromotionPrizeList:     luckyWheelPrizeListDto(m.LuckyWheelPrizeList),
-		DrawEndTime:                      m.Extra.Data().DrawEndTime,
 		CreatorId:                        m.CreatorId,
 		UpdaterId:                        m.UpdaterId,
 		CreateTime:                       m.CreateTime,
@@ -353,8 +352,6 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		Probability:                          m.Probability,
 		AmountLimit:                          m.AmountLimit,
 		AmountAwarded:                        m.AmountAwarded,
-		TimesLimit:                           m.Extra.Data().TimesLimit,
-		TimesAwarded:                         m.Extra.Data().TimesAwarded,
 	}
 }
 

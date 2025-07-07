@@ -104,7 +104,6 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 			Currency:                             p.Currency,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
-			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: 0}),
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
 		})
@@ -114,10 +113,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		Promotion:               prom,
 		LuckyWheelConditionList: luckyWheelConditionList,
 		LuckyWheelPrizeList:     luckyWheelPrizeList,
-		Extra: datatypes.NewJSONType(model.LuckyWheelPromotionExtra{
-			DrawEndTime: in.DrawEndTime,
-		}),
-		CreatorId: in.CreatorId,
+		CreatorId:               in.CreatorId,
 	}
 
 	created, err := l.svcCtx.Dao.LuckyWheelPromotionDao().Create(l.ctx, &m)
@@ -137,10 +133,6 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
-		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
-	}
-
-	if in.DrawEndTime != 0 && in.DrawEndTime < in.Promotion.EventEnd {
 		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
 
@@ -164,29 +156,15 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		return res
 	}
 
-	proms, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx,
+	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
+		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
 		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
-
-	for _, p := range proms {
-		luckyWheelProm, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
-		if err != nil {
-			l.Errorf("get lucky wheel promotion by promotion id %d error: %+v", p.Id, err)
-			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		}
-		// 已存在活动的有效结束时间，旧数据没有DrawEndTime字段
-		endTime := luckyWheelProm.Promotion.EventEnd
-		if luckyWheelProm.Extra.Data().DrawEndTime != 0 {
-			endTime = luckyWheelProm.Extra.Data().DrawEndTime
-		}
-
-		// 检查新活动的时间是否与已存在的活动冲突
-		if in.Promotion.EventStart <= endTime {
-			return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
-		}
+	if count > 0 {
+		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 	}
 
 	return nil
