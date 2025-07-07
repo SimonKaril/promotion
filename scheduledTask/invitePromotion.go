@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -318,7 +319,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 }
 
 func (t *invitePromotion) sendReward(ctx context.Context, transactionId string, inviterId int64) error {
-	msg := subscriber.PromotionDisbursementSync{TransactionId: transactionId, UserId: inviterId}
+	msg := mq.PromotionDisbursementSync{TransactionId: transactionId, UserId: inviterId}
 	b, _ := json.Marshal(msg)
 	err := t.kafkaBroker.Publish(subscriber.TopicInviteDisbursement, &broker.Message{Body: b})
 	if err != nil {

@@ -12,8 +12,8 @@ import (
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/promEnum"
-	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -127,12 +127,12 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 5. 通过kafka通知发放奖励金
-	msg := subscriber.PromotionDisbursementSync{
+	msg := mq.PromotionDisbursementSync{
 		TransactionId: transactionId,
 	}
 
 	data, _ := json.Marshal(msg)
-	err = l.svcCtx.Kafka.Publish(subscriber.TopicLuckyWheelDisbursement, &broker.Message{
+	err = l.svcCtx.Kafka.Publish(mq.TopicLuckyWheelDisbursement, &broker.Message{
 		Body: data,
 	})
 	if err != nil {

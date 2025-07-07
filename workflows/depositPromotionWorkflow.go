@@ -6,8 +6,10 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -140,6 +142,18 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *
 		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
 			logx.WithContext(traceCtx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
 			rewards = []PromotionReward{*reward}
+			// 如果是主动参与、游戏活动、充值送，则自动退出
+			if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual && promo.Key == int32(promotion.PromotionType_PromotionTypeDeposit) {
+				// 退出活动，退出失败不做处理
+				quit, err := logic.NewQuitPromotionLogic(ctx, svcCtx).QuitPromotion(&promotion.QuitPromotionRequest{UserId: user.Id, PromotionId: promo.Id})
+				if err != nil {
+					logx.WithContext(traceCtx).Errorf("quit promotion error: %v", err)
+				} else if quit.BaseResp.Code != svcErr.Success {
+					logx.WithContext(traceCtx).Errorf("quit promotion failed: %s", quit.BaseResp.Message)
+				} else {
+					logx.WithContext(traceCtx).Infof("quit promotion success: userId: %d, promId: %d", user.Id, promo.Id)
+				}
+			}
 			break
 		}
 	}
