@@ -145,7 +145,9 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *
 			// 如果是主动参与、游戏活动、充值送，则自动退出
 			if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual && promo.Key == int32(promotion.PromotionType_PromotionTypeDeposit) {
 				// 退出活动，退出失败不做处理
-				quit, err := logic.NewQuitPromotionLogic(ctx, svcCtx).QuitPromotion(&promotion.QuitPromotionRequest{UserId: user.Id, PromotionId: promo.Id})
+				lg := logic.NewQuitPromotionLogic(ctx, svcCtx)
+				lg.SetLocked(true) // logic层有AcquireLockIfNeeded逻辑，但是该for循环一开始就获取了锁，此处避免重复获取锁获取不到的问题，通过该方式标记
+				quit, err := lg.QuitPromotion(&promotion.QuitPromotionRequest{UserId: user.Id, PromotionId: promo.Id})
 				if err != nil {
 					logx.WithContext(traceCtx).Errorf("quit promotion error: %v", err)
 				} else if quit.BaseResp.Code != svcErr.Success {
