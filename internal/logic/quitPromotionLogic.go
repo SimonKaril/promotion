@@ -41,6 +41,17 @@ func NewQuitPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qui
 	}
 }
 
+func (l *QuitPromotionLogic) SetLocked(locked bool) {
+	l.ctx = context.WithValue(l.ctx, "Locked", locked)
+}
+
+func (l *QuitPromotionLogic) Locked() bool {
+	if val, ok := l.ctx.Value("Locked").(bool); ok {
+		return val
+	}
+	return false
+}
+
 func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (*promotion.QuitPromotionResponse, error) {
 	res := &promotion.QuitPromotionResponse{BaseResp: successResp()}
 
@@ -56,13 +67,15 @@ func (l *QuitPromotionLogic) QuitPromotion(in *promotion.QuitPromotionRequest) (
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return res, nil
 	}
-	redisLock, err := utils.AcquireLockIfNeeded(l, l.ctx, prom, in.UserId)
-	if err != nil {
-		l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
-		return nil, err
+	if !l.Locked() {
+		redisLock, err := utils.AcquireLockIfNeeded(l, l.ctx, prom, in.UserId)
+		if err != nil {
+			l.Errorf("try to get promotion:%d, AcquireLockIfNeeded error(%v)", in.PromotionId, err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
+			return nil, err
+		}
+		defer utils.Unlock(l.ctx, redisLock)
 	}
-	defer utils.Unlock(l.ctx, redisLock)
 
 	// 检查是否参与此活动并且非退出非完成
 	record, err := l.svcCtx.Dao.UserJoinRecordDao().Get(l.ctx, in.UserId, db.PromotionIdScope(in.PromotionId), db.Quit(0), db.Completed(0), db.PromotionFilterScope(
