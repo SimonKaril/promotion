@@ -80,6 +80,9 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		Promotion:               promo,
 		LuckyWheelPrizeList:     upsertPrizes,
 		LuckyWheelConditionList: upsertConditions,
+		Extra: datatypes.NewJSONType(model.LuckyWheelPromotionExtra{
+			DrawEndTime: in.DrawEndTime,
+		}),
 	}
 
 	args := &db.BulkUpdateLuckyWheelArgs{
@@ -170,8 +173,10 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 		// 新的奖励，已发放奖励为0
 		// 更新奖励，已发放奖励为之前的已发放奖励
 		var amountAwarded int64
+		var timesAwarded int32
 		if prize, ok := prevPrizeMap[p.Id]; ok {
 			amountAwarded = prize.AmountAwarded
+			timesAwarded = prize.Extra.Data().TimesAwarded
 			delete(prevPrizeMap, prize.Id)
 		}
 		upsertPrizes = append(upsertPrizes, model.LuckyWheelPrize{
@@ -179,6 +184,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			PromotionReferId:                     promo.Id,
 			Bonus:                                p.Amount,
 			AmountLimit:                          p.AmountLimit,
+			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: timesAwarded}),
 			Currency:                             p.Currency,
 			AmountAwarded:                        amountAwarded,
 			Probability:                          p.Probability,
