@@ -67,3 +67,7 @@ Log:
   Level: info
   Encoding: json
   KeepDays: 7
+
+Temporal:
+  HostPort: "localhost:7233"
+  Namespace: "default"

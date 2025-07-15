@@ -119,7 +119,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	}
 
 	recordChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
-	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes, timezone)
+	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes)
 	if err != nil || count <= 0 {
 		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
@@ -281,16 +281,9 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	logx.WithContext(ctx).Infof("record: %v failed to auto lottery", ids)
 }
 
-func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize, timezone string) (int64, error) {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
+func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
 
-	nowTimestamp := time.Now().In(loc).UnixMilli()
-	yesterday := time.Now().In(loc).AddDate(0, 0, -1)
-	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
-	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(ctx, nil, db.CreateTimeBetweenScope(lastDayTimestamp, nowTimestamp), db.Where("residue_times > ?", 0))
+	count, err := l.svcCtx.Dao.UserSpinTimesRecordDao().CountByModel(ctx, &model.UserSpinTimesRecord{PromotionId: promotionId}, db.Where("residue_times > ?", 0), db.Groups("user_id"))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.CountByModel err: %v", err)
 		return 0, err
@@ -313,7 +306,7 @@ func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context,
 			if size > pageSizeLimit {
 				size = pageSizeLimit
 			}
-			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit), loc)
+			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit))
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.PageListUserIds err: %v", err)
 				return

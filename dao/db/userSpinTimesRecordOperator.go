@@ -5,7 +5,6 @@ import (
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"gorm.io/gorm"
-	"time"
 )
 
 type UserSpinTimesRecordOperator struct {
@@ -47,17 +46,19 @@ func (u *UserSpinTimesRecordOperator) GetNearestRecordByUserIds(ctx context.Cont
 		Find(&list).Error
 }
 
-func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int, loc *time.Location) ([]*model.UserSpinTimesRecord, error) {
+func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error) {
 	list := make([]*model.UserSpinTimesRecord, 0, pageSize)
-	nowTimestamp := time.Now().In(loc).UnixMilli()
-	yesterday := time.Now().In(loc).AddDate(0, 0, -1)
-	lastDayTimestamp := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).UnixMilli()
+
+	subQuery := u.GetSessionContext(ctx).
+		Model(&model.UserSpinTimesRecord{}).
+		Select("user_id AS uid, MAX(id) AS latest_id").
+		Where("residue_times > 0").
+		Where("promotion_id = ?", promotionId).
+		Group("user_id")
 
 	query := u.GetSessionContext(ctx).
-		Where("promotion_id = ?", promotionId).
-		Where("residue_times > 0").
-		Where("create_time <= ?", nowTimestamp).
-		Where("create_time >= ?", lastDayTimestamp).
+		Model(&model.UserSpinTimesRecord{}).
+		Joins("JOIN (?) AS latest ON user_spin_times_record.user_id = latest.uid AND user_spin_times_record.id = latest.latest_id", subQuery).
 		Limit(pageSize).
 		Offset(offset)
 
@@ -72,10 +73,20 @@ func (u *UserSpinTimesRecordOperator) PageListByModel(ctx context.Context, where
 
 func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error) {
 	var count int64
+
 	if where != nil {
-		return count, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Count(&count).Error
+		return count, u.GetSessionContext(ctx).
+			Model(&model.UserSpinTimesRecord{}).
+			Select("user_id AS uid, MAX(id) AS latest_id").
+			Where(where).
+			Scopes(scopes...).
+			Count(&count).Error
 	} else {
-		return count, u.GetSessionContext(ctx).Scopes(scopes...).Count(&count).Error
+		return count, u.GetSessionContext(ctx).
+			Model(&model.UserSpinTimesRecord{}).
+			Select("user_id AS uid, MAX(id) AS latest_id").
+			Scopes(scopes...).
+			Count(&count).Error
 	}
 }
 

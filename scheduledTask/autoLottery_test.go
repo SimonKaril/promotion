@@ -27,8 +27,10 @@ func TestSchedule(t *testing.T) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	for i := 0; i < 100; i++ {
-		createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(5)+3, t)
+	for i := 0; i < 1; i++ {
+		for j := 0; j < 3; j++ {
+			createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(3)+5, t, int64(j+1))
+		}
 	}
 
 	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
@@ -37,8 +39,9 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
-func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T) int64 {
+func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T, day int64) int64 {
 	start, end := instrument.GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
+	start, end = start-24*day*3600*1000, end-24*day*3600*1000
 	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId, PromotionId: 1}, db.CreateTimeBetweenScope(start, end)); r.Id == 0 {
 		if err != nil {
 			t.Fatal(err)
