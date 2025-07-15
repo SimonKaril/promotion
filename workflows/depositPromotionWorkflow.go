@@ -6,8 +6,10 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -140,20 +142,20 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *
 		if promo.Mode == promotion.PromotionMode_PromotionModeGame {
 			logx.WithContext(traceCtx).Infof("game promotion %d triggered, skip other promotions", promo.Id)
 			rewards = []PromotionReward{*reward}
-			//// 如果是主动参与、游戏活动、充值送，则自动退出，todo: 暂时不退出，因为运营方提出的需求和已知业务【获得奖励后禁止退出】有冲突
-			//if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual && promo.Key == int32(promotion.PromotionType_PromotionTypeDeposit) {
-			//	// 退出活动，退出失败不做处理
-			//	lg := logic.NewQuitPromotionLogic(ctx, svcCtx)
-			//	lg.SetLocked(true) // logic层有AcquireLockIfNeeded逻辑，但是该for循环一开始就获取了锁，此处避免重复获取锁获取不到的问题，通过该方式标记
-			//	quit, err := lg.QuitPromotion(&promotion.QuitPromotionRequest{UserId: user.Id, PromotionId: promo.Id})
-			//	if err != nil {
-			//		logx.WithContext(traceCtx).Errorf("quit promotion error: %v", err)
-			//	} else if quit.BaseResp.Code != svcErr.Success {
-			//		logx.WithContext(traceCtx).Errorf("quit promotion failed: %s", quit.BaseResp.Message)
-			//	} else {
-			//		logx.WithContext(traceCtx).Infof("quit promotion success: userId: %d, promId: %d", user.Id, promo.Id)
-			//	}
-			//}
+			// 如果是主动参与、游戏活动、充值送，则自动退出
+			if promo.Join == promotion.PromotionJoinType_PromotionJoinTypeManual && promo.Key == int32(promotion.PromotionType_PromotionTypeDeposit) {
+				// 退出活动，退出失败不做处理
+				lg := logic.NewQuitPromotionLogic(ctx, svcCtx)
+				lg.SetLocked(true) // logic层有AcquireLockIfNeeded逻辑，但是该for循环一开始就获取了锁，此处避免重复获取锁获取不到的问题，通过该方式标记
+				quit, err := lg.QuitPromotion(&promotion.QuitPromotionRequest{UserId: user.Id, PromotionId: promo.Id})
+				if err != nil {
+					logx.WithContext(traceCtx).Errorf("quit promotion error: %v", err)
+				} else if quit.BaseResp.Code != svcErr.Success {
+					logx.WithContext(traceCtx).Errorf("quit promotion failed: %s", quit.BaseResp.Message)
+				} else {
+					logx.WithContext(traceCtx).Infof("quit promotion success: userId: %d, promId: %d", user.Id, promo.Id)
+				}
+			}
 			break
 		}
 	}

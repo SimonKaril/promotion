@@ -134,10 +134,11 @@ func manualQuitPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 	}
 
 	if ctx.JoinRecord.QuitTime > 0 {
-		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
+		// 去掉已派发活动金就不能再次参与或者退出活动的限制
+		//if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		//	status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		//	return
+		//}
 
 		if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
 			//转盘活动在退出后的隔天才能加入，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
@@ -148,9 +149,11 @@ func manualQuitPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 		}
 	}
 
-	if ctx.TransactionCount == 0 {
-		canQuit = true
-	}
+	// 去掉已派发活动金就不能再次参与或者退出活动的限制
+	//if ctx.TransactionCount == 0 {
+	//	canQuit = true
+	//}
+	canQuit = true
 
 	return
 }
