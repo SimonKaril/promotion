@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	autoLotteryKey                  = "cash:promotion:luckyWheel:autoLottery:%d"
 	drawLockKey                     = "cash:promotion:luckyWheel:rdl:user:%d:promotionId%d"
 	participationLockKey            = "cash:promotion:participation:rdl:user:%d:promotionId%d"
 	grantLotteryTimesLockKey        = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
@@ -32,6 +33,12 @@ func (r *RDLSource) DisbursementPrizeDL(promotionId int64, prizeId int64) *redis
 func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64) *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, fmt.Sprintf(drawLockKey, userId, promotionId))
 	lock.SetExpire(10)
+	return lock
+}
+
+func (r *RDLSource) AutoLotteryWheelDL(promotionId int64) *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, fmt.Sprintf(autoLotteryKey, promotionId))
+	lock.SetExpire(30 * 60)
 	return lock
 }
 

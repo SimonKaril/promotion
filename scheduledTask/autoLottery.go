@@ -102,6 +102,16 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 }
 
 func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
+	//服务锁，锁住promotionId，只让其中一个服务去执行自动抽奖
+	serverLock := l.svcCtx.RDLSource.AutoLotteryWheelDL(prom.PromotionId)
+	defer serverLock.ReleaseCtx(context.WithoutCancel(ctx))
+
+	locked, err := serverLock.AcquireCtx(ctx)
+	if err != nil || !locked {
+		logx.WithContext(ctx).Errorf("lucky wheel auto lottery execute err: %+v, other server is running: %v", err, locked)
+		return
+	}
+
 	logx.WithContext(ctx).Infof("lucky wheel auto lottery execute: %+v", *prom)
 	//获取奖品列表
 	prizes, err := l.svcCtx.Dao.LuckWheelPrizeDao().GetByModel(ctx, &model.LuckyWheelPrize{PromotionReferId: prom.Id})
