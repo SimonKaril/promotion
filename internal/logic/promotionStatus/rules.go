@@ -77,10 +77,11 @@ func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 			return
 		}
 
-		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
+		// 去掉已派发活动金就不能再次参与或者退出活动的限制
+		//if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		//	status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		//	return
+		//}
 
 		switch ctx.JoinRecord.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
