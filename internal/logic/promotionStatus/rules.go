@@ -84,7 +84,9 @@ func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 
 		switch ctx.JoinRecord.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
-			if ctx.GameWalletExist || ctx.HasProcessingGamePromotion {
+			// 去掉游戏钱包对活动参与的限制
+			//if ctx.GameWalletExist || ctx.HasProcessingGamePromotion {
+			if ctx.HasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
 				if ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
@@ -113,9 +115,11 @@ func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 	}
 
 	status = promotion.PromotionStatus_PromotionStatusProcessing
-	if ctx.TransactionCount == 0 {
-		canQuit = true
-	}
+	// 去掉已派发活动金就不能再次参与或者退出活动的限制
+	//if ctx.TransactionCount == 0 {
+	//	canQuit = true
+	//}
+	canQuit = true
 
 	return
 }
