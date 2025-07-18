@@ -77,14 +77,17 @@ func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 			return
 		}
 
-		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
+		// 去掉已派发活动金就不能再次参与或者退出活动的限制
+		//if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		//	status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		//	return
+		//}
 
 		switch ctx.JoinRecord.Promotion.Mode {
 		case promotion.PromotionMode_PromotionModeGame:
-			if ctx.GameWalletExist || ctx.HasProcessingGamePromotion {
+			// 去掉游戏钱包对活动参与的限制
+			//if ctx.GameWalletExist || ctx.HasProcessingGamePromotion {
+			if ctx.HasProcessingGamePromotion {
 				status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
 			} else {
 				if ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeFirstDeposit) {
@@ -113,9 +116,11 @@ func manualJoinPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 	}
 
 	status = promotion.PromotionStatus_PromotionStatusProcessing
-	if ctx.TransactionCount == 0 {
-		canQuit = true
-	}
+	// 去掉已派发活动金就不能再次参与或者退出活动的限制
+	//if ctx.TransactionCount == 0 {
+	//	canQuit = true
+	//}
+	canQuit = true
 
 	return
 }
@@ -134,10 +139,11 @@ func manualQuitPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 	}
 
 	if ctx.JoinRecord.QuitTime > 0 {
-		if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
-			status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
-			return
-		}
+		// 去掉已派发活动金就不能再次参与或者退出活动的限制
+		//if ctx.TransactionCount > 0 && ctx.Prom.Key != int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
+		//	status = promotion.PromotionStatus_PromotionStatusForbiddenJoin
+		//	return
+		//}
 
 		if ctx.Prom.Key == int32(promotion.PromotionType_PromotionTypeLuckyWheel) {
 			//转盘活动在退出后的隔天才能加入，todo: 2025.04.14版本转盘活动不可主动参与，先留着备用
@@ -148,9 +154,11 @@ func manualQuitPromotionStatusRule(ctx *Context) (status promotion.PromotionStat
 		}
 	}
 
-	if ctx.TransactionCount == 0 {
-		canQuit = true
-	}
+	// 去掉已派发活动金就不能再次参与或者退出活动的限制
+	//if ctx.TransactionCount == 0 {
+	//	canQuit = true
+	//}
+	canQuit = true
 
 	return
 }
