@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"git.168tzi.com/cash/promotion/promEnum"
 
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -81,6 +82,11 @@ func (o *PromotionTransactionOperator) Counts(ctx context.Context, scope ...Scop
 		Select("promotion_id, count(1) as count").
 		Scopes(scope...).
 		Find(&counts).Error
+}
+
+func (o *PromotionTransactionOperator) GroupUserAutoSpinBonus(ctx context.Context, userId, promotionId int64) ([]*model.PromotionTransaction, error) {
+	data := make([]*model.PromotionTransaction, 0)
+	return data, o.GetSessionContext(ctx).Select("currency, COALESCE(sum(amount), 0) as amount, promotion_id").Where("user_id = ? AND promotion_id > ? AND source = ?", userId, promotionId, promEnum.PromotionAwardSourceAutoSpin).Group("currency").Find(data).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {

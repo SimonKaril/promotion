@@ -4,6 +4,7 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
@@ -189,10 +190,12 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				Currency:            record.Currency,
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 				CompanyId:           companyId,
+				Source:              promEnum.PromotionAwardSourceAutoSpin,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
 			}
+			// 记录自动抽奖奖励
 		}
 		return nil
 	})

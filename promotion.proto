@@ -1104,6 +1104,26 @@ message GetUserAllRelationInviteeResponse {
   repeated int64 inviteeIds = 2;
 }
 
+message GetUserAutoSpinBonusRequest {
+  int64 userId = 1;
+}
+
+message AutoSpinBonus {
+  string currency = 1;
+  int64 amount = 2;
+}
+
+message GetUserAutoSpinBonusResponse {
+  BaseResponse baseResp = 1;
+  int64 promotionId = 2;
+  repeated AutoSpinBonus autoSpinBonus = 3;
+}
+
+message MarkAutoSpinPopupViewedRequest  {
+  int64 userId = 1;
+  int64 promotionId = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1142,4 +1162,6 @@ service promotion {
   rpc GetUserRelationInvitee(GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
   rpc GetUserAllRelationInvitee(GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
   rpc ListValidPromotion(ListValidPromotionRequest) returns (ListValidPromotionResponse);
+  rpc GetUserAutoSpinBonus(GetUserAutoSpinBonusRequest) returns (GetUserAutoSpinBonusResponse);
+  rpc MarkAutoSpinPopupViewed(MarkAutoSpinPopupViewedRequest) returns (BaseResponse);
 }

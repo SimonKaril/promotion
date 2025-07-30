@@ -206,3 +206,13 @@ func (s *PromotionServer) ListValidPromotion(ctx context.Context, in *promotion.
 	l := logic.NewListValidPromotionLogic(ctx, s.svcCtx)
 	return l.ListValidPromotion(in)
 }
+
+func (s *PromotionServer) GetUserAutoSpinBonus(ctx context.Context, in *promotion.GetUserAutoSpinBonusRequest) (*promotion.GetUserAutoSpinBonusResponse, error) {
+	l := logic.NewGetUserAutoSpinBonusLogic(ctx, s.svcCtx)
+	return l.GetUserAutoSpinBonus(in)
+}
+
+func (s *PromotionServer) MarkAutoSpinPopupViewed(ctx context.Context, in *promotion.MarkAutoSpinPopupViewedRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewMarkAutoSpinPopupViewedLogic(ctx, s.svcCtx)
+	return l.MarkAutoSpinPopupViewed(in)
+}

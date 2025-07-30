@@ -15,7 +15,7 @@ CREATE TABLE `user_spin_times_record_detail`
     `condition_currency_id`       bigint                not null default 0 comment '优惠规则下的currency条件Id，系统派发时会记录',
     `prize_id`                    bigint                not null default 0 comment '系统派发时中奖的Id',
     `times`                       tinyint               not null default 0 comment '抽奖次数的变动',
-    `operation_type`              tinyint               not null default 0 comment '操作类型 1：系统派发 2：人工派发 3：用户抽奖',
+    `operation_type`              tinyint               not null default 0 comment '操作类型 1：系统派发 2：人工派发 3：用户抽奖 4：自动抽奖 5：系统重置',
     `extra`                       json                  null comment '扩展字段',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '更新时间',

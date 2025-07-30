@@ -13,6 +13,7 @@ import (
 )
 
 type (
+	AutoSpinBonus                                = promotion.AutoSpinBonus
 	BaseResponse                                 = promotion.BaseResponse
 	CashItem                                     = promotion.CashItem
 	ChangeUserLotteryTimesRequest                = promotion.ChangeUserLotteryTimesRequest
@@ -65,6 +66,8 @@ type (
 	GetPromotionResponse                         = promotion.GetPromotionResponse
 	GetUserAllRelationInviteeRequest             = promotion.GetUserAllRelationInviteeRequest
 	GetUserAllRelationInviteeResponse            = promotion.GetUserAllRelationInviteeResponse
+	GetUserAutoSpinBonusRequest                  = promotion.GetUserAutoSpinBonusRequest
+	GetUserAutoSpinBonusResponse                 = promotion.GetUserAutoSpinBonusResponse
 	GetUserLotteryTimesRecordDetailRequest       = promotion.GetUserLotteryTimesRecordDetailRequest
 	GetUserLotteryTimesRecordDetailResponse      = promotion.GetUserLotteryTimesRecordDetailResponse
 	GetUserLotteryTimesRecordRequest             = promotion.GetUserLotteryTimesRecordRequest
@@ -119,6 +122,7 @@ type (
 	LuckyWheelPromotionPrize                     = promotion.LuckyWheelPromotionPrize
 	LuckyWheelPromotionPrizeCreate               = promotion.LuckyWheelPromotionPrizeCreate
 	LuckyWheelPromotionPrizeUpdate               = promotion.LuckyWheelPromotionPrizeUpdate
+	MarkAutoSpinPopupViewedRequest               = promotion.MarkAutoSpinPopupViewedRequest
 	Pagination                                   = promotion.Pagination
 	Promotion                                    = promotion.Promotion
 	PromotionCreate                              = promotion.PromotionCreate
@@ -187,6 +191,8 @@ type (
 		GetUserRelationInvitee(ctx context.Context, in *GetUserRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserRelationInviteeResponse, error)
 		GetUserAllRelationInvitee(ctx context.Context, in *GetUserAllRelationInviteeRequest, opts ...grpc.CallOption) (*GetUserAllRelationInviteeResponse, error)
 		ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error)
+		GetUserAutoSpinBonus(ctx context.Context, in *GetUserAutoSpinBonusRequest, opts ...grpc.CallOption) (*GetUserAutoSpinBonusResponse, error)
+		MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -383,4 +389,14 @@ func (m *defaultPromotionZrpcClient) GetUserAllRelationInvitee(ctx context.Conte
 func (m *defaultPromotionZrpcClient) ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.ListValidPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetUserAutoSpinBonus(ctx context.Context, in *GetUserAutoSpinBonusRequest, opts ...grpc.CallOption) (*GetUserAutoSpinBonusResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetUserAutoSpinBonus(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.MarkAutoSpinPopupViewed(ctx, in, opts...)
 }
