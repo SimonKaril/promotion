@@ -13,7 +13,7 @@ type UserMetaDataOperator struct {
 
 func (u *UserMetaDataOperator) GetLatestByKey(ctx context.Context, key string) (*model.UserMetaData, error) {
 	data := &model.UserMetaData{}
-	return data, u.GetSessionContext(ctx).Where("key = ?", key).Find(&data).Error
+	return data, u.GetSessionContext(ctx).Where("`key` = ?", key).Find(&data).Error
 }
 
 func (u *UserMetaDataOperator) Save(ctx context.Context, data *model.UserMetaData) error {

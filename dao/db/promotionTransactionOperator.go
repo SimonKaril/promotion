@@ -86,7 +86,7 @@ func (o *PromotionTransactionOperator) Counts(ctx context.Context, scope ...Scop
 
 func (o *PromotionTransactionOperator) GroupUserAutoSpinBonus(ctx context.Context, userId, promotionId int64) ([]*model.PromotionTransaction, error) {
 	data := make([]*model.PromotionTransaction, 0)
-	return data, o.GetSessionContext(ctx).Select("currency, COALESCE(sum(amount), 0) as amount, promotion_id").Where("user_id = ? AND promotion_id > ? AND source = ?", userId, promotionId, promEnum.PromotionAwardSourceAutoSpin).Group("currency").Find(data).Error
+	return data, o.GetSessionContext(ctx).Select("currency, COALESCE(sum(amount), 0) as amount, MAX(promotion_id) as promotion_id").Where("user_id = ? AND promotion_id > ? AND source = ?", userId, promotionId, promEnum.PromotionAwardSourceAutoSpin).Group("currency").Find(&data).Error
 }
 
 func newPromotionTransactionOpr(conn gorm.DB) *PromotionTransactionOperator {

@@ -32,6 +32,7 @@ func (l *GetUserAutoSpinBonusLogic) GetUserAutoSpinBonus(in *promotion.GetUserAu
 	metaData, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(l.ctx, GetLuckyWheelPopupKey(in.UserId))
 	if err != nil {
 		l.Errorf("GetUserAutoSpinBonusLogic.GetUserMetaData error: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
 
