@@ -319,7 +319,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		SendTime:  time.Now().UnixMilli(),
 	}
 	data, _ := json.Marshal(msg)
-	err = l.svcCtx.Kafka.Publish(mq.TopicLuckyWheelDisbursement, &broker.Message{
+	err = l.svcCtx.Kafka.Publish(mqMsg.TopicWsSend, &broker.Message{
 		Body: data,
 	})
 	if err != nil {
@@ -329,7 +329,7 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 	if len(notifyUserIds) > 10 {
 		notifyUserIds = notifyUserIds[:10]
 	}
-	logx.WithContext(ctx).Errorf("AutoLottery publish popup success, userIds:(%+v), messageId: %s", notifyUserIds, messageIdStr)
+	logx.WithContext(ctx).Infof("AutoLottery publish popup success, userIds:(%+v), messageId: %s", notifyUserIds, messageIdStr)
 }
 
 func (l *luckyWheelPromotion) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
