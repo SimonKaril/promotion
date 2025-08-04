@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -451,17 +452,16 @@ func (l *luckyWheelPromotion) isDrawPermittedByLimitAward(ctx context.Context, u
 }
 
 func (l *luckyWheelPromotion) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes int32) error {
-	//记录日志, todo: 414版本暂不记录
-	//_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
-	//	Origin:        map[string]interface{}{},
-	//	Updated:       map[string]interface{}{},
-	//	Action:        opsLog.ActionType_UPDATE,
-	//	FirstModule:   opsLog.FirstModule_OPERATION,
-	//	SecondModule:  "会员",
-	//	ActionContent: "系统自动抽奖",
-	//	RpcApi:        "promotion.AutoLottery",
-	//	TargetUserId:  companyId,
-	//})
+	_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        map[string]interface{}{},
+		Updated:       map[string]interface{}{},
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_OPERATION,
+		SecondModule:  "会员",
+		ActionContent: "系统自动抽奖",
+		RpcApi:        "promotion.AutoLottery",
+		TargetUserId:  companyId,
+	})
 
 	details := make([]*model.UserSpinTimesRecordDetail, 0, 2)
 	details = append(details, &model.UserSpinTimesRecordDetail{
