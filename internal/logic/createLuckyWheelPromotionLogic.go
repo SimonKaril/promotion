@@ -3,9 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
-	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -107,6 +108,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: 0}),
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
+			AwardedResetPeriod:                   p.AwardedResetPeriod,
 		})
 	}
 

@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
@@ -189,6 +190,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			AmountAwarded:                        amountAwarded,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
+			AwardedResetPeriod:                   p.AwardedResetPeriod,
 		})
 
 	}
