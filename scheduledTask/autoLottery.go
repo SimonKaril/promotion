@@ -3,6 +3,9 @@ package scheduledTask
 import (
 	"context"
 	"encoding/json"
+	"sync"
+	"time"
+
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
@@ -16,8 +19,6 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
-	"sync"
-	"time"
 )
 
 const (
@@ -59,6 +60,10 @@ func (l *luckyWheelPromotion) run() {
 	}
 
 	for _, p := range proms {
+		if len(p.LuckyWheelPrizeList) == 0 {
+			continue
+		}
+		l.resetPrizeAwardedTimes(ctx, &p, companyTimezone[p.Promotion.CompanyId])
 		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
 		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
 			p.Promotion.EventEnd >= time.Now().UnixMilli() {
@@ -69,6 +74,39 @@ func (l *luckyWheelPromotion) run() {
 		}
 
 		l.execute(ctx, &p, companyTimezone[p.Promotion.CompanyId])
+	}
+}
+
+func (l *luckyWheelPromotion) resetPrizeAwardedTimes(ctx context.Context, promotion *model.LuckyWheelPromotion, timezone string) {
+	now := time.Now().In(time.FixedZone(timezone, 0))
+	for _, prize := range promotion.LuckyWheelPrizeList {
+		switch prize.AwardedResetPeriod {
+		case 0:
+			continue
+		case 1:
+			if !(prize.LastResetTime.Day() != now.Day()) {
+				continue
+			}
+		case 7:
+			year, week := prize.LastResetTime.ISOWeek()
+			nowYear, nowWeek := now.ISOWeek()
+			if !(year != nowYear || week != nowWeek) {
+				continue
+			}
+		case 30:
+			if !(prize.LastResetTime.Month() != now.Month() || prize.LastResetTime.Year() != now.Year()) {
+				continue
+			}
+		default:
+			logx.Errorf("invalid awarded reset period: %+v", prize)
+			continue
+		}
+		err := l.svcCtx.Dao.LuckWheelPrizeDao().ResetPrizeAwardedTimes(ctx, prize.Id, now)
+		if err != nil {
+			logx.Errorf("ResetPrizeAwardedTimes err: %+v", err)
+		} else {
+			logx.Infof("ResetPrizeAwardedTimes success: %+v", prize)
+		}
 	}
 }
 

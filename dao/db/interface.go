@@ -2,6 +2,8 @@ package db
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
@@ -186,6 +188,7 @@ type LuckyWheelPrizeDao interface {
 	AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId, companyId int64, transactionId, currency, timezone string) (bool, error)
 	AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error)
 	GetTodayUserSpinTimesRecord(ctx context.Context, db *gorm.DB, userId, promotionId int64, currency, timezone string) (*model.UserSpinTimesRecord, error)
+	ResetPrizeAwardedTimes(ctx context.Context, prizeId int64, now time.Time) error
 }
 
 type UserSpinsDao interface {
