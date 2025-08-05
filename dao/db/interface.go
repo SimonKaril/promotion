@@ -266,5 +266,6 @@ type UserAutoSpinRecordDao interface {
 
 type UserMetaDataDao interface {
 	GetLatestByKey(ctx context.Context, key string) (*model.UserMetaData, error)
+	ListByKeys(ctx context.Context, keys []string) ([]*model.UserMetaData, error)
 	Save(ctx context.Context, data *model.UserMetaData) error
 }

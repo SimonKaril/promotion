@@ -3,19 +3,20 @@ module git.168tzi.com/cash/promotion
 go 1.22.3
 
 require (
-	git.168tzi.com/cash/common v1.1.80-0.20250526081724-17bd67b230cf
+	git.168tzi.com/cash/common v1.1.110-0.20250805110451-7bda6eaba8c6
 	github.com/jinzhu/copier v0.4.0
 	github.com/pkg/errors v0.9.1
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/shopspring/decimal v1.4.0
 	github.com/stretchr/testify v1.10.0
 	github.com/zeromicro/go-zero v1.7.2
+	go.opentelemetry.io/otel/trace v1.30.0
 	go.temporal.io/sdk v1.33.0
 	google.golang.org/grpc v1.67.0
 	google.golang.org/protobuf v1.34.2
-	gorm.io/datatypes v1.2.2
+	gorm.io/datatypes v1.2.6
 	gorm.io/driver/mysql v1.5.7
-	gorm.io/gorm v1.25.12
+	gorm.io/gorm v1.30.0
 	gorm.io/plugin/soft_delete v1.2.1
 )
 
@@ -107,7 +108,6 @@ require (
 	go.opentelemetry.io/otel/exporters/zipkin v1.30.0 // indirect
 	go.opentelemetry.io/otel/metric v1.30.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.30.0 // indirect
-	go.opentelemetry.io/otel/trace v1.30.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.3.1 // indirect
 	go.temporal.io/api v1.44.1 // indirect
 	go.uber.org/atomic v1.10.0 // indirect
@@ -118,10 +118,10 @@ require (
 	golang.org/x/crypto v0.27.0 // indirect
 	golang.org/x/net v0.29.0 // indirect
 	golang.org/x/oauth2 v0.23.0 // indirect
-	golang.org/x/sync v0.8.0 // indirect
+	golang.org/x/sync v0.9.0 // indirect
 	golang.org/x/sys v0.25.0 // indirect
 	golang.org/x/term v0.24.0 // indirect
-	golang.org/x/text v0.18.0 // indirect
+	golang.org/x/text v0.20.0 // indirect
 	golang.org/x/time v0.6.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20240930140551-af27646dc61f // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20240930140551-af27646dc61f // indirect

@@ -3,12 +3,14 @@ package scheduledTask
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/instrument"
@@ -19,6 +21,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -28,6 +31,7 @@ const (
 	concurrentWorkerSize = 100
 	maxRetryTimes        = 3
 	maxExecuteTime       = 30 * time.Minute
+	promRetryMaxIdleTime = 3600000 * 3
 )
 
 type luckyWheelPromotion struct {
@@ -52,6 +56,7 @@ func (l *luckyWheelPromotion) run() {
 	for _, p := range proms {
 		companyIds = append(companyIds, p.Promotion.CompanyId)
 	}
+	companyIds = utils.UniqueSlice(companyIds)
 	userResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListUserWithExtra(ctx, &users.ListUserWithExtraRequest{UserId: companyIds})
 	if err != nil || userResp.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
@@ -65,14 +70,20 @@ func (l *luckyWheelPromotion) run() {
 		}
 		companyTimezone[user.User.CompanyId] = user.CompanyExtra.Timezone
 	}
-
+	companyIdToLatestPromId := l.listLatestCompanyPromotionId(ctx, &companyIds)
+	logx.WithContext(ctx).Infof("luckyWheelPromotion run companyIdToLatestPromId: %v", companyIdToLatestPromId)
 	for _, p := range proms {
 		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
 		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
 			p.Promotion.EventEnd >= time.Now().UnixMilli() {
 			continue
 		}
+
 		if !p.Promotion.AutoLottery {
+			continue
+		}
+
+		if id, ok := companyIdToLatestPromId[p.Promotion.CompanyId]; ok && p.PromotionId < id {
 			continue
 		}
 
@@ -80,11 +91,39 @@ func (l *luckyWheelPromotion) run() {
 	}
 }
 
+func getCompanyLatestPromIdKey(companyId int64) string {
+	return fmt.Sprintf("luckywheel:CompanyProm:%d", companyId)
+}
+
+func (l *luckyWheelPromotion) listLatestCompanyPromotionId(ctx context.Context, companyIds *[]int64) map[int64]int64 {
+	keys := make([]string, 0, len(*companyIds))
+	for _, id := range *companyIds {
+		keys = append(keys, getCompanyLatestPromIdKey(id))
+	}
+	data, err := l.svcCtx.Dao.UserMetaDataDao().ListByKeys(ctx, keys)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("userMetaDataDao.ListByKeys err: %v", err)
+		return nil
+	}
+
+	m := make(map[int64]int64)
+	for _, d := range data {
+		promId, _ := strconv.ParseInt(d.Value, 10, 64)
+		splits := strings.Split(d.Key, ":")
+		companyIdStr := splits[len(splits)-1]
+		companyId, _ := strconv.ParseInt(companyIdStr, 10, 64)
+		m[companyId] = promId
+	}
+
+	return m
+}
+
 func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context) []model.LuckyWheelPromotion {
-	promotions, err := l.svcCtx.Dao.PromotionDao().GroupByCompanyId(ctx,
+	//先找到最近三小时内结束的所有转盘活动，因为1小时执行一次的原因有3次容错机会
+	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(ctx,
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
-		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),
+		db.EventEndNearThreeHour(time.Now().UnixMilli()),
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
@@ -307,6 +346,21 @@ func (l *luckyWheelPromotion) execute(ctx context.Context, prom *model.LuckyWhee
 		notifyUserIds = append(notifyUserIds, r.userId)
 	}
 	logx.WithContext(ctx).Infof("AutoLottery record: %v failed to auto lottery", failedRecordIds)
+	if len(failedRecordIds) == 0 || time.Now().UnixMilli()-prom.Promotion.EventEnd >= promRetryMaxIdleTime {
+		metaData, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, getCompanyLatestPromIdKey(prom.Promotion.CompanyId))
+		if err != nil {
+			logx.WithContext(ctx).Errorf("AutoLottery err: %+v getLatestByKey", err)
+			return
+		}
+		metaData.Key = getCompanyLatestPromIdKey(prom.Promotion.CompanyId)
+		metaData.Value = fmt.Sprintf("%d", prom.PromotionId)
+
+		err = l.svcCtx.Dao.UserMetaDataDao().Save(ctx, metaData)
+		if err != nil {
+			logx.WithContext(ctx).Infof("AutoLottery save user meta data err: %+v", err)
+			return
+		}
+	}
 
 	// 发websocket消息通知用户自动抽奖结束
 	messageIdInt := idMaker.GenerateId()

@@ -16,6 +16,11 @@ func (u *UserMetaDataOperator) GetLatestByKey(ctx context.Context, key string) (
 	return data, u.GetSessionContext(ctx).Where("`key` = ?", key).Order("id DESC").Limit(1).Find(&data).Error
 }
 
+func (u *UserMetaDataOperator) ListByKeys(ctx context.Context, keys []string) ([]*model.UserMetaData, error) {
+	data := make([]*model.UserMetaData, len(keys))
+	return data, u.GetSessionContext(ctx).Where("`key` IN ?", keys).Find(&data).Error
+}
+
 func (u *UserMetaDataOperator) Save(ctx context.Context, data *model.UserMetaData) error {
 	return u.GetSessionContext(ctx).Create(data).Error
 }
