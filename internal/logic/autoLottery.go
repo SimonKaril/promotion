@@ -222,10 +222,8 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 
 	go func() {
 		ticker := time.After(maxExecuteTime)
-		select {
-		case <-ticker:
-			safeClose()
-		}
+		<-ticker
+		safeClose()
 	}()
 
 	ids, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(concurrentWorkerSize))

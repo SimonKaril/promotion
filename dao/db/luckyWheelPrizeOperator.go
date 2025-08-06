@@ -80,7 +80,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			extra.TimesAwarded += 1
 			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{
 				AmountAwarded: prize.AmountAwarded + prize.Bonus,
-				Extra:         datatypes.NewJSONType[model.LuckyWheelPrizeExtra](extra),
+				Extra:         datatypes.NewJSONType(extra),
 			}).Error; err != nil {
 				return err
 			}

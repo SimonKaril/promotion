@@ -3,8 +3,6 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/promotion/instrument"
-	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -13,10 +11,13 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/datatypes"
 )
 
 type UpdateRegisterPromotionLogic struct {
@@ -116,9 +117,7 @@ func (l *UpdateRegisterPromotionLogic) getConditionUpdateDetails(in []*promotion
 				Currency:        currencyInfo.Currency,
 				PromotionStable: decimal.NewFromInt(currencyInfo.PromotionStable),
 			})
-			if _, ok := prevCondCurrencyMap[currencyInfo.Id]; ok {
-				delete(prevCondCurrencyMap, currencyInfo.Id)
-			}
+			delete(prevCondCurrencyMap, currencyInfo.Id)
 		}
 
 		upsertConditions = append(upsertConditions, model.RegisterPromotionCondition{
@@ -130,9 +129,7 @@ func (l *UpdateRegisterPromotionLogic) getConditionUpdateDetails(in []*promotion
 			CurrencyAmountInfoList:               upsertCondCurrencies,
 		})
 
-		if _, ok := prevConditionMap[c.Id]; ok {
-			delete(prevConditionMap, c.Id)
-		}
+		delete(prevConditionMap, c.Id)
 	}
 
 	for _, c := range prevConditionMap {
@@ -221,9 +218,7 @@ func (l *UpdateRegisterPromotionLogic) getGameTypeUpdateDetails(in *promotion.Up
 			SubType:     g.SubType,
 		})
 
-		if _, ok := prevGameTypeMap[g.Id]; ok {
-			delete(prevGameTypeMap, g.Id)
-		}
+		delete(prevGameTypeMap, g.Id)
 	}
 	for _, g := range prevGameTypeMap {
 		deleteGameTypes = append(deleteGameTypes, g)

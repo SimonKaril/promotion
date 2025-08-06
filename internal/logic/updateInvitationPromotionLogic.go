@@ -3,9 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"sort"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
-	"sort"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -142,9 +143,7 @@ func (l *UpdateInvitationPromotionLogic) getConditionUpdateDetails(in *promotion
 				BetAmountThreshold:         decimal.NewFromInt(currencyInfo.BetAmountThreshold),
 				RewardAmountPerInvitee:     decimal.NewFromInt(currencyInfo.RewardAmountPerInvitee),
 			})
-			if _, ok := prevCondCurrencyMap[currencyInfo.Id]; ok {
-				delete(prevCondCurrencyMap, currencyInfo.Id)
-			}
+			delete(prevCondCurrencyMap, currencyInfo.Id)
 		}
 		// 剩下的删除
 		for _, currencyInfo := range prevCondCurrencyMap {
@@ -340,10 +339,7 @@ func (l *UpdateInvitationPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 			Type:        g.Type,
 			SubType:     g.SubType,
 		})
-
-		if _, ok := prevGameTypeMap[g.Id]; ok {
-			delete(prevGameTypeMap, g.Id)
-		}
+		delete(prevGameTypeMap, g.Id)
 	}
 	for _, g := range prevGameTypeMap {
 		deleteGameTypes = append(deleteGameTypes, g)

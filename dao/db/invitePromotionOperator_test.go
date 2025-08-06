@@ -3,11 +3,13 @@ package db
 import (
 	"context"
 	"fmt"
+	"testing"
+
 	"git.168tzi.com/cash/promotion/dao/model"
+
 	"github.com/shopspring/decimal"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
-	"testing"
 )
 
 func setupInvitePromotionDatabase(t *testing.T) *gorm.DB {
