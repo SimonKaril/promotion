@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/instrument"
@@ -37,7 +38,28 @@ func TestSchedule(t *testing.T) {
 	}
 
 	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
+
+	companyIds := make([]int64, 0, len(proms))
 	for _, p := range proms {
+		companyIds = append(companyIds, p.Promotion.CompanyId)
+	}
+	companyIds = utils.UniqueSlice(companyIds)
+	companyIdToLatestPromId := luckyWheel.listLatestCompanyPromotionId(ctx, &companyIds)
+
+	for _, p := range proms { // 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
+		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
+			p.Promotion.EventEnd >= time.Now().UnixMilli() {
+			continue
+		}
+
+		if !p.Promotion.AutoLottery {
+			continue
+		}
+
+		if id, ok := companyIdToLatestPromId[p.Promotion.CompanyId]; ok && p.PromotionId <= id {
+			continue
+		}
+
 		logic.NewAutoLottery(svcCtx).Execute(ctx, &p, "Asia/Shanghai")
 	}
 }
