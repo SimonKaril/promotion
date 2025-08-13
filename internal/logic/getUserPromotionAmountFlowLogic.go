@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"errors"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -10,7 +12,6 @@ import (
 	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"gorm.io/gorm"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -74,10 +75,30 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 	return res, nil
 }
 
+// 返回抽奖时间未结束的活动列表
+func filterLuckyWheelPromotionByDrawEndTime(ctx context.Context, l types.Logic, proms []model.Promotion, happenedTime int64) []model.LuckyWheelPromotion {
+	promotionIds := make([]int64, 0, len(proms))
+	for _, promotion := range proms {
+		promotionIds = append(promotionIds, promotion.Id)
+	}
+	luckyWheelPromotions, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.ListByPromotionIds err: %v", err)
+		return nil
+	}
+	var newLuckyWheelPromotions []model.LuckyWheelPromotion
+	for _, lwp := range luckyWheelPromotions {
+		if lwp.Extra.Data().DrawEndTime > 0 && lwp.Extra.Data().DrawEndTime >= happenedTime {
+			newLuckyWheelPromotions = append(newLuckyWheelPromotions, lwp)
+		}
+	}
+	return newLuckyWheelPromotions
+}
+
 func GetAvailableLuckyWheelPromotion(ctx context.Context, l types.Logic, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
 	promotions, _, err := l.GetSvcCtx().Dao.PromotionDao().List(ctx,
 		db.PromotionCompanyScope(companyId),
-		db.EventTimeScope(happenedTime),
+		db.EventStartTimeBeforeScope(happenedTime),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)))
 	if err != nil {
@@ -89,13 +110,13 @@ func GetAvailableLuckyWheelPromotion(ctx context.Context, l types.Logic, company
 		return nil, nil
 	}
 
-	luckyWheelPromotion, err := l.GetSvcCtx().Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotions[0].Id)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
-		return nil, err
+	lwps := filterLuckyWheelPromotionByDrawEndTime(ctx, l, promotions, happenedTime)
+	if len(lwps) == 0 {
+		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		return nil, nil
 	}
 
-	return luckyWheelPromotion, nil
+	return &lwps[0], nil
 }
 
 func GetCompanyLatestLuckyWheelPromotion(ctx context.Context, l types.Logic, companyId int64) (*model.LuckyWheelPromotion, error) {
