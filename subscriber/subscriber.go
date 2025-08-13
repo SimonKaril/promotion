@@ -111,7 +111,7 @@ func (p *MQSubHandler) Subscriber() {
 		panic(0)
 	}
 
-	if _, err := p.bk.Subscribe(TopicGamesBetSettlementApprovalSync, p.BetSettlementHandler, func(opt *broker.SubscribeOptions) {
+	if _, err := p.bk.Subscribe(TopicGamesBetSettlementApprovalSync, p.WalletAmountFlowUpdateHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
 		opt.Queue = "group.id.promotion.lucky-wheel-promotion-bet.sync"
 	}); err != nil {

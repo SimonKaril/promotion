@@ -45,7 +45,7 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 
 	order := receiveData.Model
 
-	logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler receives deposit order(%+v)", order.Id)
+	logx.WithContext(ctx).Infof("DepositOrderPromotionsHandler receives deposit userId: %d order(%+v)", order.UserId, order.Id)
 
 	// 只关注已经处理通过的会员的充值订单
 	if !p.isReadyNormalOrder(&order) {
@@ -67,6 +67,10 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
+	}
+
+	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
+		return nil
 	}
 
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)

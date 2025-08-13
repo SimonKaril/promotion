@@ -49,7 +49,7 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 		baseResp.Message = svcErr.ErrorMysqlTxt
 		return baseResp, nil
 	}
-	//记录初始提款尚欠流水和初始累计流水的时刻有三个
+	//记录初始提款尚欠流水时刻有三个
 	//1. 调用list转盘活动接口 2. 在后端管理系统点击 超链接 3. 活动开始后符合条件的用户充值或下注
 	if userAmountFlow.Id != 0 {
 		return baseResp, nil
