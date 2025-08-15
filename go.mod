@@ -19,8 +19,6 @@ require (
 	gorm.io/plugin/soft_delete v1.2.1
 )
 
-replace git.168tzi.com/cash/common => ../common
-
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect
 	github.com/Shopify/sarama v1.38.1 // indirect
