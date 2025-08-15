@@ -119,8 +119,8 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 	gameTypeList := make([]*cashFlow.GameType, 0, len(g.Promotion.GameTypeList))
 	for _, gameType := range g.Promotion.GameTypeList {
 		gameTypeList = append(gameTypeList, &cashFlow.GameType{
-			Type:    gameType.Type,
-			SubType: gameType.SubType,
+			GameCategoryKey: gameType.CategoryKey,
+			GameTypeKey:     gameType.GameTypeKey,
 		})
 	}
 	return &cashFlow.GrantPromotionRequest{
@@ -230,8 +230,8 @@ func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
 	gameTypes := make([]*cashFlow.GameType, 0, len(r.GameTypeList))
 	for _, t := range r.GameTypeList {
 		gameTypes = append(gameTypes, &cashFlow.GameType{
-			Type:    t.Type,
-			SubType: t.SubType,
+			GameCategoryKey: t.CategoryKey,
+			GameTypeKey:     t.GameTypeKey,
 		})
 	}
 	return &cashFlow.PromotionInfo{

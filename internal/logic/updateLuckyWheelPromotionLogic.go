@@ -300,8 +300,8 @@ func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 		upsertGameTypes = append(upsertGameTypes, model.GameType{
 			Id:          g.Id,
 			PromotionId: promo.Id,
-			Type:        g.Type,
-			SubType:     g.SubType,
+			CategoryKey: g.CategoryKey,
+			GameTypeKey: g.GameTypeKey,
 		})
 
 		delete(prevGameTypeMap, g.Id)

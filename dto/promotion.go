@@ -80,8 +80,8 @@ func gameTypeListDto(ms []model.GameType) []*promotion.GameType {
 		res = append(res, &promotion.GameType{
 			Id:          m.Id,
 			PromotionId: m.PromotionId,
-			Type:        m.Type,
-			SubType:     m.SubType,
+			CategoryKey: m.CategoryKey,
+			GameTypeKey: m.GameTypeKey,
 			CreateTime:  m.CreateTime,
 		})
 	}

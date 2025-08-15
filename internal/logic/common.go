@@ -360,11 +360,11 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 	list := make([]mqMsg.GameType, 0, len(promo.GameTypeList))
 	for _, gt := range promo.GameTypeList {
 		list = append(list, mqMsg.GameType{
-			PromotionId: gt.PromotionId,
-			Type:        gt.Type,
-			SubType:     gt.SubType,
-			CreateTime:  gt.CreateTime,
-			UpdateTime:  gt.UpdateTime,
+			PromotionId:     gt.PromotionId,
+			GameCategoryKey: gt.CategoryKey,
+			GameTypeKey:     gt.GameTypeKey,
+			CreateTime:      gt.CreateTime,
+			UpdateTime:      gt.UpdateTime,
 		})
 	}
 	msg := mqMsg.PromotionGameTypeListSync{
@@ -372,6 +372,8 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 	}
 	bytes, _ := json.Marshal(msg)
 	go func() {
+		// TODO
+		// finance 订阅了该topic,需要同步更新
 		if err := kafka.Publish(mqMsg.TopicPromotionGameTypes, &broker.Message{
 			Body: bytes,
 		}); err != nil {
