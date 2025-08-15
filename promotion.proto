@@ -29,21 +29,21 @@ enum PromotionMode {
 }
 
 enum PromotionStatus {
-    PromotionStatusUnknown            = 0;
-    PromotionStatusProcessing         = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
-    PromotionStatusCompleted          = 2;// 已完成
-    PromotionStatusCanJoin            = 3;// 可参加(需要主动参与的活动表示可参加)
-    PromotionStatusForbiddenJoin      = 4;// 不可参加(需要主动参与的活动表示不可参加)
-    PromotionStatusTimeout            = 5;// 活动结束
+  PromotionStatusUnknown = 0;
+  PromotionStatusProcessing = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
+  PromotionStatusCompleted = 2;// 已完成
+  PromotionStatusCanJoin = 3;// 可参加(需要主动参与的活动表示可参加)
+  PromotionStatusForbiddenJoin = 4;// 不可参加(需要主动参与的活动表示不可参加)
+  PromotionStatusTimeout = 5;// 活动结束
 }
 
 enum LuckyWheelLotteryTimesOperation {
-    LuckyWheelLotteryTimesOperationUnknown = 0;
-    LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
-    LuckyWheelLotteryTimesOperationManual = 2; //人工派发
-    LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
-    LuckyWheelLotteryTimesOperationAutoLottery = 4;//系统抽奖
-    LuckyWheelLotteryTimesOperationAutoReset = 5;//系统重置
+  LuckyWheelLotteryTimesOperationUnknown = 0;
+  LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
+  LuckyWheelLotteryTimesOperationManual = 2; //人工派发
+  LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
+  LuckyWheelLotteryTimesOperationAutoLottery = 4;//系统抽奖
+  LuckyWheelLotteryTimesOperationAutoReset = 5;//系统重置
 }
 
 message BaseResponse {
@@ -59,8 +59,8 @@ message Pagination {
 }
 
 message GameTypeCreate {
-  int32 type = 1;
-  int32 subType = 2;
+  string categoryKey = 1;// 游戏大类key， 新创建的活动使用key来区分游戏
+  string gameTypeKey = 2; // 游戏子类key， 新创建的活动使用key来区分游戏
 }
 
 message PromotionCreate {
@@ -139,8 +139,8 @@ message UpdateDepositPromotionRequest {//同create
 message GameType {//游戏类型
   int64 id = 1;
   int64 promotionId = 2;
-  int32 type = 3;//对应get_games_list中的gameCategoryId
-  int32 subType = 4;//对应get_games_list中的gameTypeId
+  string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
+  string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
   int64 createTime = 5;
 }
 
@@ -460,7 +460,7 @@ message InvitePromotionCustomCreate {//邀请送独有的被推荐人的优惠�
   repeated int32 applicableUserTypes = 1;//可以参加推荐人用户的类型
   bool isInviteePromotionOn = 2;//是否开启给被推荐人的奖励
   int32 dateRangeLimit = 3;//被推荐人注册后的天数要求
-  repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList= 4;
+  repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList = 4;
   int32 promotionRequireAmountFlowMultiplier = 5;//发给被推荐人的奖金的流水倍数
 }
 
@@ -663,8 +663,8 @@ message PromotionUpdate {
 message GameTypeUpdate {
   int64 id = 1;
   int64 promotionId = 2;
-  int32 type = 3;
-  int32 subType = 4;
+  string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
+  string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
 }
 
 message RegisterPromotionConditionUpdate {
@@ -707,7 +707,7 @@ message InvitePromotionCustomUpdate {
   repeated int32 applicableUserTypes = 2;
   bool isInviteePromotionOn = 3;
   int32 dateRangeLimit = 4;
-  repeated InvitePromotionCustomCurrencyUpdate invitePromotionCustomCurrencyList= 5;
+  repeated InvitePromotionCustomCurrencyUpdate invitePromotionCustomCurrencyList = 5;
   int32 promotionRequireAmountFlowMultiplier = 6;
 }
 

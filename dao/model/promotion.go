@@ -89,10 +89,10 @@ func (promotion *Promotion) TableName() string {
 type GameTypeExtra struct{}
 
 type GameType struct {
-	Id          int64 `gorm:"primary_key"`
-	PromotionId int64 `gorm:"<-:create"`
-	Type        int32
-	SubType     int32
+	Id          int64  `gorm:"primary_key"`
+	PromotionId int64  `gorm:"<-:create"`
+	CategoryKey string // 游戏大类key
+	GameTypeKey string // 游戏子类key
 	Extra       datatypes.JSONType[GameTypeExtra]
 
 	AutoTimeStamp
