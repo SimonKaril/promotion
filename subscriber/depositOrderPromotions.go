@@ -106,8 +106,8 @@ func (r *PromotionReward) ToCashFlowPromotionInfo() *cashFlow.PromotionInfo {
 	gameTypes := make([]*cashFlow.GameType, 0, len(r.GameTypeList))
 	for _, t := range r.GameTypeList {
 		gameTypes = append(gameTypes, &cashFlow.GameType{
-			Type:    t.Type,
-			SubType: t.SubType,
+			GameCategoryKey: t.CategoryKey,
+			GameTypeKey:     t.GameTypeKey,
 		})
 	}
 	return &cashFlow.PromotionInfo{

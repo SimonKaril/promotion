@@ -69,8 +69,8 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 
 	for _, v := range in.Promotion.GameTypes {
 		prom.GameTypeList = append(prom.GameTypeList, model.GameType{
-			Type:    v.Type,
-			SubType: v.SubType,
+			CategoryKey: v.CategoryKey,
+			GameTypeKey: v.GameTypeKey,
 		})
 	}
 

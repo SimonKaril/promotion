@@ -225,8 +225,8 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		prom.GameTypeList = append(prom.GameTypeList, model.GameType{
 			Id:          v.Id,
 			PromotionId: prom.Id,
-			Type:        v.Type,
-			SubType:     v.SubType,
+			CategoryKey: v.CategoryKey,
+			GameTypeKey: v.GameTypeKey,
 		})
 	}
 	for _, v := range depositPromotion.Promotion.GameTypeList {

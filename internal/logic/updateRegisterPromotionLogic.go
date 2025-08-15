@@ -217,8 +217,8 @@ func (l *UpdateRegisterPromotionLogic) getGameTypeUpdateDetails(in *promotion.Up
 		upsertGameTypes = append(upsertGameTypes, model.GameType{
 			Id:          g.Id,
 			PromotionId: promo.Id,
-			Type:        g.Type,
-			SubType:     g.SubType,
+			CategoryKey: g.CategoryKey,
+			GameTypeKey: g.GameTypeKey,
 		})
 
 		if _, ok := prevGameTypeMap[g.Id]; ok {
