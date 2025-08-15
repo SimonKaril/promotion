@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -10,11 +12,9 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
-	"git.168tzi.com/cash/promotion/utils"
-	"time"
-
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -41,12 +41,18 @@ func NewQuitPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qui
 	}
 }
 
+type contextKey string
+
+const (
+	LockedKey contextKey = "Locked"
+)
+
 func (l *QuitPromotionLogic) SetLocked(locked bool) {
-	l.ctx = context.WithValue(l.ctx, "Locked", locked)
+	l.ctx = context.WithValue(l.ctx, LockedKey, locked)
 }
 
 func (l *QuitPromotionLogic) Locked() bool {
-	if val, ok := l.ctx.Value("Locked").(bool); ok {
+	if val, ok := l.ctx.Value(LockedKey).(bool); ok {
 		return val
 	}
 	return false

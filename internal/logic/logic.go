@@ -1,10 +1,11 @@
 package logic
 
 import (
+	"reflect"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"reflect"
 )
 
 func convertConditionsToAbstract(conditions interface{}) []types.AbstractPromotionCondition {
@@ -64,15 +65,13 @@ func checkPromotionValid(conditions interface{}, prom types.AbstractPromotion, k
 	}
 
 	//检查活动类型是否为空
-	switch prom.(type) {
+	switch prom := prom.(type) {
 	case types.AbstractPromotionCreate:
-		promCreate := prom.(types.AbstractPromotionCreate)
-		if len(promCreate.GetGameTypes()) == 0 {
+		if len(prom.GetGameTypes()) == 0 {
 			return packageBaseResponse(svcErr.SvcErrorGameTypeIsNone, svcErr.ErrorGameTypeIsNone)
 		}
 	case types.AbstractPromotionUpdate:
-		promUpdate := prom.(types.AbstractPromotionUpdate)
-		if len(promUpdate.GetGameTypes()) == 0 {
+		if len(prom.GetGameTypes()) == 0 {
 			return packageBaseResponse(svcErr.SvcErrorGameTypeIsNone, svcErr.ErrorGameTypeIsNone)
 		}
 	}

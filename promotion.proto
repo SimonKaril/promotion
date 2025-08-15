@@ -494,6 +494,7 @@ message LuckyWheelPromotionPrize {
   string currency = 8;
   int32 timesLimit = 9;
   int32 timesAwarded = 10;
+  int32 AwardedResetPeriod = 11;
 }
 
 message LuckyWheelPromotionCondition {
@@ -537,6 +538,7 @@ message LuckyWheelPromotionPrizeCreate {
   int64 amountLimit = 4;
   string currency = 5;
   int32 timesLimit = 6;
+  int32 AwardedResetPeriod = 7;
 }
 
 message LuckyWheelPromotionConditionCreate {//转盘送的优惠条件是每个币种对应一个condition
@@ -741,6 +743,7 @@ message LuckyWheelPromotionPrizeUpdate {
   int64 amountLimit = 5;
   string currency = 6;
   int32 timesLimit = 7;
+  int32 AwardedResetPeriod = 8;
 }
 
 message LuckyWheelPromotionConditionUpdate {

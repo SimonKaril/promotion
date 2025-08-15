@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
@@ -58,7 +59,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 1. 判断是否还有抽奖机会
-	isDraw, limited, err, record := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
+	isDraw, limited, record, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
 	if err != nil {
 		l.Errorf("check draw chance failed, err: %v", err)
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -157,7 +158,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}, nil
 }
 
-func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, err error, record *model.UserSpinTimesRecord) {
+func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, record *model.UserSpinTimesRecord, err error) {
 	// 获取用户抽奖次数
 	isDraw = false
 	limited = promEnum.LimitedAwardUnknown

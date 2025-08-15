@@ -3,9 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
-	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -107,6 +108,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 			Extra:                                datatypes.NewJSONType(model.LuckyWheelPrizeExtra{TimesLimit: p.TimesLimit, TimesAwarded: 0}),
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
+			AwardedResetPeriod:                   p.AwardedResetPeriod,
 		})
 	}
 
@@ -184,7 +186,7 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		}
 
 		// 检查新活动的时间是否与已存在的活动冲突
-		if in.Promotion.EventStart <= endTime {
+		if in.Promotion.EventStart <= endTime && in.Promotion.EventStart >= p.EventStart {
 			return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 		}
 	}

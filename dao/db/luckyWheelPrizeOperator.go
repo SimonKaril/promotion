@@ -2,15 +2,17 @@ package db
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
 type LuckyWheelPrizeOperator struct {
@@ -78,7 +80,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			extra.TimesAwarded += 1
 			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{
 				AmountAwarded: prize.AmountAwarded + prize.Bonus,
-				Extra:         datatypes.NewJSONType[model.LuckyWheelPrizeExtra](extra),
+				Extra:         datatypes.NewJSONType(extra),
 			}).Error; err != nil {
 				return err
 			}
@@ -152,7 +154,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&prize).Error; err != nil {
 			return err
 		}
-		originPrize.AmountAwarded = prize.AmountAwarded
+		originPrize.AmountAwarded = prize.AmountAwarded // todo: 这里需要记录originPrize.Extra.TimesAwarded吗？
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
 		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.Extra.Data().TimesLimit > 0 && prize.Extra.Data().TimesAwarded >= prize.Extra.Data().TimesLimit) {
 			awarded = false
@@ -174,10 +176,15 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		}
 		if awarded {
 			// 记录累计送出的奖励
-			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Update("amount_awarded", prize.AmountAwarded+prize.Bonus).Error; err != nil {
+			extra := prize.Extra.Data()
+			extra.TimesAwarded += 1
+			if err := tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{
+				AmountAwarded: prize.AmountAwarded + prize.Bonus,
+				Extra:         datatypes.NewJSONType(extra),
+			}).Error; err != nil {
 				return err
 			}
-			originPrize.AmountAwarded = prize.AmountAwarded + prize.Bonus
+			originPrize.AmountAwarded = prize.AmountAwarded + prize.Bonus // todo: 这里需要记录originPrize.Extra.TimesAwarded吗？
 			// 记录奖励流水
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
@@ -198,6 +205,45 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 	})
 
 	return awarded, err
+}
+
+// 根据AwardedResetPeriod和LastResetTime重置AwardedTimes，参数now为当前时间且需要设定好时区
+func (l *LuckyWheelPrizeOperator) ResetPrizeAwardedTimes(ctx context.Context, prizeId int64, now time.Time) error {
+	prize := model.LuckyWheelPrize{Id: prizeId}
+	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&prize).Error; err != nil {
+			return err
+		}
+		switch prize.AwardedResetPeriod {
+		case 0:
+			return nil
+		case 1:
+			// 对比当前时间与上一次重置时间，如果不是同一天，则重置
+			if prize.LastResetTime.Day() != now.Day() {
+				prize.LastResetTime = now
+			}
+		case 7:
+			// 对比当前时间与上一次重置时间，如果不是同一周，则重置
+			year, week := prize.LastResetTime.ISOWeek()
+			nowYear, nowWeek := now.ISOWeek()
+			if year != nowYear || week != nowWeek {
+				prize.LastResetTime = now
+			}
+		case 30:
+			// 对比当前时间与上一次重置时间，如果不是同一个月，则重置
+			if prize.LastResetTime.Month() != now.Month() || prize.LastResetTime.Year() != now.Year() {
+				prize.LastResetTime = now
+			}
+		default:
+			logx.Errorf("invalid awarded reset period: %+v", prize)
+			return nil
+		}
+		extra := prize.Extra.Data()
+		extra.TimesAwarded = 0
+		prize.Extra = datatypes.NewJSONType(extra)
+		return tx.Table(model.TableNameLuckyWheelPrize).Where(&prize).Updates(model.LuckyWheelPrize{Extra: datatypes.NewJSONType(extra)}).Error
+	})
+	return err
 }
 
 func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {

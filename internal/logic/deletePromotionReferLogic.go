@@ -3,15 +3,15 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/promotion/instrument"
+	"errors"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
-
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
-
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 
@@ -53,7 +53,30 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 	// 记录操作日志
 	go l.RecordOperationLog(original, original.CompanyId)
 
+	if isLuckyWheel {
+		go l.executeAutoLottery(in.PromotionId)
+	}
+
 	return &promotion.DeletePromotionReferResponse{BaseResp: successResp()}, nil
+}
+
+func (l *DeletePromotionReferLogic) executeAutoLottery(promotionId int64) error {
+	luckyWheelPromotion, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, promotionId)
+	if err != nil {
+		l.Logger.Errorf("get lucky wheel promotion error: %+v", err)
+		return err
+	}
+	userResp, err := users.NewUsersClient(l.svcCtx.UsersCli.Conn()).ListUserWithExtra(l.ctx, &users.ListUserWithExtraRequest{UserId: []int64{luckyWheelPromotion.Promotion.CompanyId}})
+	if err != nil {
+		l.Logger.Errorf("get userResp error: %+v", err)
+		return err
+	}
+	if len(userResp.UserList) == 0 {
+		l.Logger.Errorf("get userResp empty: %+v", userResp)
+		return errors.New("get userResp empty")
+	}
+	NewAutoLottery(l.svcCtx).Execute(l.ctx, luckyWheelPromotion, userResp.UserList[0].CompanyExtra.Timezone)
+	return nil
 }
 
 func (l *DeletePromotionReferLogic) RecordOperationLog(original *model.Promotion, targetUserId int64) error {

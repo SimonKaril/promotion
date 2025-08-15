@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
@@ -129,10 +130,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getConditionUpdateDetails(in []*promoti
 				PromotionStable:        decimal.NewFromInt(cc.PromotionStable),
 			}
 			condCurrencies = append(condCurrencies, condCurrency)
-			if _, ok := prevCondCurrencyMap[cc.Id]; ok {
-				//如果之前的还在，就不用删除，如果不在则会跟着condition自动插入
-				delete(prevCondCurrencyMap, cc.Id)
-			}
+			delete(prevCondCurrencyMap, cc.Id)
 		}
 		upsertConditions = append(upsertConditions, model.LuckyWheelCondition{
 			Id:                 c.Id,
@@ -189,6 +187,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getPrizeUpdateDetails(in []*promotion.L
 			AmountAwarded:                        amountAwarded,
 			Probability:                          p.Probability,
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(p.PromotionRequireAmountFlowMultiplier),
+			AwardedResetPeriod:                   p.AwardedResetPeriod,
 		})
 
 	}
@@ -305,9 +304,7 @@ func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 			GameTypeKey: g.GameTypeKey,
 		})
 
-		if _, ok := prevGameTypeMap[g.Id]; ok {
-			delete(prevGameTypeMap, g.Id)
-		}
+		delete(prevGameTypeMap, g.Id)
 	}
 	for _, g := range prevGameTypeMap {
 		deleteGameTypes = append(deleteGameTypes, g)

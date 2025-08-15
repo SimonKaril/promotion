@@ -2,6 +2,7 @@ package dto
 
 import (
 	"encoding/json"
+
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
@@ -355,6 +356,7 @@ func LuckWheelPrizeDto(m *model.LuckyWheelPrize) *promotion.LuckyWheelPromotionP
 		AmountAwarded:                        m.AmountAwarded,
 		TimesLimit:                           m.Extra.Data().TimesLimit,
 		TimesAwarded:                         m.Extra.Data().TimesAwarded,
+		AwardedResetPeriod:                   m.AwardedResetPeriod,
 	}
 }
 

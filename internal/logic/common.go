@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"git.168tzi.com/cash/promotion/internal/types"
 	"math/rand"
 	"time"
+
+	"git.168tzi.com/cash/promotion/internal/types"
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
@@ -314,7 +315,7 @@ func UniqueSet[T comparable](list []T) map[T]struct{} {
 
 func MapToSlice[T comparable](m map[T]struct{}) []T {
 	list := make([]T, 0, len(m))
-	for k, _ := range m {
+	for k := range m {
 		list = append(list, k)
 	}
 
