@@ -3,6 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"git.168tzi.com/cash/common/idMaker"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"strconv"
 	"sync"
 	"time"
 
@@ -25,7 +29,18 @@ const (
 	concurrentWorkerSize = 100
 	maxRetryTimes        = 3
 	maxExecuteTime       = 30 * time.Minute
+	promRetryMaxIdleTime = 3600000 * 3
 )
+
+type LotteryResult struct {
+	recordId int64
+	success  bool
+	userId   int64
+}
+
+type SpinResult struct {
+	result []LotteryResult
+}
 
 type AutoLottery struct {
 	svcCtx *svc.ServiceContext
@@ -36,10 +51,8 @@ func NewAutoLottery(svcCtx *svc.ServiceContext) *AutoLottery {
 		svcCtx: svcCtx,
 	}
 }
-
-type LotteryResult struct {
-	recordId int64
-	success  bool
+func getCompanyLatestPromIdKey(companyId int64) string {
+	return fmt.Sprintf("luckywheel:CompanyProm:%d", companyId)
 }
 
 func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
@@ -104,7 +117,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		finishRecordFunc := func(record *model.UserSpinTimesRecord, success bool) {
 			lock.Lock()
 			defer lock.Unlock()
-			writer.Write(LotteryResult{record.Id, success})
+			writer.Write(LotteryResult{record.Id, success, record.UserId})
 			finishedCount++
 			logx.WithContext(ctx).Debugf("finished count: %d", finishedCount)
 			if finishedCount >= sendCount {
@@ -198,7 +211,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 			Body: data,
 		})
 		if err != nil {
-			logx.WithContext(ctx).Errorf("publish mq publish err(%+v)", err)
+			logx.WithContext(ctx).Errorf("AutoLottery publish mq publish err(%+v)", err)
 			return
 		}
 
@@ -210,24 +223,74 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		//没次数在defer中作为正常结束处理
 	}
 
-	reducerFunc := func(pipe <-chan LotteryResult, writer mr.Writer[[]int64], cancel func(error)) {
-		failedIds := make([]int64, 0, len(pipe))
+	reducerFunc := func(pipe <-chan LotteryResult, writer mr.Writer[SpinResult], cancel func(error)) {
+		result := SpinResult{result: make([]LotteryResult, 0)}
 		for r := range pipe {
-			if !r.success {
-				failedIds = append(failedIds, r.recordId)
-			}
+			result.result = append(result.result, LotteryResult{
+				recordId: r.recordId,
+				success:  r.success,
+				userId:   r.userId,
+			})
 		}
-		writer.Write(failedIds)
+		writer.Write(result)
 	}
 
 	go func() {
 		ticker := time.After(maxExecuteTime)
-		<-ticker
-		safeClose()
+		select {
+		case <-ticker:
+			safeClose()
+		}
 	}()
 
-	ids, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(concurrentWorkerSize))
-	logx.WithContext(ctx).Infof("record: %v failed to auto lottery", ids)
+	result, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(concurrentWorkerSize))
+	failedRecordIds := make([]int64, 0)
+	notifyUserIds := make([]int64, 0)
+	for _, r := range result.result {
+		if !r.success {
+			failedRecordIds = append(failedRecordIds, r.recordId)
+		}
+		notifyUserIds = append(notifyUserIds, r.userId)
+	}
+	logx.WithContext(ctx).Infof("AutoLottery record: %v failed to auto lottery", failedRecordIds)
+	if len(failedRecordIds) == 0 || time.Now().UnixMilli()-prom.Promotion.EventEnd >= promRetryMaxIdleTime {
+		metaData, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, getCompanyLatestPromIdKey(prom.Promotion.CompanyId))
+		if err != nil {
+			logx.WithContext(ctx).Errorf("AutoLottery err: %+v getLatestByKey", err)
+			return
+		}
+		metaData.Key = getCompanyLatestPromIdKey(prom.Promotion.CompanyId)
+		metaData.Value = fmt.Sprintf("%d", prom.PromotionId)
+
+		err = l.svcCtx.Dao.UserMetaDataDao().Save(ctx, metaData)
+		if err != nil {
+			logx.WithContext(ctx).Infof("AutoLottery save user meta data err: %+v", err)
+			return
+		}
+	}
+
+	// 发websocket消息通知用户自动抽奖结束
+	messageIdInt := idMaker.GenerateId()
+	messageIdStr := strconv.FormatInt(messageIdInt, 10)
+
+	msg := mqMsg.WsMessage{
+		To:        notifyUserIds,
+		Cmd:       "luckyWheelAutoSpinCompleted",
+		MessageId: messageIdStr,
+		SendTime:  time.Now().UnixMilli(),
+	}
+	data, _ := json.Marshal(msg)
+	err = l.svcCtx.Kafka.Publish(mqMsg.TopicWsSend, &broker.Message{
+		Body: data,
+	})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AutoLottery publish popup err(%+v)", err)
+		return
+	}
+	if len(notifyUserIds) > 10 {
+		notifyUserIds = notifyUserIds[:10]
+	}
+	logx.WithContext(ctx).Infof("AutoLottery publish popup success, userIds:(%+v), messageId: %s", notifyUserIds, messageIdStr)
 }
 
 func (l *AutoLottery) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
