@@ -82,6 +82,14 @@ func (d *DaoManager) UserAmountFlowDao() UserAmountFlowDao {
 	return newUserAmountFlowOpr(d.conn)
 }
 
+func (d *DaoManager) UserAutoSpinRecordDao() UserAutoSpinRecordDao {
+	return newUserAutoSpinOpr(d.conn)
+}
+
+func (d *DaoManager) UserMetaDataDao() UserMetaDataDao {
+	return newUserMetaDataOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -150,6 +158,7 @@ type PromotionTransactionDao interface {
 	FindTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 	FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 	Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error)
+	GroupUserAutoSpinBonus(ctx context.Context, userId, promotionId int64) ([]*model.PromotionTransaction, error)
 }
 
 type PromotionReferDao interface {
@@ -251,4 +260,15 @@ type UserAmountFlowDao interface {
 	Save(ctx context.Context, m *model.UserAmountFlow) error
 	UpdateByModel(ctx context.Context, where *model.UserAmountFlow, addAmountFlow int64) error
 	Create(ctx context.Context, data []*model.UserAmountFlow) error
+}
+
+type UserAutoSpinRecordDao interface {
+	GroupUserBonus(ctx context.Context, promotionId, userId int64) ([]*model.UserAutoSpinRecord, error)
+	Create(ctx context.Context, data *model.UserAutoSpinRecord) error
+}
+
+type UserMetaDataDao interface {
+	GetLatestByKey(ctx context.Context, key string) (*model.UserMetaData, error)
+	ListByKeys(ctx context.Context, keys []string) ([]*model.UserMetaData, error)
+	Save(ctx context.Context, data *model.UserMetaData) error
 }

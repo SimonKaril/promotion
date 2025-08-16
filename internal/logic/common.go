@@ -133,25 +133,25 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 
 	// 过期活动不可修改
 	if time.UnixMilli(promo.EventEnd).Before(now) {
-		logx.Infof("expired promotion. invite promotion(%d) update(%+v)", promo.Id, promo)
+		logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart expired promotion. invite promotion(%d) update(%+v)", promo.Id, promo)
 		return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 
 	// 更新活动结束时间不能早于当前时间
 	if time.UnixMilli(end).Before(now) {
-		logx.WithContext(ctx).Infof("promotion end time to a time before current time. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
+		logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart promotion end time to a time before current time. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 		return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	// 修改了活动开始时间
 	if start != promo.EventStart {
 		// 活动开始以后,禁止更新活动开始时间
 		if time.UnixMilli(promo.EventStart).Before(now) {
-			logx.WithContext(ctx).Infof("started promotion event start time not updatable. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
+			logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart started promotion event start time not updatable. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 			return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		} else {
 			//活动未开始,开始时间不可早于当前时间（容许一分钟）
 			if time.UnixMilli(start).Before(now.Add(-time.Minute)) {
-				logx.WithContext(ctx).Infof("promotion event start time cannot be earlier than now. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
+				logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart promotion event start time cannot be earlier than now. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 				return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 			} else if time.UnixMilli(start).Before(now.Add(time.Minute)) {
 				// 容忍时间误差内替换为服务当前时间
@@ -160,7 +160,7 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 		}
 	}
 	if start > end {
-		logx.WithContext(ctx).Infof("promotion event end time cannot be earlier than start time. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
+		logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart promotion event end time cannot be earlier than start time. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 		return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 

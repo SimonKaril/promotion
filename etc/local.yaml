@@ -71,3 +71,6 @@ Log:
 Temporal:
   HostPort: "localhost:7233"
   Namespace: "default"
+
+Cronjob:
+  LuckyWheelAutoSpin: "*/5 * * * *"

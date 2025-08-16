@@ -22,10 +22,10 @@ const (
 	// 为了解决循环引用问题，将该topic放到mq中
 	//TopicLuckyWheelDisbursement             = "cash.topic.promotion.lucky-wheel-disbursement"
 	//TopicLuckyWheelDisbursementDied         = "cash.topic.promotion.lucky-wheel-disbursement.died"
-	TopicInviteDisbursement                 = "cash.topic.promotion.invite-disbursement"
-	TopicInviteDisbursementDied             = "cash.topic.promotion.invite-disbursement.died"
-	TopicGamesBetSettlementApprovalSync     = "cash.topic.games.bet-settlement-approval.sync"
-	TopicGamesBetSettlementApprovalSyncDied = "cash.topic.games.bet-settlement-approval.sync.died"
+	TopicInviteDisbursement               = "cash.topic.promotion.invite-disbursement"
+	TopicInviteDisbursementDied           = "cash.topic.promotion.invite-disbursement.died"
+	TopicWalletAmountFlowUpdateNotify     = "cash.topic.finance.wallet-amount-flow-update.notify"
+	TopicWalletAmountFlowUpdateNotifyDied = "cash.topic.finance.wallet-amount-flow-update.notify.died"
 )
 
 type MQSubHandler struct {
@@ -111,7 +111,7 @@ func (p *MQSubHandler) Subscriber() {
 		panic(0)
 	}
 
-	if _, err := p.bk.Subscribe(TopicGamesBetSettlementApprovalSync, p.BetSettlementHandler, func(opt *broker.SubscribeOptions) {
+	if _, err := p.bk.Subscribe(TopicWalletAmountFlowUpdateNotify, p.WalletAmountFlowUpdateHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
 		opt.Queue = "group.id.promotion.lucky-wheel-promotion-bet.sync"
 	}); err != nil {

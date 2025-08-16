@@ -142,7 +142,7 @@ func (p *MQSubHandler) userLuckyWheelEventCollector() (err error) {
 					if collector.MsgType == msgTypeFromDeposit {
 						p.retry(TopicDepositOrderPromotions, TopicDepositOrderPromotionsDied, collector.Event, err)
 					} else if collector.MsgType == msgTypeFromBet {
-						p.retry(TopicGamesBetSettlementApprovalSyncDied, TopicGamesBetSettlementApprovalSyncDied, collector.Event, err)
+						p.retry(TopicWalletAmountFlowUpdateNotifyDied, TopicWalletAmountFlowUpdateNotifyDied, collector.Event, err)
 					}
 				}()
 				continue

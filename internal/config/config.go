@@ -14,6 +14,7 @@ type Config struct {
 	UsersRpc    zrpc.RpcClientConf
 	CashFlowRpc zrpc.RpcClientConf
 	Temporal    Temporal
+	Cronjob     Cronjob
 }
 
 type Kafka struct {
@@ -23,4 +24,8 @@ type Kafka struct {
 type Temporal struct {
 	HostPort  string
 	Namespace string
+}
+
+type Cronjob struct {
+	LuckyWheelAutoSpin string
 }

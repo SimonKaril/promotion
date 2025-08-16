@@ -31,7 +31,7 @@ func TestSchedule(t *testing.T) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	for i := 0; i < 1; i++ {
+	for i := 0; i < 10; i++ {
 		for j := 0; j < 3; j++ {
 			createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(3)+5, t, int64(j+1))
 		}

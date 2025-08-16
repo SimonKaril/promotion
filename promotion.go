@@ -47,7 +47,7 @@ func main() {
 	scheduledTask.InitScheduledTask(ctx)
 
 	cronJob := cron.New()
-	_, _ = cronJob.AddFunc("00 * * * *", func() {
+	_, _ = cronJob.AddFunc(c.Cronjob.LuckyWheelAutoSpin, func() {
 		scheduledTask.LuckyWheelPromotionTask(ctx)
 	})
 
