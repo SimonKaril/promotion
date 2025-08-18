@@ -2,6 +2,7 @@ package scheduledTask
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/users"
@@ -57,9 +58,22 @@ func (l *luckyWheelPromotion) run() {
 		if !p.Promotion.AutoLottery {
 			continue
 		}
+		data, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, isAutoLotteryKey(p.Promotion.CompanyId, p.PromotionId))
+		if err != nil {
+			logx.WithContext(ctx).Infof("luckyWheelPromotion GetLatestByKey.Err: %v", err)
+			continue
+		}
+
+		if data.Id != 0 { //已经执行过自动抽奖的活动
+			continue
+		}
 
 		logic.NewAutoLottery(l.svcCtx).Execute(ctx, &p, companyTimezone[p.Promotion.CompanyId])
 	}
+}
+
+func isAutoLotteryKey(companyId, promId int64) string {
+	return fmt.Sprintf("%d:%d:isAutoLottery", promId, companyId)
 }
 
 func (l *luckyWheelPromotion) resetPrizeAwardedTimes(ctx context.Context, promotion *model.LuckyWheelPromotion, timezone string) {
@@ -97,6 +111,7 @@ func (l *luckyWheelPromotion) resetPrizeAwardedTimes(ctx context.Context, promot
 
 func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context) []model.LuckyWheelPromotion {
 	promotions, err := l.svcCtx.Dao.PromotionDao().GroupByCompanyId(ctx,
+		db.UnScoped(),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
 		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),

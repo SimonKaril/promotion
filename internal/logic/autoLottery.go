@@ -51,8 +51,8 @@ func NewAutoLottery(svcCtx *svc.ServiceContext) *AutoLottery {
 		svcCtx: svcCtx,
 	}
 }
-func getCompanyLatestPromIdKey(companyId int64) string {
-	return fmt.Sprintf("luckywheel:CompanyProm:%d", companyId)
+func isAutoLotteryKey(companyId, promId int64) string {
+	return fmt.Sprintf("%d:%d:isAutoLottery", promId, companyId)
 }
 
 func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
@@ -84,10 +84,22 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 
 	recordChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
 	count, err := l.preHandleUserSpinTimesRecords(ctx, prom.PromotionId, recordChan, currencyToPrizes)
-	if err != nil || count <= 0 {
+	if err != nil {
 		logx.WithContext(ctx).Errorf("preHandleUserSpinTimesRecords err: %v, count: %d", err, count)
 		return
 	}
+	if count <= 0 {
+		metaData := &model.UserMetaData{}
+		metaData.Key = isAutoLotteryKey(prom.Promotion.CompanyId, prom.PromotionId)
+		metaData.Value = fmt.Sprintf("%d", prom.PromotionId)
+
+		err = l.svcCtx.Dao.UserMetaDataDao().Save(ctx, metaData)
+		if err != nil {
+			logx.WithContext(ctx).Infof("AutoLottery save user meta data err: %+v", err)
+			return
+		}
+	}
+
 	time.Sleep(3 * time.Second)
 	var sendCount int64
 	userIdToLotteryTimes := make(map[int64]int32)
@@ -254,18 +266,13 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 	}
 	logx.WithContext(ctx).Infof("AutoLottery record: %v failed to auto lottery", failedRecordIds)
 	if len(failedRecordIds) == 0 || time.Now().UnixMilli()-prom.Promotion.EventEnd >= promRetryMaxIdleTime {
-		metaData, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, getCompanyLatestPromIdKey(prom.Promotion.CompanyId))
-		if err != nil {
-			logx.WithContext(ctx).Errorf("AutoLottery err: %+v getLatestByKey", err)
-			return
-		}
-		metaData.Key = getCompanyLatestPromIdKey(prom.Promotion.CompanyId)
+		metaData := &model.UserMetaData{}
+		metaData.Key = isAutoLotteryKey(prom.Promotion.CompanyId, prom.PromotionId)
 		metaData.Value = fmt.Sprintf("%d", prom.PromotionId)
 
 		err = l.svcCtx.Dao.UserMetaDataDao().Save(ctx, metaData)
 		if err != nil {
 			logx.WithContext(ctx).Infof("AutoLottery save user meta data err: %+v", err)
-			return
 		}
 	}
 
