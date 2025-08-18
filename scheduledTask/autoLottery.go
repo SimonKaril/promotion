@@ -50,12 +50,13 @@ func (l *luckyWheelPromotion) run() {
 			continue
 		}
 		l.resetPrizeAwardedTimes(ctx, &p, companyTimezone[p.Promotion.CompanyId])
-		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
-		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
-			p.Promotion.EventEnd >= time.Now().UnixMilli() {
+
+		if !p.Promotion.AutoLottery {
 			continue
 		}
-		if !p.Promotion.AutoLottery {
+		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间，如果活动被删除了则不适用此规则
+		if p.DeleteTime == 0 && ((p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
+			p.Promotion.EventEnd >= time.Now().UnixMilli()) {
 			continue
 		}
 		data, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, isAutoLotteryKey(p.Promotion.CompanyId, p.PromotionId))
@@ -130,7 +131,7 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 		promotionIds = append(promotionIds, prom.Id)
 	}
 
-	luckyWheelPromotions, err := l.svcCtx.Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds)
+	luckyWheelPromotions, err := l.svcCtx.Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds, db.UnScoped())
 	if err != nil {
 		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
 		return nil

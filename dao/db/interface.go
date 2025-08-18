@@ -185,7 +185,7 @@ type LuckyWheelPromotionDao interface {
 	mixin.SessionMixinInterface
 	Create(ctx context.Context, promotion *model.LuckyWheelPromotion) (*model.LuckyWheelPromotion, error)
 	GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error)
-	ListByPromotionIds(ctx context.Context, promotionIds []int64) ([]model.LuckyWheelPromotion, error)
+	ListByPromotionIds(ctx context.Context, promotionIds []int64, scope ...Scopef) ([]model.LuckyWheelPromotion, error)
 	Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error)
 	BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error
 }
