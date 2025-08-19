@@ -96,8 +96,8 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		err = l.svcCtx.Dao.UserMetaDataDao().Save(ctx, metaData)
 		if err != nil {
 			logx.WithContext(ctx).Infof("AutoLottery save user meta data err: %+v", err)
-			return
 		}
+		return
 	}
 
 	time.Sleep(3 * time.Second)

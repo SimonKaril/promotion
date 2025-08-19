@@ -108,6 +108,7 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 		db.UnScoped(),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
+		//注意这里查询的是过去两天结束或者被删除的活动
 		db.EventEndNearTwoDays(time.Now().UnixMilli()),
 	)
 	if err != nil {
