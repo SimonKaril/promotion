@@ -75,7 +75,9 @@ func (l *DeletePromotionReferLogic) executeAutoLottery(promotionId int64) error 
 		l.Logger.Errorf("get userResp empty: %+v", userResp)
 		return errors.New("get userResp empty")
 	}
-	NewAutoLottery(l.svcCtx).Execute(l.ctx, luckyWheelPromotion, userResp.UserList[0].CompanyExtra.Timezone)
+	go func() {
+		NewAutoLottery(l.svcCtx).Execute(l.ctx, luckyWheelPromotion, userResp.UserList[0].CompanyExtra.Timezone)
+	}()
 	return nil
 }
 
