@@ -3,6 +3,7 @@ package scheduledTask
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/users"
@@ -46,25 +47,18 @@ func (l *luckyWheelPromotion) run() {
 	}
 
 	for _, p := range proms {
+		logx.WithContext(ctx).Infof("luckyWheelPromotion will execute prom: %+v", p)
 		if len(p.LuckyWheelPrizeList) == 0 {
 			continue
 		}
 		l.resetPrizeAwardedTimes(ctx, &p, companyTimezone[p.Promotion.CompanyId])
-		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
-		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
-			p.Promotion.EventEnd >= time.Now().UnixMilli() {
-			continue
-		}
+
 		if !p.Promotion.AutoLottery {
 			continue
 		}
-		data, err := l.svcCtx.Dao.UserMetaDataDao().GetLatestByKey(ctx, isAutoLotteryKey(p.Promotion.CompanyId, p.PromotionId))
-		if err != nil {
-			logx.WithContext(ctx).Infof("luckyWheelPromotion GetLatestByKey.Err: %v", err)
-			continue
-		}
-
-		if data.Id != 0 { //已经执行过自动抽奖的活动
+		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间，如果活动被删除了则不适用此规则
+		if p.DeleteTime == 0 && ((p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
+			p.Promotion.EventEnd >= time.Now().UnixMilli()) {
 			continue
 		}
 
@@ -110,11 +104,12 @@ func (l *luckyWheelPromotion) resetPrizeAwardedTimes(ctx context.Context, promot
 }
 
 func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context) []model.LuckyWheelPromotion {
-	promotions, err := l.svcCtx.Dao.PromotionDao().GroupByCompanyId(ctx,
+	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(ctx,
 		db.UnScoped(),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
-		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),
+		//注意这里查询的是过去两天结束或者被删除的活动
+		db.EventEndNearTwoDays(time.Now().UnixMilli()),
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("PromotionDao.List err: %v", err)
@@ -125,12 +120,31 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 		return nil
 	}
 
-	promotionIds := make([]int64, 0, len(promotions))
+	autoLotteryKeys := make([]string, 0, len(promotions))
+	promotionIdMap := make(map[int64]struct{}, len(promotions))
 	for _, prom := range promotions {
-		promotionIds = append(promotionIds, prom.Id)
+		promotionIdMap[prom.Id] = struct{}{}
+		autoLotteryKeys = append(autoLotteryKeys, isAutoLotteryKey(prom.CompanyId, prom.Id))
 	}
+	//找到自动抽奖过的转盘活动
+	data, err := l.svcCtx.Dao.UserMetaDataDao().ListByKeys(ctx, autoLotteryKeys)
+	if err != nil {
+		logx.WithContext(ctx).Infof("luckyWheelPromotion GetLatestByKey.Err: %v", err)
+	}
+	keySet := make(map[string]int64)
+	for _, d := range data {
+		promId, _ := strconv.ParseInt(d.Value, 10, 64)
+		keySet[d.Key] = promId
+	}
+	//过滤掉已经自动抽奖过的转盘
+	for _, k := range autoLotteryKeys {
+		if v, ok := keySet[k]; ok {
+			delete(promotionIdMap, v)
+		}
+	}
+	promotionIds := logic.MapToSlice(promotionIdMap)
 
-	luckyWheelPromotions, err := l.svcCtx.Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds)
+	luckyWheelPromotions, err := l.svcCtx.Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds, db.UnScoped())
 	if err != nil {
 		logx.WithContext(ctx).Errorf("LuckyWheelPromotionDao.GetByPromotionId err: %v", err)
 		return nil

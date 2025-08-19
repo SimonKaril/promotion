@@ -30,9 +30,9 @@ func EventStartTimeBeforeScope(timeStamp int64) Scopef {
 	}
 }
 
-func EventEndNearThreeHour(timeStamp int64) Scopef {
+func EventEndNearTwoDays(timeStamp int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("event_end >= ? and event_end <= ?", timeStamp-3600000*3, timeStamp)
+		return db.Where("(event_end >= ? and event_end <= ?) or (delete_time >= ? and delete_time <= ?)", timeStamp-3600000*48, timeStamp, timeStamp-3600000*48, timeStamp)
 	}
 }
 

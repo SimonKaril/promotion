@@ -163,7 +163,7 @@ type PromotionTransactionDao interface {
 
 type PromotionReferDao interface {
 	mixin.SessionMixinInterface
-	DeleteByPromotionId(ctx context.Context, promotionId int64, isLuckyWheel bool) error
+	DeleteByPromotionId(ctx context.Context, promotionId int64) error
 	UpdateDeposit(ctx context.Context, promotion *model.DepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 	UpdateFirstDeposit(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error
 }
@@ -184,8 +184,8 @@ type UserInvitationStatsDao interface {
 type LuckyWheelPromotionDao interface {
 	mixin.SessionMixinInterface
 	Create(ctx context.Context, promotion *model.LuckyWheelPromotion) (*model.LuckyWheelPromotion, error)
-	GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error)
-	ListByPromotionIds(ctx context.Context, promotionIds []int64) ([]model.LuckyWheelPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64, scope ...Scopef) (*model.LuckyWheelPromotion, error)
+	ListByPromotionIds(ctx context.Context, promotionIds []int64, scope ...Scopef) ([]model.LuckyWheelPromotion, error)
 	Get(ctx context.Context, id int64) (*model.LuckyWheelPromotion, error)
 	BulkUpdates(ctx context.Context, args *BulkUpdateLuckyWheelArgs) error
 }

@@ -3,10 +3,6 @@ package scheduledTask
 import (
 	"context"
 	"flag"
-	"math/rand"
-	"testing"
-	"time"
-
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -14,8 +10,11 @@ import (
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/internal/svc"
-
 	"github.com/zeromicro/go-zero/core/conf"
+	"github.com/zeromicro/go-zero/core/logx"
+	"math/rand"
+	"testing"
+	"time"
 )
 
 var configFile = flag.String("f", "../etc/local.yaml", "the config file")
@@ -39,8 +38,10 @@ func TestSchedule(t *testing.T) {
 	proms := luckyWheel.listLatestLuckyWheelPromotion(ctx)
 
 	for _, p := range proms { // 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间
-		if (p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
-			p.Promotion.EventEnd >= time.Now().UnixMilli() {
+		logx.WithContext(ctx).Infof("luckyWheelPromotion will execute prom: %+v", p)
+		// 兼容旧数据，如果没有设置抽奖结束时间，则使用活动结束时间，如果活动被删除了则不适用此规则
+		if p.DeleteTime == 0 && ((p.Extra.Data().DrawEndTime > 0 && p.Extra.Data().DrawEndTime >= time.Now().UnixMilli()) ||
+			p.Promotion.EventEnd >= time.Now().UnixMilli()) {
 			continue
 		}
 
