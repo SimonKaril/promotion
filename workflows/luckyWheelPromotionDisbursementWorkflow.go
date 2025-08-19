@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -71,7 +72,7 @@ func LuckyWheelPromotionDisbursementWorkflow(ctx workflow.Context, input Promoti
 }
 
 func GetLuckyWheelPromotion(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error) {
-	luckyWheelPromotion, err := svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotionId)
+	luckyWheelPromotion, err := svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(ctx, promotionId, db.UnScoped())
 	if err != nil {
 		logx.WithContext(ctx).Errorf("get promotion err(%+v)", err)
 		return nil, err

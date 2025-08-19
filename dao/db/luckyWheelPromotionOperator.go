@@ -25,9 +25,9 @@ func (l *LuckyWheelPromotionOperator) Create(ctx context.Context, promotion *mod
 	return promotion, l.GetSessionContext(ctx).Create(promotion).Error
 }
 
-func (l *LuckyWheelPromotionOperator) GetByPromotionId(ctx context.Context, promotionId int64) (*model.LuckyWheelPromotion, error) {
+func (l *LuckyWheelPromotionOperator) GetByPromotionId(ctx context.Context, promotionId int64, scope ...Scopef) (*model.LuckyWheelPromotion, error) {
 	promotion := &model.LuckyWheelPromotion{PromotionId: promotionId}
-	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).Where(promotion).Find(promotion).Error
+	return promotion, l.GetSessionContext(ctx).Scopes(luckyWheelPromotionScope()).Where(promotion).Scopes(scope...).Find(promotion).Error
 }
 
 func (l *LuckyWheelPromotionOperator) ListByPromotionIds(ctx context.Context, promotionIds []int64, scope ...Scopef) ([]model.LuckyWheelPromotion, error) {
