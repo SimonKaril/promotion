@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"git.168tzi.com/cash/common/trace"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -44,7 +45,7 @@ func (l *DeletePromotionReferLogic) DeletePromotionRefer(in *promotion.DeletePro
 		isLuckyWheel = true
 	}
 	// 删除活动
-	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId, isLuckyWheel)
+	err = l.svcCtx.Dao.PromotionReferDao().DeleteByPromotionId(l.ctx, in.PromotionId)
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("delete promotion refer error: %+v", err)
 		return &promotion.DeletePromotionReferResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
@@ -75,9 +76,13 @@ func (l *DeletePromotionReferLogic) executeAutoLottery(promotionId int64) error 
 		l.Logger.Errorf("get userResp empty: %+v", userResp)
 		return errors.New("get userResp empty")
 	}
-	go func() {
-		NewAutoLottery(l.svcCtx).Execute(l.ctx, luckyWheelPromotion, userResp.UserList[0].CompanyExtra.Timezone)
-	}()
+	traceId := trace.GetTraceIdFromContext(l.ctx)
+	newTraceCtx := logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: traceId})
+	if traceId == "" {
+		newTraceCtx = trace.RecreateTraceContext(context.Background(), trace.Params{})
+	}
+	NewAutoLottery(l.svcCtx).Execute(newTraceCtx, luckyWheelPromotion, userResp.UserList[0].CompanyExtra.Timezone)
+
 	return nil
 }
 
