@@ -2,6 +2,7 @@ package model
 
 import (
 	"gorm.io/datatypes"
+	"time"
 )
 
 type UserSpinTimesRecordExtra struct{}
@@ -15,6 +16,7 @@ type UserSpinTimesRecord struct {
 	ManualGiftTimes     int32
 	UsedTimes           int32
 	ResidueTimes        int32
+	CreateDate          time.Time
 	Extra               datatypes.JSONType[UserSpinTimesRecordExtra]
 	AutoTimeStamp
 }

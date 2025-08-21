@@ -422,16 +422,34 @@ func (l *AutoLottery) isDrawPermittedByLimitAward(ctx context.Context, userId, p
 }
 
 func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes int32) error {
-	_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        map[string]interface{}{},
-		Updated:       map[string]interface{}{},
-		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_OPERATION,
-		SecondModule:  "会员",
-		ActionContent: "系统自动抽奖",
-		RpcApi:        "promotion.AutoLottery",
-		TargetUserId:  companyId,
-	})
+	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(ctx,
+		db.Where("user_id = ?", record.UserId),
+		db.Where("promotion_id = ?", record.PromotionId),
+		db.Where("currency = ?", record.Currency),
+		db.Where("key = ?", promotion.PromotionType_PromotionTypeLuckyWheel),
+		db.Where("source = ?", promEnum.PromotionAwardSourceAutoSpin),
+	)
+
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AutoLottery list promotion log failed, err: %v", err)
+	} else {
+		rewards := make([]string, 0, len(transactions))
+		for _, t := range transactions {
+			rewards = append(rewards, fmt.Sprintf("%d:%.2f", t.ConditionCurrencyId, t.Amount.InexactFloat64()))
+		}
+
+		_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
+			Origin:        map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, oriTimes)},
+			Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:0", record.Currency), "奖项": rewards},
+			Action:        opsLog.ActionType_UPDATE,
+			FirstModule:   opsLog.FirstModule_OPERATION,
+			SecondModule:  "会员",
+			ActionContent: "系统自动抽奖",
+			RpcApi:        "promotion.AutoLottery",
+			TargetUserId:  companyId,
+			PassFetch:     true,
+		})
+	}
 
 	details := make([]*model.UserSpinTimesRecordDetail, 0, 2)
 	details = append(details, &model.UserSpinTimesRecordDetail{
@@ -454,7 +472,7 @@ func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimes
 
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
-	err := l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
+	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
 			err := detailRecordDao.Save(ctx, details...)
 			if err != nil {

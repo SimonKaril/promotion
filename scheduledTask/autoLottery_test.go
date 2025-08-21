@@ -54,6 +54,12 @@ func TestSchedule(t *testing.T) {
 }
 
 func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T, day int64) int64 {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+
 	start, end := instrument.GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
 	start, end = start-24*day*3600*1000, end-24*day*3600*1000
 	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId, PromotionId: 1}, db.CreateTimeBetweenScope(start, end)); r.Id == 0 {
@@ -63,6 +69,7 @@ func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId in
 		}
 		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, PromotionId: 1, Currency: "CNY"}
 		m.CreateTime = start + time.Hour.Milliseconds()
+		m.CreateDate = now
 		err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
 		if err != nil {
 			t.Fatal(err)

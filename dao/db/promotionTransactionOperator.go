@@ -65,11 +65,6 @@ func (d *PromotionTransactionOperator) Sum(ctx context.Context, where model.Prom
 		Take(&total).Error
 }
 
-func (o *PromotionTransactionOperator) FindTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
-	var transactions []model.PromotionTransactionExt
-	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error
-}
-
 func (o *PromotionTransactionOperator) FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var transactions []model.PromotionTransactionExt
 	return transactions, o.GetSessionContext(ctx).Scopes(scope...).Find(&transactions).Error

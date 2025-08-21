@@ -139,6 +139,7 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 	if err == nil {
 		newRecord.LastDayResidueTimes = lastRecord.ResidueTimes
 		newRecord.ResidueTimes = lastRecord.ResidueTimes
+		newRecord.CreateDate = GetTodayTimeByTimezone(timezone)
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -259,4 +260,12 @@ func GetStartAndEndOfTodayByTimezone(timezone string) (int64, int64) {
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UnixMilli()
 	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999000000, loc).UnixMilli()
 	return start, end
+}
+
+func GetTodayTimeByTimezone(timezone string) time.Time {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	return time.Now().In(loc)
 }

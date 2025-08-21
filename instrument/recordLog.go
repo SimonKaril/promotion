@@ -32,6 +32,7 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 	var oriMap, udtMap map[string]interface{}
 	t := reflect.ValueOf(context.Origin)
 	switch t.Kind() {
+	case reflect.Slice:
 	case reflect.Map:
 		oriMap = context.Origin.(map[string]interface{})
 		udtMap = context.Updated.(map[string]interface{})
