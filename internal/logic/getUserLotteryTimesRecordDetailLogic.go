@@ -54,7 +54,7 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
 		db.DescOrder("id"),
-		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
+		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset),
 		db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

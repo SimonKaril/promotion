@@ -422,6 +422,7 @@ func (l *AutoLottery) isDrawPermittedByLimitAward(ctx context.Context, userId, p
 }
 
 func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes int32) error {
+	logx.WithContext(ctx).Infof("AutoLottery start record log: %+v companyId: %d oriTimes: %d", record, companyId, oriTimes)
 	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(ctx,
 		db.Where("user_id = ?", record.UserId),
 		db.Where("promotion_id = ?", record.PromotionId),
