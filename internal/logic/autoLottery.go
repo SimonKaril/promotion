@@ -447,7 +447,7 @@ func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimes
 			SecondModule:  "会员",
 			ActionContent: "系统自动抽奖",
 			RpcApi:        "promotion.AutoLottery",
-			TargetUserId:  companyId,
+			TargetUserId:  record.UserId,
 			PassFetch:     true,
 		})
 	}

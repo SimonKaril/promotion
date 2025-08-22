@@ -148,7 +148,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		SecondModule:  "会员",
 		ActionContent: "会员转转盘",
 		RpcApi:        "promotion.DrawLuckyWheel",
-		TargetUserId:  prom.Promotion.CompanyId,
+		TargetUserId:  in.UserId,
 		PassFetch:     true,
 	})
 
