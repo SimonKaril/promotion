@@ -39,6 +39,7 @@ func (l *GetUserLotteryTimesRecordLogic) GetUserLotteryTimesRecord(in *promotion
 
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListByDate(l.ctx,
 		db.Where("user_id", in.UserId),
+		db.Where("currency", in.Currency),
 		db.PaginationScope(pageTo(in.Pagination)),
 		db.DescOrder("create_date"),
 		db.Groups("create_date"))
