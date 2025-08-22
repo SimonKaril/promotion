@@ -51,7 +51,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorTryAgain, svcErr.ErrorTryAgainTxt)}, nil
 	} else {
 		defer func(lock *redis.RedisLock, ctx context.Context) {
-			_, err := lock.ReleaseCtx(context.WithoutCancel(l.ctx))
+			_, err := lock.ReleaseCtx(l.ctx)
 			if err != nil {
 				logx.WithContext(l.ctx).Errorf("Withdraw DrawLuckyWheelDL release err: %+v", err)
 			}
