@@ -78,14 +78,14 @@ func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *m
 	if where != nil {
 		return count, u.GetSessionContext(ctx).
 			Model(&model.UserSpinTimesRecord{}).
-			Select("user_id AS uid, MAX(id) AS latest_id").
+			Select("user_id AS uid, MAX(id) AS latest_id, currency").
 			Where(where).
 			Scopes(scopes...).
 			Count(&count).Error
 	} else {
 		return count, u.GetSessionContext(ctx).
 			Model(&model.UserSpinTimesRecord{}).
-			Select("user_id AS uid, MAX(id) AS latest_id").
+			Select("user_id AS uid, MAX(id) AS latest_id, currency").
 			Scopes(scopes...).
 			Count(&count).Error
 	}

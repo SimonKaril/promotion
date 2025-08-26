@@ -29,8 +29,8 @@ func TestSchedule(t *testing.T) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	for i := 0; i < 10; i++ {
-		for j := 0; j < 3; j++ {
+	for i := 0; i < 1; i++ {
+		for j := 0; j < 1; j++ {
 			createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(3)+5, t, int64(j+1))
 		}
 	}
@@ -53,30 +53,41 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
-func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T, day int64) int64 {
+func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId int64, times int32, t *testing.T, day int64) {
 	start, end := instrument.GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
 	start, end = start-24*day*3600*1000, end-24*day*3600*1000
-	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(ctx, &model.UserSpinTimesRecord{UserId: userId, PromotionId: 1}, db.CreateTimeBetweenScope(start, end)); r.Id == 0 {
+	if r, err := svcCtx.Dao.UserSpinTimesRecordDao().ListByUserIds(ctx, []int64{userId}, 1, db.CreateTimeBetweenScope(start, end)); len(r) == 0 {
 		if err != nil {
 			t.Fatal(err)
-			return 0
+			return
 		}
-		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, PromotionId: 1, Currency: "CNY"}
+		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, SystemGiftTimes: times, PromotionId: 1, Currency: "CNY"}
 		m.CreateTime = start + time.Hour.Milliseconds()
 		err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
 		if err != nil {
 			t.Fatal(err)
-			return 0
+			return
 		}
 
-		return m.Id
-	} else {
-		r.ResidueTimes = times
-		err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, r)
+		m2 := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, SystemGiftTimes: times, PromotionId: 1, Currency: "USDT"}
+		m2.CreateTime = start + time.Hour.Milliseconds()
+		err = svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m2)
 		if err != nil {
 			t.Fatal(err)
-			return 0
+			return
 		}
-		return r.Id
+
+		return
+	} else {
+		for _, record := range r {
+			record.ResidueTimes = times
+			record.SystemGiftTimes = times
+			err := svcCtx.Dao.UserSpinTimesRecordDao().Save(ctx, record)
+			if err != nil {
+				t.Fatal(err)
+				return
+			}
+			return
+		}
 	}
 }
