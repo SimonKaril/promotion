@@ -42,7 +42,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	}
 
 	// 加锁
-	lock := l.svcCtx.RDLSource.DrawLuckyWheelDL(in.UserId, in.PromotionId)
+	lock := l.svcCtx.RDLSource.DrawLuckyWheelDL(in.UserId, in.PromotionId, in.Currency)
 	awarded, err := lock.AcquireCtx(l.ctx)
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("Withdraw WalletListDL err: %+v", err)
