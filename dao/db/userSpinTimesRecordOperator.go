@@ -51,10 +51,11 @@ func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promo
 
 	subQuery := u.GetSessionContext(ctx).
 		Model(&model.UserSpinTimesRecord{}).
-		Select("user_id AS uid, MAX(id) AS latest_id").
+		Select("user_id AS uid, MAX(id) AS latest_id, currency").
 		Where("residue_times > 0").
 		Where("promotion_id = ?", promotionId).
-		Group("user_id")
+		Group("user_id").
+		Group("currency")
 
 	query := u.GetSessionContext(ctx).
 		Model(&model.UserSpinTimesRecord{}).
