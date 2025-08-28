@@ -121,15 +121,6 @@ func (p *MQSubHandler) Subscriber() {
 
 }
 
-func (p *MQSubHandler) UserIdCollector() {
-	go func() {
-		err := p.userLuckyWheelEventCollector()
-		if err != nil {
-			logx.Errorf("userLuckyWheelEventCollector err(%v)", err)
-		}
-	}()
-}
-
 func (p *MQSubHandler) retry(retryTopic, diedTopic string, event broker.Event, subscriberErr error) {
 	logx.Infof("retry function retryTopic(%s) diedTopic(%s) event(%+v) subscriberErr(%+v)", retryTopic, diedTopic, event, subscriberErr)
 	header := event.Message().Header

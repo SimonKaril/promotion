@@ -62,7 +62,6 @@ func (t *invitePromotion) executePromotion(ctx context.Context, prom *model.Invi
 }
 
 func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *model.InvitePromotion) {
-
 	if !prom.InvitePromotionCustom.IsInviteePromotionOn {
 		return
 	}
@@ -150,13 +149,11 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion List error! err(%+v)", err)
 		return
 	}
-
 	// 根据邀请人分组
 	invitesByInviter := make(inviterInvites)
 	for _, invite := range inviteList {
 		invitesByInviter[invite.InviterId] = append(invitesByInviter[invite.InviterId], invite)
 	}
-
 	// 获取邀请人已经收到邀请奖励的人数
 	disbursedCounts, err := t.svcCtx.Dao.UserInvitationStatsDao().CountGroupByInviter(ctx,
 		db.InviteStatCompanyScope(prom.Promotion.CompanyId),
@@ -167,7 +164,6 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 		return
 	}
 	logx.WithContext(ctx).Infof("invitePromotion executePromotion %d inviters with %d invitees received invite promotionId(%d)", len(invitesByInviter), len(disbursedCounts), prom.PromotionId)
-
 	for inviter, invites := range invitesByInviter {
 		disbursedCount := disbursedCounts[inviter]
 		condition := t.lookupPromotionCondition(ctx, prom, disbursedCount)
@@ -179,68 +175,67 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			conditionCurrencyMap[info.Currency] = info
 		}
 		for _, invite := range invites {
-			fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
-			for _, currency := range prom.Promotion.CurrencyCode {
-				target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String(), conditionCurrencyMap[currency].BetAmountThreshold.String())
-				// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
-				// 如果目标没有完成， FulfillTime 为 0
-				if err != nil {
-					logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
-					return
-				}
-				logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
-				if target.FulfilledTime == 0 {
-					continue
-				}
-
-				fulfilledTargets = append(fulfilledTargets, *target)
-			}
-
-			// 按照目标完成时间排序
-			sort.Slice(fulfilledTargets, func(i, j int) bool {
-				return fulfilledTargets[i].FulfilledTime < fulfilledTargets[j].FulfilledTime
-			})
-
-			logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) fulfilledTargets(%+v)", inviter, fulfilledTargets)
-
-			// 如果没有完成目标则跳过
-			if len(fulfilledTargets) == 0 {
-				continue
-			}
-
-			// 给最先完成的目标发放奖励
-			param := &inviteConditionParam{
-				InviterId:              invite.InviterId,
-				InviteeId:              invite.InviteeId,
-				RecipientId:            invite.InviterId,
-				TimeStart:              prom.Promotion.EventStart,
-				TimeEnd:                prom.Promotion.EventEnd,
-				DepositAmountThreshold: conditionCurrencyMap[fulfilledTargets[0].Currency].DepositAmountThreshold,
-				RewardAmount:           conditionCurrencyMap[fulfilledTargets[0].Currency].RewardAmountPerInvitee,
-				BetAmountThreshold:     conditionCurrencyMap[fulfilledTargets[0].Currency].BetAmountThreshold,
-				CurrencyCode:           fulfilledTargets[0].Currency,
-				PromotionId:            prom.PromotionId,
-				ConditionId:            condition.Id,
-				ConditionCurrencyId:    conditionCurrencyMap[fulfilledTargets[0].Currency].Id,
-				InvitePromotion:        prom,
-				CompanyId:              prom.Promotion.CompanyId,
-				Source:                 promEnum.PromotionAwardSourceInviter,
-			}
-
-			toSave := &model.UserInvitationStat{
-				Id:        invite.Id,
-				Disbursed: true,
-			}
-			err = t.applyPromotionRewards(ctx, param)
-			if err != nil {
-				return
-			}
-			err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
-			if err != nil {
-				logx.WithContext(ctx).Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
-			}
+			t.handleInvite(ctx, &invite, prom, conditionCurrencyMap, condition)
 			disbursedCounts[inviter]++
 		}
+	}
+}
+
+func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserInvitationStat, prom *model.InvitePromotion, conditionCurrencyMap map[string]model.InviteConditionCurrency, condition *model.InvitePromotionCondition) {
+	fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
+	for _, currency := range prom.Promotion.CurrencyCode {
+		target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String(), conditionCurrencyMap[currency].BetAmountThreshold.String())
+		// 获取目标完成时间出现错误则直接停止，所有货币的目标完成时间需要同时获得。
+		// 如果目标没有完成， FulfillTime 为 0
+		if err != nil {
+			logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
+			return
+		}
+		logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
+		if target.FulfilledTime == 0 {
+			continue
+		}
+		fulfilledTargets = append(fulfilledTargets, *target)
+	}
+
+	// 按照目标完成时间排序
+	sort.Slice(fulfilledTargets, func(i, j int) bool {
+		return fulfilledTargets[i].FulfilledTime < fulfilledTargets[j].FulfilledTime
+	})
+	logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) fulfilledTargets(%+v)", invite, fulfilledTargets)
+	// 如果没有完成目标则跳过
+	if len(fulfilledTargets) == 0 {
+		return
+	}
+	// 给最先完成的目标发放奖励
+	param := &inviteConditionParam{
+		InviterId:              invite.InviterId,
+		InviteeId:              invite.InviteeId,
+		RecipientId:            invite.InviterId,
+		TimeStart:              prom.Promotion.EventStart,
+		TimeEnd:                prom.Promotion.EventEnd,
+		DepositAmountThreshold: conditionCurrencyMap[fulfilledTargets[0].Currency].DepositAmountThreshold,
+		RewardAmount:           conditionCurrencyMap[fulfilledTargets[0].Currency].RewardAmountPerInvitee,
+		BetAmountThreshold:     conditionCurrencyMap[fulfilledTargets[0].Currency].BetAmountThreshold,
+		CurrencyCode:           fulfilledTargets[0].Currency,
+		PromotionId:            prom.PromotionId,
+		ConditionId:            condition.Id,
+		ConditionCurrencyId:    conditionCurrencyMap[fulfilledTargets[0].Currency].Id,
+		InvitePromotion:        prom,
+		CompanyId:              prom.Promotion.CompanyId,
+		Source:                 promEnum.PromotionAwardSourceInviter,
+	}
+	toSave := &model.UserInvitationStat{
+		Id:        invite.Id,
+		Disbursed: true,
+	}
+	err := t.applyPromotionRewards(ctx, param)
+	if err != nil {
+		return
+	}
+	err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
 	}
 }
 

@@ -112,7 +112,6 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorConditionIsInvalid, svcErr.ErrorConditionIsInvalid)
 	}
-
 	// 先对第一个条件的所有货币信息进行判断
 	currencyInfoMap := make(map[string]*promotion.DepositPromotionConditionCurrencyCreate)
 	for _, info := range in[0].DepositPromotionConditionCurrencyList {
@@ -176,7 +175,6 @@ func (l *CreateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
 		}
-
 		//比例优惠
 		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
 			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {

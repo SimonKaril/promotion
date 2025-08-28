@@ -210,30 +210,9 @@ func (l *GetInvitePromotionReportListLogic) getTotalAchieveUsersCount(in *promot
 func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvitePromotionReportListRequest) ([]*promotion.CashItem, error) {
 	scopes := make([]db.Scopef, 0)
 
-	//通过下面三个条件找到 邀请人ids
-	if len(in.InviteeIds) > 0 {
-		scopes = append(scopes, db.InviteStatInInviteeIds(in.InviteeIds))
-	}
-	if in.StartTimeStamp > 0 {
-		scopes = append(scopes, db.InviteStatRegisterTimeAboveScope(in.StartTimeStamp))
-	}
-	if in.EndTimeStamp > 0 {
-		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
-	}
-	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
-
-	inviterIds := in.InviterIds
-	if len(scopes) > 1 {
-		ids, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
-		if err != nil {
-			return nil, err
-		}
-		//这里的长度为0只有一层意思，就是没有邀请人的筛选项，如果有但没查询到会在gateway直接return
-		if len(inviterIds) == 0 {
-			inviterIds = ids
-		} else {
-			inviterIds = IntersectionList(&in.InviterIds, &ids)
-		}
+	inviterIds, err := l.getInviteIds(in)
+	if err != nil {
+		return nil, err
 	}
 
 	scopes = scopes[:0]
@@ -304,4 +283,35 @@ func (l *GetInvitePromotionReportListLogic) getTotalBonus(in *promotion.GetInvit
 	}
 
 	return bonus, nil
+}
+
+func (l *GetInvitePromotionReportListLogic) getInviteIds(in *promotion.GetInvitePromotionReportListRequest) ([]int64, error) {
+	scopes := make([]db.Scopef, 0)
+	//通过下面三个条件找到 邀请人ids
+	if len(in.InviteeIds) > 0 {
+		scopes = append(scopes, db.InviteStatInInviteeIds(in.InviteeIds))
+	}
+	if in.StartTimeStamp > 0 {
+		scopes = append(scopes, db.InviteStatRegisterTimeAboveScope(in.StartTimeStamp))
+	}
+	if in.EndTimeStamp > 0 {
+		scopes = append(scopes, db.InviteStatRegisterTimeBelowScope(in.EndTimeStamp))
+	}
+	scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
+
+	inviterIds := in.InviterIds
+	if len(scopes) > 1 {
+		ids, err := l.svcCtx.Dao.UserInvitationStatsDao().DistinctIntRow(l.ctx, "inviter_id", scopes...)
+		if err != nil {
+			return nil, err
+		}
+		//这里的长度为0只有一层意思，就是没有邀请人的筛选项，如果有但没查询到会在gateway直接return
+		if len(inviterIds) == 0 {
+			inviterIds = ids
+		} else {
+			inviterIds = IntersectionList(&in.InviterIds, &ids)
+		}
+	}
+
+	return inviterIds, nil
 }
