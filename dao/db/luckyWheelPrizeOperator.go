@@ -134,18 +134,18 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 		UserId:      userId,
 		PromotionId: promotionId,
 		Currency:    currency,
+		CreateDate:  GetTodayTimeByTimezone(timezone),
 	}
 	err = db.Table(model.TableNameUserSpinTimesRecord).Where(&where).Order("id DESC").First(&lastRecord).Error
+
 	if err == nil {
 		newRecord.LastDayResidueTimes = lastRecord.ResidueTimes
 		newRecord.ResidueTimes = lastRecord.ResidueTimes
-		newRecord.CreateDate = GetTodayTimeByTimezone(timezone)
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
 
 	return &newRecord, nil
-
 }
 
 func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error) {
