@@ -36,7 +36,7 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 		db.PromotionKeyInScope(keys),
 		db.PromotionCompanyScope(in.CompanyId),
 	}
-	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
+	promotions, _, err := l.svcCtx.Dao.PromotionDao().ListWithBankList(l.ctx, in.UserBankTypeList, scopes...)
 	if err != nil {
 		return &promotion.ListInteractivePromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
