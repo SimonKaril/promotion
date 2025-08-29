@@ -66,6 +66,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
+		BankTypeList:        in.Promotion.BankTypeList,
 		Sort:                in.Promotion.Sort,
 		Mode:                promotion.PromotionMode_PromotionModeCash,
 		Join:                in.Promotion.Join,

@@ -12,6 +12,7 @@ create table `promotion`
     `member_create_end`           bigint                not null default 0 comment '会员创建结束时间',
     `currency_code`               json                  null comment '币种列表',
     `type_list`                   json                  null comment '优惠类型',
+    `bank_type_list`              json                  null comment '银行类型列表',
     `sort`                        tinyint               not null default 0 comment '排序',
     `daily_promotion_limit`       json                  null comment '每日活动限制<货币,限制>', -- 改成json object map<string, integer>
     `image_link`                  varchar(256)          not null default '' comment '图片链接',

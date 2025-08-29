@@ -70,6 +70,7 @@ message PromotionCreate {
   int64 memberCreateEnd = 4;
   repeated string currencyCode = 5;//活动所支持的币种
   repeated int32 typeList = 6;
+  repeated string bankTypeList =16; // 银行类型列表
   int32 sort = 7;
   map<string, int64> dailyPromotionLimit = 8;
   repeated GameTypeCreate gameTypes = 9;//游戏活动的钱都会进入活动钱包，活动钱包下注需要检查活动所支持的游戏
@@ -174,6 +175,7 @@ message Promotion {
   string title = 19;
   map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
   bool autoLottery = 23;//自动抽奖
+  repeated string bankTypeList = 24; // 银行类型列表
 }
 
 message DepositPromotionConditionCurrency {//参考create
@@ -652,6 +654,7 @@ message PromotionUpdate {
   int64 memberCreateEnd = 6;
   repeated string currencyCode = 7;
   repeated int32 typeList = 8;
+  repeated string bankTypeList =17; // 银行类型列表
   int32 sort = 9;
   map<string, int64> dailyPromotionLimit = 10;
   repeated GameTypeUpdate gameTypes = 11;

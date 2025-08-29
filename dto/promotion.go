@@ -49,6 +49,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		MemberCreateEnd:      m.MemberCreateEnd,
 		CurrencyCode:         m.CurrencyCode,
 		TypeList:             m.TypeList,
+		BankTypeList:         m.BankTypeList,
 		Sort:                 m.Sort,
 		DailyPromotionLimit:  promotionLimit,
 		ImageLink:            m.ImageLink,

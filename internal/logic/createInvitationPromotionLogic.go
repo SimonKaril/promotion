@@ -60,6 +60,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		EventEnd:     in.Promotion.EventEnd,
 		CurrencyCode: in.Promotion.CurrencyCode,
 		TypeList:     in.Promotion.TypeList,
+		BankTypeList: in.Promotion.BankTypeList,
 		Sort:         in.Promotion.Sort,
 		GameTypeList: make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:         in.Promotion.Mode,

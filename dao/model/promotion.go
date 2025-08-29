@@ -54,6 +54,7 @@ type Promotion struct {
 	MemberCreateEnd      int64                       // 会员创建结束时间，毫秒时间戳
 	CurrencyCode         datatypes.JSONSlice[string] // 币种
 	TypeList             datatypes.JSONSlice[int32]  // 活动类别 1-限时活动 2-新人福利 3-日常 99-其他
+	BankTypeList         datatypes.JSONSlice[string] // 银行类型列表
 	Sort                 int32                       // 排序，数字越大会排在活动页面越靠前的位置
 	DailyPromotionLimit  datatypes.JSON              // 单日发放优惠金额上限
 	ImageLink            string                      // 活动图片链接
