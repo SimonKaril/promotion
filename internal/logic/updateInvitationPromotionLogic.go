@@ -80,6 +80,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
 		CurrencyCode:      in.Promotion.CurrencyCode,
 		TypeList:          in.Promotion.TypeList,
+		BankTypeList:      in.Promotion.BankTypeList,
 		Sort:              in.Promotion.Sort,
 		GameTypeList:      upsertGameTypes,
 		Mode:              in.Promotion.Mode,

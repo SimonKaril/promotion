@@ -108,6 +108,7 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		MemberCreateEnd:   in.Promotion.MemberCreateEnd,
 		CurrencyCode:      in.Promotion.CurrencyCode,
 		TypeList:          in.Promotion.TypeList,
+		BankTypeList:      in.Promotion.BankTypeList,
 		Sort:              in.Promotion.Sort,
 		GameTypeList:      make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Mode:              in.Promotion.Mode,

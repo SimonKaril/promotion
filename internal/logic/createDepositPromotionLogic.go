@@ -206,6 +206,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		MemberCreateEnd:     in.Promotion.MemberCreateEnd,
 		CurrencyCode:        in.Promotion.CurrencyCode,
 		TypeList:            in.Promotion.TypeList,
+		BankTypeList:        in.Promotion.BankTypeList,
 		Sort:                in.Promotion.Sort,
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),

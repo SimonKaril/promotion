@@ -121,6 +121,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		MemberCreateEnd:      in.Promotion.MemberCreateEnd,
 		CurrencyCode:         in.Promotion.CurrencyCode,
 		TypeList:             in.Promotion.TypeList,
+		BankTypeList:         in.Promotion.BankTypeList,
 		Sort:                 in.Promotion.Sort,
 		GameTypeList:         make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		RequireEveryCurrency: in.Promotion.RequireEveryCurrency,
