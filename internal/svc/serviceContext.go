@@ -16,16 +16,17 @@ import (
 )
 
 type ServiceContext struct {
-	Config      config.Config
-	Dao         db.DaoManager
-	Cache       cache.DaoManager
-	GamesCli    zrpc.Client
-	FinanceCli  zrpc.Client
-	UsersCli    zrpc.Client
-	CashFlowCli zrpc.Client
-	Kafka       broker.Broker
-	RDLSource   *dao.RDLSource
-	TemporalCli client.Client
+	Config        config.Config
+	Dao           db.DaoManager
+	Cache         cache.DaoManager
+	GamesCli      zrpc.Client
+	FinanceCli    zrpc.Client
+	UsersCli      zrpc.Client
+	UsersGroupCli zrpc.Client
+	CashFlowCli   zrpc.Client
+	Kafka         broker.Broker
+	RDLSource     *dao.RDLSource
+	TemporalCli   client.Client
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -51,25 +52,31 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	gamesCli, err := zrpc.NewClient(c.GamesRpc)
 	if err != nil {
 		logx.Errorf("games rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	financeCli, err := zrpc.NewClient(c.FinanceRpc)
 	if err != nil {
 		logx.Errorf("finance rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	usersCli, err := zrpc.NewClient(c.UsersRpc)
 	if err != nil {
 		logx.Errorf("users rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
 	}
 
 	cashFlowCli, err := zrpc.NewClient(c.CashFlowRpc)
 	if err != nil {
 		logx.Errorf("cashFlow rpc err(%+v)", err)
-		//panic(0)
+		panic(0)
+	}
+
+	usersGroupCli, err := zrpc.NewClient(c.UsersGroupRpc)
+	if err != nil {
+		logx.Errorf("usersGroup rpc err(%+v)", err)
+		panic(0)
 	}
 
 	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
@@ -97,15 +104,16 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	return &ServiceContext{
-		Config:      c,
-		Dao:         daoManager,
-		Cache:       rdsCli,
-		GamesCli:    gamesCli,
-		FinanceCli:  financeCli,
-		UsersCli:    usersCli,
-		CashFlowCli: cashFlowCli,
-		RDLSource:   rdlSource,
-		Kafka:       kafkaBroker,
-		TemporalCli: cli,
+		Config:        c,
+		Dao:           daoManager,
+		Cache:         rdsCli,
+		GamesCli:      gamesCli,
+		FinanceCli:    financeCli,
+		UsersCli:      usersCli,
+		UsersGroupCli: usersGroupCli,
+		CashFlowCli:   cashFlowCli,
+		RDLSource:     rdlSource,
+		Kafka:         kafkaBroker,
+		TemporalCli:   cli,
 	}
 }
