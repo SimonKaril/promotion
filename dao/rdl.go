@@ -24,12 +24,6 @@ func NewRDLSource(store *redis.Redis) *RDLSource {
 	return &RDLSource{store: store}
 }
 
-func (r *RDLSource) DisbursementPrizeDL(promotionId int64, prizeId int64) *redis.RedisLock {
-	lock := redis.NewRedisLock(r.store, fmt.Sprintf(drawLockKey, promotionId, prizeId))
-	lock.SetExpire(10)
-	return lock
-}
-
 func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64, currency string) *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, fmt.Sprintf(drawLockKey, userId, promotionId, currency))
 	lock.SetExpire(10)

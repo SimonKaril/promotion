@@ -137,6 +137,7 @@ type UserInvitationPromotionDao interface {
 type PromotionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, id int64) (*model.Promotion, error)
+	GetWithUserBank(ctx context.Context, id int64, userBank []string) (*model.Promotion, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
 	ListWithBankList(ctx context.Context, userBank []string, scope ...Scopef) ([]model.Promotion, int64, error)
 	Count(ctx context.Context, scope ...Scopef) (int64, error)

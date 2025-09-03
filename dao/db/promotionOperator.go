@@ -24,6 +24,15 @@ func (d *PromotionOperator) Get(ctx context.Context, id int64) (*model.Promotion
 	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
 }
 
+func (d *PromotionOperator) GetWithUserBank(ctx context.Context, id int64, userBank []string) (*model.Promotion, error) {
+	promotion := model.Promotion{Id: id}
+	if userBank == nil || len(userBank) == 0 {
+		return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
+	}
+	jsonBytes, _ := json.Marshal(userBank)
+	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?)", utils.B2S(jsonBytes)).First(&promotion).Error
+}
+
 func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error) {
 	var promotions []model.Promotion
 	var total int64
