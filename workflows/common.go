@@ -223,31 +223,13 @@ func GetUserBankTypeActivity(ctx context.Context, userId, companyId int64) ([]st
 		UserId:     userId,
 		WithConfig: true,
 	}
-	memberBankTypeResponse, err := userGroup.NewBankTypeClient(svcCtx.UsersCli.Conn()).GetMemberBankType(ctx, memberBankTypeReq)
+	memberBankTypeResponse, err := userGroup.NewBankTypeClient(svcCtx.UserGroupCli.Conn()).GetMemberBankType(ctx, memberBankTypeReq)
 	if err != nil {
 		return nil, err
 	}
 
 	return []string{memberBankTypeResponse.MemberBankType.MemberBankType.CurrentType}, nil
 }
-
-//func getPromotionByUserBankType(userBank []string, promotions []model.Promotion) []model.Promotion {
-//	userBankSet := utils.UniqueSet(userBank)
-//
-//	tempPromotions := make([]model.Promotion, 0, len(promotions))
-//	for _, p := range promotions {
-//		for _, bank := range p.BankTypeList {
-//			if _, ok := userBankSet[bank]; !ok {
-//				continue
-//			}
-//			p := p
-//			tempPromotions = append(tempPromotions, p)
-//			break
-//		}
-//	}
-//
-//	return tempPromotions
-//}
 
 func ToParentPromotionSlice[T types.ParentPromotion](items []T) []types.ParentPromotion {
 	result := make([]types.ParentPromotion, len(items))
