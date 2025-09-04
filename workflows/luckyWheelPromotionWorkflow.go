@@ -49,7 +49,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	}
 
 	var userBankType []string
-	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId).Get(ctx, &userBankType)
+	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
 	if err != nil {
 		return "", err
 	}

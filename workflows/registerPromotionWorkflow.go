@@ -50,7 +50,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	}
 
 	var userBankType []string
-	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId).Get(ctx, &userBankType)
+	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
 	if err != nil {
 		return "", err
 	}

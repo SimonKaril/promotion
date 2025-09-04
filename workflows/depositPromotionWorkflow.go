@@ -72,7 +72,7 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	}
 
 	var userBankType []string
-	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, order.UserId).Get(ctx, &userBankType)
+	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, order.UserId, order.CompanyId).Get(ctx, &userBankType)
 	if err != nil {
 		return "", err
 	}

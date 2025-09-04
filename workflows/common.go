@@ -227,6 +227,9 @@ func GetUserBankTypeActivity(ctx context.Context, userId, companyId int64) ([]st
 	if err != nil {
 		return nil, err
 	}
+	if memberBankTypeResponse.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetUserBankTypeActivity err(%+v)", memberBankTypeResponse.BaseResp)
+	}
 
 	return []string{memberBankTypeResponse.MemberBankType.MemberBankType.CurrentType}, nil
 }
