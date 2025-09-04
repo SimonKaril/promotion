@@ -202,6 +202,8 @@ create table `lucky_wheel_prize`
     `extra`                       json                  null comment '扩展字段',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '修改时间',
+    `awarded_reset_period`        int                   NOT NULL DEFAULT 0 COMMENT '奖品发放次数重置周期，0表示不重置，1表示每日重置，7表示每周重置，30表示每月重置',
+    `last_reset_time`             timestamp             NULL DEFAULT NULL COMMENT '上一次重置时间',
     primary key (`id`),
     index `idx_promotion_refer_id` (`promotion_refer_id`)
 ) engine = InnoDB

@@ -57,7 +57,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	invitePromW.RegisterWorkflow(InvitePromotionWorkflow)
 	invitePromW.RegisterActivity(GetUserActivity)
-	invitePromW.RegisterActivity(GetUserBankTypeActivity)
 	invitePromW.RegisterActivity(GetUserInvitationDetailActivity)
 	invitePromW.RegisterActivity(ListInvitePromotionActivity)
 	invitePromW.RegisterActivity(CreateUserInvitationStatActivity)
@@ -66,7 +65,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	workers = append(workers, invitePromDisW)
 
 	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
-	invitePromDisW.RegisterActivity(GetUserBankTypeActivity)
 	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
 
@@ -89,7 +87,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	workers = append(workers, luckyWheelPromDisW)
 
 	luckyWheelPromDisW.RegisterWorkflow(LuckyWheelPromotionDisbursementWorkflow)
-	luckyWheelPromDisW.RegisterActivity(GetUserBankTypeActivity)
 	luckyWheelPromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
