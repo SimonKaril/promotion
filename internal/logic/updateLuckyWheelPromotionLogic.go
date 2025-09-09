@@ -7,8 +7,6 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -329,26 +327,15 @@ func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 	return upsertGameTypes, deleteGameTypes
 }
 
-func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.LuckyWheelPromotion, updated *model.LuckyWheelPromotion, targetUserId int64) error {
-	originJson, _ := json.Marshal(original)
-	updatedJson, _ := json.Marshal(updated)
-
-	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := instrument.FetchModelDiff(original, updated)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:             l.ctx,
-		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_OPERATION),
-		SecondModule:    "活动设置",
-		ActionType:      int32(opsLog.ActionType_UPDATE),
-		ActionContent:   "更新活动/转盘活动",
-		OriginJson:      ori,
-		UpdatedJson:     udt,
-		CrrRpcApi:       "promotion.UpdateLuckyWheelPromotion",
-		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
-	}
-
-	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.LuckyWheelPromotion, updated *model.LuckyWheelPromotion, targetUserId int64) {
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        original,
+		Updated:       updated,
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "活动设置",
+		ActionContent: "更新活动/转盘活动",
+		RpcApi:        "promotion.UpdateLuckyWheelPromotion",
+		TargetUserId:  targetUserId,
+	})
 }
