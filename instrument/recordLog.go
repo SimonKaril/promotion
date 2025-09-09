@@ -70,7 +70,7 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 	return mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
 }
 
-func StructToMapReflect(obj interface{}) map[string]interface{} {
+func StructToMapReflectOld(obj interface{}) map[string]interface{} {
 	if obj == nil {
 		return make(map[string]interface{})
 	}
@@ -94,6 +94,79 @@ func StructToMapReflect(obj interface{}) map[string]interface{} {
 			result[field.Name] = val.Field(i).Interface().(decimal.Decimal).String()
 		} else {
 			result[field.Name] = val.Field(i).Interface()
+		}
+	}
+
+	return result
+}
+
+func StructToMapReflect(obj interface{}) map[string]interface{} {
+	if obj == nil {
+		return make(map[string]interface{})
+	}
+
+	result := make(map[string]interface{})
+	val := reflect.ValueOf(obj)
+	typ := reflect.TypeOf(obj)
+
+	// 处理指针
+	if val.Kind() == reflect.Ptr {
+		if val.IsNil() {
+			return result
+		}
+		val = val.Elem()
+		typ = typ.Elem()
+	}
+
+	if val.Kind() != reflect.Struct {
+		return result
+	}
+
+	for i := 0; i < val.NumField(); i++ {
+		field := typ.Field(i)
+		if field.PkgPath != "" { // 跳过私有字段
+			continue
+		}
+
+		fv := val.Field(i)
+
+		switch fv.Kind() {
+		case reflect.Struct:
+			if fv.Type() == reflect.TypeOf(decimal.Decimal{}) {
+				result[field.Name] = fv.Interface().(decimal.Decimal).String()
+			} else {
+				result[field.Name] = StructToMapReflect(fv.Interface())
+			}
+		case reflect.Ptr:
+			if !fv.IsNil() {
+				result[field.Name] = StructToMapReflect(fv.Interface())
+			} else {
+				result[field.Name] = nil
+			}
+		case reflect.Slice, reflect.Array:
+			arrResult := make([]interface{}, fv.Len())
+			for j := 0; j < fv.Len(); j++ {
+				elem := fv.Index(j)
+				switch elem.Kind() {
+				case reflect.Struct:
+					if elem.Type() == reflect.TypeOf(decimal.Decimal{}) {
+						arrResult[j] = elem.Interface().(decimal.Decimal).String()
+					} else {
+						arrResult[j] = StructToMapReflect(elem.Interface())
+					}
+				case reflect.Ptr:
+					if !elem.IsNil() {
+						arrResult[j] = StructToMapReflect(elem.Interface())
+					} else {
+						arrResult[j] = nil
+					}
+				default:
+					arrResult[j] = elem.Interface()
+				}
+			}
+			result[field.Name] = arrResult
+		default:
+			result[field.Name] = fv.Interface()
 		}
 	}
 

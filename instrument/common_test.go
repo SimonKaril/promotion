@@ -3,10 +3,14 @@ package instrument
 import (
 	"context"
 	"flag"
+	"fmt"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"github.com/r3labs/diff/v3"
+	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/conf"
 	"testing"
 )
@@ -15,6 +19,47 @@ func TestGetStartAndEndOfDaysByTimezone(t *testing.T) {
 	start, end :=
 		GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
 	t.Log(start, end)
+}
+
+func TestFetchModelDiff(t *testing.T) {
+	ori := model.LuckyWheelPromotion{
+		LuckyWheelConditionList: []model.LuckyWheelCondition{
+			{
+				Id: 2,
+				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
+					{
+						Currency:               "USDT",
+						AmountRequire:          decimal.NewFromInt(100),
+						TotalAmountRequire:     decimal.NewFromInt(101),
+						TotalFlowAmountRequire: decimal.NewFromInt(102),
+					},
+				},
+			},
+		},
+	}
+	udt := model.LuckyWheelPromotion{
+		LuckyWheelConditionList: []model.LuckyWheelCondition{
+			{
+				Id: 3,
+				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
+					{
+						Currency:               "CNY",
+						AmountRequire:          decimal.NewFromInt(200),
+						TotalAmountRequire:     decimal.NewFromInt(201),
+						TotalFlowAmountRequire: decimal.NewFromInt(202),
+					},
+				},
+			},
+		},
+	}
+
+	oriMap := StructToMapReflect(ori)
+	updMap := StructToMapReflect(udt)
+
+	changelog, _ := diff.Diff(oriMap, updMap)
+	for _, change := range changelog {
+		fmt.Printf("%+v\n", change)
+	}
 }
 
 func TestRecordOperationLog(t *testing.T) {
@@ -27,26 +72,54 @@ func TestRecordOperationLog(t *testing.T) {
 	svcCtx := svc.NewServiceContext(c)
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 
-	RecordOperationLog(ctx, svcCtx, RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "PrizeId": 0},
-		Updated:       map[string]interface{}{"ResidueTimes": "USDT:1", "PrizeId": 1},
-		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_USER,
-		SecondModule:  "会员",
-		ActionContent: "手动修改抽奖次数",
-		RpcApi:        "promotion.ChangeUserLotteryTimes",
-		TargetUserId:  1,
-	})
+	//RecordOperationLog(ctx, svcCtx, RecordLogContext{
+	//	Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "PrizeId": 0},
+	//	Updated:       map[string]interface{}{"ResidueTimes": "USDT:1", "PrizeId": 1},
+	//	Action:        opsLog.ActionType_UPDATE,
+	//	FirstModule:   opsLog.FirstModule_USER,
+	//	SecondModule:  "会员",
+	//	ActionContent: "手动修改抽奖次数",
+	//	RpcApi:        "promotion.ChangeUserLotteryTimes",
+	//	TargetUserId:  1,
+	//})
+
+	ori := model.LuckyWheelPromotion{
+		LuckyWheelConditionList: []model.LuckyWheelCondition{
+			{
+				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
+					{
+						Currency:               "USDT",
+						AmountRequire:          decimal.NewFromInt(100),
+						TotalAmountRequire:     decimal.NewFromInt(101),
+						TotalFlowAmountRequire: decimal.NewFromInt(102),
+					},
+				},
+			},
+		},
+	}
+	udt := model.LuckyWheelPromotion{
+		LuckyWheelConditionList: []model.LuckyWheelCondition{
+			{
+				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
+					{
+						Currency:               "CNY",
+						AmountRequire:          decimal.NewFromInt(200),
+						TotalAmountRequire:     decimal.NewFromInt(201),
+						TotalFlowAmountRequire: decimal.NewFromInt(202),
+					},
+				},
+			},
+		},
+	}
 
 	RecordOperationLog(ctx, svcCtx, RecordLogContext{
-		Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "Remark": "111111"},
-		Updated:       map[string]interface{}{"ResidueTimes": "USDT:2", "Remark": "111111"},
+		Origin:        ori,
+		Updated:       udt,
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_USER,
 		SecondModule:  "会员",
 		ActionContent: "手动修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
 		TargetUserId:  1,
-		PassFetch:     true,
 	})
 }
