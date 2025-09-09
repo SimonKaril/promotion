@@ -237,6 +237,9 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	}
 
 	for _, p := range proms {
+		if p.Id == in.Promotion.Id {
+			continue
+		}
 		luckyWheelProm, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
 		if err != nil {
 			l.Errorf("get lucky wheel promotion by promotion id %d error: %+v", p.Id, err)
