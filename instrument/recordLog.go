@@ -4,12 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"git.168tzi.com/cash/common/constant"
+	"git.168tzi.com/cash/common/metadata"
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"net"
 	"reflect"
 )
 
@@ -23,6 +27,7 @@ type RecordLogContext struct {
 	RpcApi        string
 	TargetUserId  int64
 	PassFetch     bool
+	OperatorID    int64
 }
 
 func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context RecordLogContext) error {
@@ -52,7 +57,25 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		ori, udt = originJson, updatedJson
 	}
 	logx.WithContext(ctx).Infof("ori: %v, udt: %v, origin: %v, update: %v, oriMap: %v, udtMap: %v", string(ori), string(udt), string(originJson), string(updatedJson), oriMap, udtMap)
-	// 记录操作日志
+	//记录操作日志
+	//构建ctx
+	if context.OperatorID != 0 {
+		ip, err := GetOutboundIP()
+		var ipStr = "-"
+		if err != nil {
+			logx.WithContext(ctx).Errorf("GetOutboundIP error: %v", err)
+		} else {
+			ipStr = ip.String()
+		}
+
+		metadataMap := map[string]interface{}{
+			constant.OperatorID: fmt.Sprintf("%d", context.OperatorID),
+			constant.OperatorIP: ipStr,
+			constant.HttpPath:   "promotion/lucky_wheel/auto_lottery/recordLog",
+		}
+		ctx = metadata.SetIncomingContextMetadataMap(ctx, metadataMap)
+	}
+
 	params := &mqLogic.LogInfoParams{
 		Ctx:               ctx,
 		Bk:                svc.Kafka,
@@ -68,7 +91,7 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 	}
 
 	err := mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
-	logx.WithContext(ctx).Errorf("record log error:%v, param: %v, target: %d", err, params, context.TargetUserId)
+	logx.WithContext(ctx).Errorf("record log error:%v, target: %d", err, context.TargetUserId)
 	return err
 }
 
@@ -173,4 +196,16 @@ func StructToMapReflect(obj interface{}) map[string]interface{} {
 	}
 
 	return result
+}
+
+func GetOutboundIP() (net.IP, error) {
+	// 这里随便拨个 UDP，不会真的发出去
+	conn, err := net.Dial("udp", "8.8.8.8:80")
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	localAddr := conn.LocalAddr().(*net.UDPAddr)
+	return localAddr.IP, nil
 }

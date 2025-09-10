@@ -23,6 +23,9 @@ func TestGetStartAndEndOfDaysByTimezone(t *testing.T) {
 
 func TestFetchModelDiff(t *testing.T) {
 	ori := model.LuckyWheelPromotion{
+		Promotion: model.Promotion{
+			Title: "1111",
+		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
 				Id: 2,
@@ -38,6 +41,9 @@ func TestFetchModelDiff(t *testing.T) {
 		},
 	}
 	udt := model.LuckyWheelPromotion{
+		Promotion: model.Promotion{
+			Title: "2222",
+		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
 				Id: 3,
@@ -70,7 +76,10 @@ func TestRecordOperationLog(t *testing.T) {
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
 	svcCtx := svc.NewServiceContext(c)
-	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{
+		TraceID: RandString(32),
+		SpanID:  RandString(16),
+	})
 
 	//RecordOperationLog(ctx, svcCtx, RecordLogContext{
 	//	Origin:        map[string]interface{}{"ResidueTimes": "USDT:2", "PrizeId": 0},
@@ -84,6 +93,9 @@ func TestRecordOperationLog(t *testing.T) {
 	//})
 
 	ori := model.LuckyWheelPromotion{
+		Promotion: model.Promotion{
+			Title: "1111",
+		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
 				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
@@ -98,6 +110,9 @@ func TestRecordOperationLog(t *testing.T) {
 		},
 	}
 	udt := model.LuckyWheelPromotion{
+		Promotion: model.Promotion{
+			Title: "2222",
+		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
 				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
@@ -121,5 +136,6 @@ func TestRecordOperationLog(t *testing.T) {
 		ActionContent: "手动修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
 		TargetUserId:  1,
+		OperatorID:    11,
 	})
 }
