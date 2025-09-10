@@ -67,7 +67,9 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
 	}
 
-	return mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
+	logx.WithContext(ctx).Errorf("record log error:%v, param: %v, target: %d", err, params, context.TargetUserId)
+	return err
 }
 
 func StructToMapReflectOld(obj interface{}) map[string]interface{} {
