@@ -12,6 +12,7 @@ import (
 	"github.com/r3labs/diff/v3"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/conf"
+	"gorm.io/datatypes"
 	"testing"
 )
 
@@ -24,7 +25,13 @@ func TestGetStartAndEndOfDaysByTimezone(t *testing.T) {
 func TestFetchModelDiff(t *testing.T) {
 	ori := model.LuckyWheelPromotion{
 		Promotion: model.Promotion{
-			Title: "1111",
+			Extra: datatypes.NewJSONType(model.PromotionExtra{
+				Contents: map[string]model.LocalizedContent{
+					"zh-cn": {
+						Title: "改之前",
+					},
+				},
+			}),
 		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
@@ -42,7 +49,13 @@ func TestFetchModelDiff(t *testing.T) {
 	}
 	udt := model.LuckyWheelPromotion{
 		Promotion: model.Promotion{
-			Title: "2222",
+			Extra: datatypes.NewJSONType(model.PromotionExtra{
+				Contents: map[string]model.LocalizedContent{
+					"zh-cn": {
+						Title: "已经改了",
+					},
+				},
+			}),
 		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{

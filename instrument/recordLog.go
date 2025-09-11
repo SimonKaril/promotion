@@ -15,6 +15,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"net"
 	"reflect"
+	"strings"
 )
 
 type RecordLogContext struct {
@@ -159,6 +160,18 @@ func StructToMapReflect(obj interface{}) map[string]interface{} {
 		case reflect.Struct:
 			if fv.Type() == reflect.TypeOf(decimal.Decimal{}) {
 				result[field.Name] = fv.Interface().(decimal.Decimal).String()
+			} else if strings.HasPrefix(fv.Type().String(), "datatypes.JSONType") {
+				// 转成 JSON → map
+				if m, err := json.Marshal(fv.Interface()); err == nil {
+					var data interface{}
+					if err := json.Unmarshal(m, &data); err == nil {
+						result[field.Name] = data
+					} else {
+						result[field.Name] = fv.Interface()
+					}
+				} else {
+					result[field.Name] = fv.Interface()
+				}
 			} else {
 				result[field.Name] = StructToMapReflect(fv.Interface())
 			}
