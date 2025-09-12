@@ -630,6 +630,7 @@ message GetUserLuckyWheelStatusResponse {
   BaseResponse baseResp = 1;
   map<int64, PromotionStatus> promotionMap = 2;
   map<int64, int64> joinTimeMap = 3;
+  repeated string bankTypeList = 4;
 }
 
 message ListPromotionByTransactionIdsRequest {
