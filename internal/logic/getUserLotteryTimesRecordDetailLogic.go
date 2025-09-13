@@ -6,11 +6,9 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
-	"git.168tzi.com/cash/promotion/utils"
-	"time"
-
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -41,16 +39,6 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 	in.Pagination = paginationCheck(in.Pagination)
 	res := &promotion.GetUserLotteryTimesRecordDetailResponse{BaseResp: successResp()}
 
-	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
-	if err != nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
-	}
-	if prom == nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorNoAvailablePromotion, svcErr.ErrorNoAvailablePromotionTxt)
-		return res, nil
-	}
-
 	record, err := l.svcCtx.Dao.UserSpinTimesRecordDao().GetByModel(l.ctx, &model.UserSpinTimesRecord{Id: in.RecordId})
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -60,13 +48,13 @@ func (l *GetUserLotteryTimesRecordDetailLogic) GetUserLotteryTimesRecordDetail(i
 	start, end := utils.GetTodayStartEndFromTimestamp(record.CreateTime, in.Timezone)
 
 	total, records, err := l.svcCtx.Dao.UserSpinTimesRecordDetailDao().PageListByModel(l.ctx, &model.UserSpinTimesRecordDetail{
-		UserId:      in.UserId,
-		PromotionId: prom.PromotionId,
-		Currency:    in.Currency,
+		UserId: in.UserId,
+		//PromotionId: prom.PromotionId,
+		Currency: in.Currency,
 	},
 		db.PaginationScope(pageTo(in.Pagination)),
 		db.DescOrder("id"),
-		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery),
+		db.Where("operation_type <= ?", promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset),
 		db.CreateTimeBetweenScope(start, end))
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)

@@ -79,7 +79,7 @@ create table `promotion_transaction`
     unique `idx_transaction_id_promotion_id_condition_id` (`transaction_id`, `promotion_id`, `condition_id`),
     index `idx_promotion_id_condition_id` (`promotion_id`, `condition_id`),
     index `idx_unique_key` (`unique_key`),
-    index `idx_user_id` (`user_id`),
+    index `idx_user_prom` (`user_id`,`promotion_id`),
     index `idx_create_time` (`create_time`)
 ) engine = InnoDB
   charset = utf8mb4
@@ -321,7 +321,7 @@ CREATE TABLE `user_spin_times_record_detail`
     `update_time`                 bigint                not null default 0 comment '更新时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
     primary key (`id`),
-    index `idx_user_promotion` (`user_id`, `promotion_id`, `currency`, `condition_id`, `condition_currency_id`)
+    index `idx_user_prom` (`user_id`, `promotion_id`)
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '用户抽奖次数变动的记录详情表';
@@ -342,6 +342,7 @@ CREATE TABLE `user_spin_times_record`
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '更新时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',
+    `create_date`                 DATE                  not null default '1970-01-01' comment '日期',
     primary key (`id`),
     index `idx_user_promotion` (`user_id`, `promotion_id`)
 ) engine = InnoDB
@@ -365,3 +366,18 @@ CREATE TABLE `user_amount_flow`
 ) engine = InnoDB
   charset = utf8mb4
   row_format = dynamic comment '用户流水值记录表';
+
+
+DROP TABLE IF EXISTS `user_meta_data`;
+CREATE TABLE `user_meta_data`
+(
+    `id`                          bigint                auto_increment comment '主键',
+    `key`                         varchar(128)          not null default '' comment 'key',
+    `value`                       varchar(256)          not null default '' comment 'value',
+    `extra`                       json                  null comment '扩展字段',
+    `create_time`                 bigint                not null default 0 comment '创建时间',
+    primary key (`id`),
+    index `idx_key` (`key`)
+) engine = InnoDB
+  charset = utf8mb4
+  row_format = dynamic comment '用户元数据';
