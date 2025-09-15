@@ -51,7 +51,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorTryAgain, svcErr.ErrorTryAgainTxt)}, nil
 	} else {
 		defer func(lock *redis.RedisLock, ctx context.Context) {
-			_, err := lock.ReleaseCtx(context.WithoutCancel(l.ctx))
+			_, err := lock.ReleaseCtx(l.ctx)
 			if err != nil {
 				logx.WithContext(l.ctx).Errorf("Withdraw DrawLuckyWheelDL release err: %+v", err)
 			}
@@ -142,13 +142,13 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
 		Origin:        map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "奖项ID": 0},
-		Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "奖项ID": prize.Id},
+		Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "奖项": fmt.Sprintf("%d:%s-%d", prize.Id, prize.Currency, prize.AmountAwarded)},
 		Action:        opsLog.ActionType_ADD,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
 		ActionContent: "会员转转盘",
 		RpcApi:        "promotion.DrawLuckyWheel",
-		TargetUserId:  prom.Promotion.CompanyId,
+		TargetUserId:  in.UserId,
 		PassFetch:     true,
 	})
 

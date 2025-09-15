@@ -48,7 +48,7 @@ func (l *ListValidPromotionLogic) ListValidPromotion(in *promotion.ListValidProm
 		},
 	}
 
-	promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
+	promotions, _, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
 	if err != nil {
 		l.Errorf("ListValidPromotion err: %v", err)
 		return &promotion.ListValidPromotionResponse{

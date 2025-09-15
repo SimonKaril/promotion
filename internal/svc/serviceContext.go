@@ -16,16 +16,17 @@ import (
 )
 
 type ServiceContext struct {
-	Config      config.Config
-	Dao         db.DaoManager
-	Cache       cache.DaoManager
-	GamesCli    zrpc.Client
-	FinanceCli  zrpc.Client
-	UsersCli    zrpc.Client
-	CashFlowCli zrpc.Client
-	Kafka       broker.Broker
-	RDLSource   *dao.RDLSource
-	TemporalCli client.Client
+	Config       config.Config
+	Dao          db.DaoManager
+	Cache        cache.DaoManager
+	GamesCli     zrpc.Client
+	FinanceCli   zrpc.Client
+	UsersCli     zrpc.Client
+	UserGroupCli zrpc.Client
+	CashFlowCli  zrpc.Client
+	Kafka        broker.Broker
+	RDLSource    *dao.RDLSource
+	TemporalCli  client.Client
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -72,6 +73,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(0)
 	}
 
+	userGroupCli, err := zrpc.NewClient(c.UserGroupRpc)
+	if err != nil {
+		logx.Errorf("usersGroup rpc err(%+v)", err)
+		panic(0)
+	}
+
 	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
 	if err != nil || !redisCli.Ping() {
 		logx.Errorf("redis connect err(%+v)", err)
@@ -97,15 +104,16 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	return &ServiceContext{
-		Config:      c,
-		Dao:         daoManager,
-		Cache:       rdsCli,
-		GamesCli:    gamesCli,
-		FinanceCli:  financeCli,
-		UsersCli:    usersCli,
-		CashFlowCli: cashFlowCli,
-		RDLSource:   rdlSource,
-		Kafka:       kafkaBroker,
-		TemporalCli: cli,
+		Config:       c,
+		Dao:          daoManager,
+		Cache:        rdsCli,
+		GamesCli:     gamesCli,
+		FinanceCli:   financeCli,
+		UsersCli:     usersCli,
+		UserGroupCli: userGroupCli,
+		CashFlowCli:  cashFlowCli,
+		RDLSource:    rdlSource,
+		Kafka:        kafkaBroker,
+		TemporalCli:  cli,
 	}
 }

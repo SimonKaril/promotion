@@ -2,7 +2,9 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"git.168tzi.com/cash/common/database/mixin"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"gorm.io/gorm"
 )
@@ -22,11 +24,35 @@ func (d *PromotionOperator) Get(ctx context.Context, id int64) (*model.Promotion
 	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
 }
 
+func (d *PromotionOperator) GetWithBankType(ctx context.Context, id int64, userBank []string) (*model.Promotion, error) {
+	promotion := model.Promotion{Id: id}
+	if userBank == nil || len(userBank) == 0 {
+		return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
+	}
+	jsonBytes, _ := json.Marshal(userBank)
+	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).First(&promotion).Error
+}
+
 func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error) {
 	var promotions []model.Promotion
 	var total int64
 	return promotions, total, d.GetSessionContext(ctx).
 		Scopes(PromotionScope()).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
+		Offset(-1).Limit(-1).Count(&total).Error
+}
+
+func (d *PromotionOperator) ListWithBankType(ctx context.Context, userBank []string, scope ...Scopef) ([]model.Promotion, int64, error) {
+	var promotions []model.Promotion
+	var total int64
+	if userBank == nil || len(userBank) == 0 {
+		return promotions, total, d.GetSessionContext(ctx).
+			Scopes(PromotionScope()).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
+			Offset(-1).Limit(-1).Count(&total).Error
+	}
+
+	jsonBytes, _ := json.Marshal(userBank)
+	return promotions, total, d.GetSessionContext(ctx).
+		Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 

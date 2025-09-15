@@ -137,7 +137,9 @@ type UserInvitationPromotionDao interface {
 type PromotionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, id int64) (*model.Promotion, error)
+	GetWithBankType(ctx context.Context, id int64, userBank []string) (*model.Promotion, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error)
+	ListWithBankType(ctx context.Context, userBank []string, scope ...Scopef) ([]model.Promotion, int64, error)
 	Count(ctx context.Context, scope ...Scopef) (int64, error)
 	Save(ctx context.Context, prom *model.Promotion) error
 	GroupByCompanyId(ctx context.Context, scope ...Scopef) ([]model.Promotion, error)
@@ -155,7 +157,6 @@ type PromotionTransactionDao interface {
 	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
 	ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error)
 	Sum(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) (decimal.Decimal, error)
-	FindTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 	FindInviterTransactions(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionExt, error)
 	Counts(ctx context.Context, scope ...Scopef) ([]model.PromotionTransactionCountExt, error)
 	GroupUserAutoSpinBonus(ctx context.Context, userId, promotionId int64) ([]*model.PromotionTransaction, error)
@@ -235,7 +236,7 @@ type UserSpinTimesRecordDao interface {
 	Create(ctx context.Context, m ...*model.UserSpinTimesRecord) error
 	GetNearestRecordByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]*model.UserSpinTimesRecord, error)
 	PageListUserIds(ctx context.Context, promotionId int64, pageSize, offset int) ([]*model.UserSpinTimesRecord, error)
-	PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error)
+	PageListByDate(ctx context.Context, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error)
 	CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error)
 	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64, scopes ...Scopef) ([]*model.UserSpinTimesRecord, error)
 	ClearUserLotteryTimes(ctx context.Context, promotionId int64) error

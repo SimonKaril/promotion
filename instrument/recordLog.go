@@ -4,13 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"git.168tzi.com/cash/common/constant"
+	"git.168tzi.com/cash/common/metadata"
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
+	"net"
 	"reflect"
+	"strings"
 )
 
 type RecordLogContext struct {
@@ -23,6 +28,7 @@ type RecordLogContext struct {
 	RpcApi        string
 	TargetUserId  int64
 	PassFetch     bool
+	OperatorID    int64
 }
 
 func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context RecordLogContext) error {
@@ -32,6 +38,7 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 	var oriMap, udtMap map[string]interface{}
 	t := reflect.ValueOf(context.Origin)
 	switch t.Kind() {
+	case reflect.Slice:
 	case reflect.Map:
 		oriMap = context.Origin.(map[string]interface{})
 		udtMap = context.Updated.(map[string]interface{})
@@ -52,7 +59,25 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		ori, udt = originJson, updatedJson
 	}
 	logx.WithContext(ctx).Infof("ori: %v, udt: %v, origin: %v, update: %v, oriMap: %v, udtMap: %v", string(ori), string(udt), string(originJson), string(updatedJson), oriMap, udtMap)
-	// 记录操作日志
+	//记录操作日志
+	//构建ctx
+	if context.OperatorID != 0 {
+		ip, err := GetOutboundIP()
+		var ipStr = "-"
+		if err != nil {
+			logx.WithContext(ctx).Errorf("GetOutboundIP error: %v", err)
+		} else {
+			ipStr = ip.String()
+		}
+
+		metadataMap := map[string]interface{}{
+			constant.OperatorID: fmt.Sprintf("%d", context.OperatorID),
+			constant.OperatorIP: ipStr,
+			constant.HttpPath:   "promotion/lucky_wheel/auto_lottery/recordLog",
+		}
+		ctx = metadata.SetIncomingContextMetadataMap(ctx, metadataMap)
+	}
+
 	params := &mqLogic.LogInfoParams{
 		Ctx:               ctx,
 		Bk:                svc.Kafka,
@@ -67,10 +92,12 @@ func RecordOperationLog(ctx context.Context, svc *svc.ServiceContext, context Re
 		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
 	}
 
-	return mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(context.TargetUserId)
+	logx.WithContext(ctx).Errorf("record log error:%v, target: %d", err, context.TargetUserId)
+	return err
 }
 
-func StructToMapReflect(obj interface{}) map[string]interface{} {
+func StructToMapReflectOld(obj interface{}) map[string]interface{} {
 	if obj == nil {
 		return make(map[string]interface{})
 	}
@@ -98,4 +125,101 @@ func StructToMapReflect(obj interface{}) map[string]interface{} {
 	}
 
 	return result
+}
+
+func StructToMapReflect(obj interface{}) map[string]interface{} {
+	if obj == nil {
+		return make(map[string]interface{})
+	}
+
+	result := make(map[string]interface{})
+	val := reflect.ValueOf(obj)
+	typ := reflect.TypeOf(obj)
+
+	// 处理指针
+	if val.Kind() == reflect.Ptr {
+		if val.IsNil() {
+			return result
+		}
+		val = val.Elem()
+		typ = typ.Elem()
+	}
+
+	if val.Kind() != reflect.Struct {
+		return result
+	}
+
+	for i := 0; i < val.NumField(); i++ {
+		field := typ.Field(i)
+		if field.PkgPath != "" { // 跳过私有字段
+			continue
+		}
+
+		fv := val.Field(i)
+
+		switch fv.Kind() {
+		case reflect.Struct:
+			if fv.Type() == reflect.TypeOf(decimal.Decimal{}) {
+				result[field.Name] = fv.Interface().(decimal.Decimal).String()
+			} else if strings.HasPrefix(fv.Type().String(), "datatypes.JSONType") {
+				// 转成 JSON → map
+				if m, err := json.Marshal(fv.Interface()); err == nil {
+					var data interface{}
+					if err := json.Unmarshal(m, &data); err == nil {
+						result[field.Name] = data
+					} else {
+						result[field.Name] = fv.Interface()
+					}
+				} else {
+					result[field.Name] = fv.Interface()
+				}
+			} else {
+				result[field.Name] = StructToMapReflect(fv.Interface())
+			}
+		case reflect.Ptr:
+			if !fv.IsNil() {
+				result[field.Name] = StructToMapReflect(fv.Interface())
+			} else {
+				result[field.Name] = nil
+			}
+		case reflect.Slice, reflect.Array:
+			arrResult := make([]interface{}, fv.Len())
+			for j := 0; j < fv.Len(); j++ {
+				elem := fv.Index(j)
+				switch elem.Kind() {
+				case reflect.Struct:
+					if elem.Type() == reflect.TypeOf(decimal.Decimal{}) {
+						arrResult[j] = elem.Interface().(decimal.Decimal).String()
+					} else {
+						arrResult[j] = StructToMapReflect(elem.Interface())
+					}
+				case reflect.Ptr:
+					if !elem.IsNil() {
+						arrResult[j] = StructToMapReflect(elem.Interface())
+					} else {
+						arrResult[j] = nil
+					}
+				default:
+					arrResult[j] = elem.Interface()
+				}
+			}
+			result[field.Name] = arrResult
+		default:
+			result[field.Name] = fv.Interface()
+		}
+	}
+
+	return result
+}
+
+func GetOutboundIP() (net.IP, error) {
+	// 这里随便拨个 UDP，不会真的发出去
+	conn, err := net.Dial("udp", "8.8.8.8:80")
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	localAddr := conn.LocalAddr().(*net.UDPAddr)
+	return localAddr.IP, nil
 }

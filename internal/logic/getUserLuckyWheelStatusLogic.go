@@ -95,5 +95,6 @@ func (l *GetUserLuckyWheelStatusLogic) GetUserLuckyWheelStatus(in *promotion.Get
 	}
 	res.JoinTimeMap = joinTimeMap
 	res.PromotionMap = promotionMap
+	res.BankTypeList = luckyWheel.Promotion.BankTypeList
 	return res, nil
 }
