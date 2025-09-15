@@ -224,6 +224,7 @@ message ListPromotionRequest {
   Pagination pagination = 1;
   int64 companyId = 3;
   bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
+  repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
 }
 
 message ListPromotionResponse {
@@ -235,6 +236,7 @@ message ListPromotionResponse {
 message ListValidPromotionRequest {
   int64 companyId = 1;
   repeated int64 promotionIds = 2;
+  repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
 }
 
 message ListValidPromotionResponse {
@@ -596,6 +598,7 @@ message DeletePromotionReferResponse {
 
 message ListInteractivePromotionsRequest {
   int64 companyId = 1;
+  repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
 }
 
 message ListInteractivePromotionResponse {
@@ -627,6 +630,7 @@ message GetUserLuckyWheelStatusResponse {
   BaseResponse baseResp = 1;
   map<int64, PromotionStatus> promotionMap = 2;
   map<int64, int64> joinTimeMap = 3;
+  repeated string bankTypeList = 4;
 }
 
 message ListPromotionByTransactionIdsRequest {
@@ -909,6 +913,7 @@ message GetUserPromotionStatusResponse {
 message JoinPromotionRequest {//主动参与活动
   int64 userId = 1;
   int64 promotionId = 2;
+  repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
 }
 
 message QuitPromotionRequest {//被动参与活动

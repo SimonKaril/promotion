@@ -45,9 +45,19 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 
 	var proms []model.RegisterPromotion
 	err = workflow.ExecuteActivity(ctx, GetRegisterPromotionActivity, user).Get(ctx, &proms)
-
 	if err != nil {
 		return "", err
+	}
+
+	var userBankType []string
+	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
+	if err != nil {
+		return "", err
+	}
+	tProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
+	proms = ToConcreteSlice[model.RegisterPromotion](tProms)
+	if len(proms) == 0 {
+		return "no promotion fit user bank type, skipping...", nil
 	}
 
 	for _, prom := range proms {

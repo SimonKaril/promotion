@@ -7,8 +7,6 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -229,16 +227,32 @@ func (l *UpdateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 	if in.Promotion.MemberCreateStart >= in.Promotion.EventEnd {
 		return packageBaseResponse(svcErr.SvcErrorMemberTimeAfterEventTime, svcErr.ErrorMemberTimeAfterEventTime)
 	}
-	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
-		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
+	proms, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx,
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId),
-		db.NotIdScope(promo.Promotion.Id))
+		db.PromotionCompanyScope(in.Promotion.CompanyId))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
-	if count > 0 {
-		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+
+	for _, p := range proms {
+		if p.Id == in.Promotion.Id {
+			continue
+		}
+		luckyWheelProm, err := l.svcCtx.Dao.LuckyWheelPromotionDao().GetByPromotionId(l.ctx, p.Id)
+		if err != nil {
+			l.Errorf("get lucky wheel promotion by promotion id %d error: %+v", p.Id, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		}
+		// 已存在活动的有效结束时间，旧数据没有DrawEndTime字段
+		endTime := luckyWheelProm.Promotion.EventEnd
+		if luckyWheelProm.Extra.Data().DrawEndTime != 0 {
+			endTime = luckyWheelProm.Extra.Data().DrawEndTime
+		}
+
+		// 检查新活动的时间是否与已存在的活动冲突
+		if luckyWheelProm.Promotion.EventStart <= in.DrawEndTime && endTime >= in.Promotion.EventStart {
+			return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
+		}
 	}
 
 	return nil
@@ -313,26 +327,15 @@ func (l *UpdateLuckyWheelPromotionLogic) getGameTypeUpdateDetails(in *promotion.
 	return upsertGameTypes, deleteGameTypes
 }
 
-func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.LuckyWheelPromotion, updated *model.LuckyWheelPromotion, targetUserId int64) error {
-	originJson, _ := json.Marshal(original)
-	updatedJson, _ := json.Marshal(updated)
-
-	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	ori, udt, _ := instrument.FetchModelDiff(original, updated)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:             l.ctx,
-		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_OPERATION),
-		SecondModule:    "活动设置",
-		ActionType:      int32(opsLog.ActionType_UPDATE),
-		ActionContent:   "更新活动/转盘活动",
-		OriginJson:      ori,
-		UpdatedJson:     udt,
-		CrrRpcApi:       "promotion.UpdateLuckyWheelPromotion",
-		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: originJson, CompleteUpdated: updatedJson},
-	}
-
-	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.LuckyWheelPromotion, updated *model.LuckyWheelPromotion, targetUserId int64) {
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        original,
+		Updated:       updated,
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "活动设置",
+		ActionContent: "更新活动/转盘活动",
+		RpcApi:        "promotion.UpdateLuckyWheelPromotion",
+		TargetUserId:  targetUserId,
+	})
 }

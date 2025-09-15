@@ -33,12 +33,12 @@ func (p *MQSubHandler) WalletAmountFlowUpdateHandler(event broker.Event) (err er
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
 		client.StartWorkflowOptions{
 			TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
-			ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, receiveData.SettlementTime, receiveData.Currency),
+			ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, receiveData.SettlementTime*1000, receiveData.Currency),
 		},
 		workflows.LuckyWheelPromotionWorkflow,
 		receiveData.Currency,
 		receiveData.UserId,
-		receiveData.SettlementTime,
+		receiveData.SettlementTime*1000,
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)

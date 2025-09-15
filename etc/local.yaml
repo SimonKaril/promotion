@@ -4,7 +4,7 @@ Etcd:
   Hosts:
     - localhost:2379
   Key: cash.promotion.rpc
-Timeout: 50000 # 超时时间5s
+Timeout: 5000 # 超时时间5s
 
 MysqlConfig:
   DataSource:
@@ -33,14 +33,14 @@ GamesRpc:
     Hosts:
       - localhost:2379
     Key: cash.games.rpc
-  Timeout: 50000 # 5秒
+  Timeout: 5000 # 5秒
 
 FinanceRpc:
   Etcd:
     Hosts:
       - localhost:2379
     Key: cash.finance.rpc
-  Timeout: 50000 # 5秒
+  Timeout: 5000 # 5秒
 
 UsersRpc:
   Etcd:
@@ -53,6 +53,12 @@ CashFlowRpc:
     Hosts:
       - localhost:2379
     Key: cash.cashFlow.rpc
+
+UserGroupRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.usersgroup.rpc
 
 Telemetry:
   Name: cash.promotion.rpc
@@ -73,4 +79,4 @@ Temporal:
   Namespace: "default"
 
 Cronjob:
-  LuckyWheelAutoSpin: "*/5 * * * *"
+  LuckyWheelAutoSpin: "0 * * * *"

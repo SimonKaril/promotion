@@ -38,7 +38,7 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 		scopes = append(scopes, db.EventEndTimeAfterScope(time.Now().UnixMilli()))
 	}
 
-	list, total, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, scopes...)
+	list, total, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
 	if err != nil {
 		l.Errorf("list promotion failed, err:%v.", err)
 		return &promotion.ListPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil

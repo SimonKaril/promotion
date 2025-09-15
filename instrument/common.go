@@ -1,6 +1,8 @@
 package instrument
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -129,4 +131,11 @@ func FetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
 		return nil, nil, err
 	}
 	return o, u, nil
+}
+
+func RandString(l int) string {
+	// 生成 16 个字节（=32 个 hex 字符）
+	b := make([]byte, l/2)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
