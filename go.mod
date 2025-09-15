@@ -3,14 +3,14 @@ module git.168tzi.com/cash/promotion
 go 1.22.3
 
 require (
-	git.168tzi.com/cash/common v1.1.136-0.20250905024441-b9680440be71
+	git.168tzi.com/cash/common v1.1.143
 	github.com/jinzhu/copier v0.4.0
 	github.com/pkg/errors v0.9.1
+	github.com/r3labs/diff/v3 v3.0.1
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/shopspring/decimal v1.4.0
 	github.com/stretchr/testify v1.10.0
 	github.com/zeromicro/go-zero v1.7.2
-	go.opentelemetry.io/otel/trace v1.30.0
 	go.temporal.io/sdk v1.33.0
 	google.golang.org/grpc v1.67.0
 	google.golang.org/protobuf v1.34.2
@@ -85,7 +85,6 @@ require (
 	github.com/prometheus/client_model v0.6.1 // indirect
 	github.com/prometheus/common v0.59.1 // indirect
 	github.com/prometheus/procfs v0.15.1 // indirect
-	github.com/r3labs/diff/v3 v3.0.1 // indirect
 	github.com/rcrowley/go-metrics v0.0.0-20201227073835-cf1acfcdf475 // indirect
 	github.com/redis/go-redis/v9 v9.6.1 // indirect
 	github.com/robfig/cron v1.2.0 // indirect
@@ -108,6 +107,7 @@ require (
 	go.opentelemetry.io/otel/exporters/zipkin v1.30.0 // indirect
 	go.opentelemetry.io/otel/metric v1.30.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.30.0 // indirect
+	go.opentelemetry.io/otel/trace v1.30.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.3.1 // indirect
 	go.temporal.io/api v1.44.1 // indirect
 	go.uber.org/atomic v1.10.0 // indirect
