@@ -73,23 +73,19 @@ type Promotion struct {
 	GameTypeList []GameType // 优惠金额只能用于玩指定的游戏种类
 }
 
-func (p Promotion) GetPromotion() *Promotion {
-	return &p
-}
-
-func (p *Promotion) GetDailyPromotionLimitMap() map[string]int64 {
-	if p.DailyPromotionLimit == nil {
+func (promotion *Promotion) GetDailyPromotionLimitMap() map[string]int64 {
+	if promotion.DailyPromotionLimit == nil {
 		return nil
 	}
 	result := make(map[string]int64)
-	err := json.Unmarshal(p.DailyPromotionLimit, &result)
+	err := json.Unmarshal(promotion.DailyPromotionLimit, &result)
 	if err != nil {
 		return nil
 	}
 	return result
 }
 
-func (p *Promotion) TableName() string {
+func (promotion *Promotion) TableName() string {
 	return TableNamePromotion
 }
 
@@ -120,7 +116,7 @@ func (d *PromotionRefer) TableName() string {
 	return TableNamePromotionRefer
 }
 
-func (p *Promotion) SliceFieldDistinct(origin, updated *Promotion) {
+func (u *Promotion) SliceFieldDistinct(origin, updated *Promotion) {
 	origin.TypeList, updated.TypeList, _ = utils.EnsureDistinctIndices(origin.TypeList, updated.TypeList)
 	origin.CurrencyCode, updated.CurrencyCode, _ = utils.EnsureDistinctIndices(origin.CurrencyCode, updated.CurrencyCode)
 }

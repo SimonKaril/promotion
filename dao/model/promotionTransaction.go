@@ -54,11 +54,12 @@ func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
 	var data PromotionTransactionExtra
 	if d.PromotionId > 0 {
 		promotion := Promotion{}
-		tx.Model(&Promotion{}).Unscoped().Where("id=?", d.PromotionId).First(&promotion)
+		tx.Model(&Promotion{}).Where("id=?", d.PromotionId).First(&promotion)
 		if promotion.Id != 0 {
 			data = d.Extra.Data()
 			data.PromotionSnapshot = &promotion
 		}
+
 	}
 
 	d.UniqueKey = d.GetUniqueKey()

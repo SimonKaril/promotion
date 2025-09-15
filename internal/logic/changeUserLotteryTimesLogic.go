@@ -124,7 +124,7 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 		SecondModule:  "会员",
 		ActionContent: "修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",
-		TargetUserId:  in.UserId,
+		TargetUserId:  in.CompanyId,
 		PassFetch:     true,
 	})
 
