@@ -3,7 +3,6 @@ package scheduledTask
 import (
 	"context"
 	"fmt"
-	"git.168tzi.com/cash/promotion/instrument"
 	"strconv"
 	"time"
 
@@ -25,10 +24,7 @@ type luckyWheelPromotion struct {
 }
 
 func (l *luckyWheelPromotion) run() {
-	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{
-		TraceID: instrument.RandString(32),
-		SpanID:  instrument.RandString(16),
-	})
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
 	logx.WithContext(ctx).Infof("luckyWheelPromotion run at %v", time.Now().String())
 	proms := l.listLatestLuckyWheelPromotion(ctx)
 	companyIds := make([]int64, 0, len(proms))

@@ -1,7 +1,6 @@
 package types
 
 import (
-	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
 
@@ -20,8 +19,4 @@ type AbstractPromotionCreate interface {
 
 type AbstractPromotionUpdate interface {
 	GetGameTypes() []*promotion.GameTypeUpdate
-}
-
-type ParentPromotion interface {
-	GetPromotion() *model.Promotion
 }

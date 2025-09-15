@@ -66,22 +66,10 @@ func (u *UserSpinTimesRecordOperator) PageListUserIds(ctx context.Context, promo
 	return list, query.Find(&list).Error
 }
 
-func (u *UserSpinTimesRecordOperator) PageListByDate(ctx context.Context, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error) {
+func (u *UserSpinTimesRecordOperator) PageListByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, []*model.UserSpinTimesRecord, error) {
 	list := make([]*model.UserSpinTimesRecord, 0)
 	var total int64
-	return total, list, u.GetSessionContext(ctx).
-		Select("MAX(id) as id",
-			"create_date",
-			"MAX(user_id) as user_id",
-			"MAX(promotion_id) as promotion_id",
-			"ANY_VALUE(currency) AS currency",
-			"SUM(last_day_residue_times) as last_day_residue_times",
-			"SUM(system_gift_times) as system_gift_times",
-			"SUM(manual_gift_times) as manual_gift_times",
-			"SUM(used_times) as used_times",
-			"SUM(residue_times) as residue_times",
-			"MAX(create_time) as create_time",
-		).Scopes(scopes...).Find(&list).Limit(-1).Offset(-1).Count(&total).Error
+	return total, list, u.GetSessionContext(ctx).Where(where).Scopes(scopes...).Find(&list).Limit(-1).Offset(-1).Count(&total).Error
 }
 
 func (u *UserSpinTimesRecordOperator) CountByModel(ctx context.Context, where *model.UserSpinTimesRecord, scopes ...Scopef) (int64, error) {

@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/finance"
-	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
-	"git.168tzi.com/cash/promotion/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/worker"
 
@@ -35,7 +33,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	registerPromW.RegisterWorkflow(RegisterPromotionWorkflow)
 	registerPromW.RegisterActivity(GetUserActivity)
-	registerPromW.RegisterActivity(GetUserBankTypeActivity)
 	registerPromW.RegisterActivity(GetRegisterPromotionActivity)
 	registerPromW.RegisterActivity(CreatePromotionTransactionActivity)
 	registerPromW.RegisterActivity(GrantPromotionBonusActivity)
@@ -45,7 +42,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	depositPromW.RegisterWorkflow(DepositPromotionWorkflow)
 	depositPromW.RegisterActivity(GetUserActivity)
-	depositPromW.RegisterActivity(GetUserBankTypeActivity)
 	depositPromW.RegisterActivity(GrantPromotionBonusActivity)
 	depositPromW.RegisterActivity(ListAvailableDepositPromotionActivity)
 	depositPromW.RegisterActivity(GetCompanyActivity)
@@ -73,7 +69,6 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
 	luckyWheelPromW.RegisterActivity(GetUserActivity)
-	luckyWheelPromW.RegisterActivity(GetUserBankTypeActivity)
 	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
 	luckyWheelPromW.RegisterActivity(GetUserJoinedRecord)
 	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
@@ -212,59 +207,6 @@ func SumAmountForUserDepositActivity(ctx context.Context, req *cashFlow.SumAmoun
 
 func ListPromotionTransactionActivity(ctx context.Context, where model.PromotionTransaction, start, end int64) ([]model.PromotionTransaction, error) {
 	return svcCtx.Dao.PromotionTransactionDao().List(ctx, where, start, end)
-}
-
-func GetUserBankTypeActivity(ctx context.Context, userId, companyId int64) ([]string, error) {
-	memberBankTypeReq := &userGroup.GetMemberBankTypeRequest{
-		CompanyId:  companyId,
-		UserId:     userId,
-		WithConfig: true,
-	}
-	memberBankTypeResponse, err := userGroup.NewBankTypeClient(svcCtx.UserGroupCli.Conn()).GetMemberBankType(ctx, memberBankTypeReq)
-	if err != nil {
-		return nil, err
-	}
-	if memberBankTypeResponse.BaseResp.Code != svcErr.Success {
-		return nil, errors.Errorf("GetUserBankTypeActivity err(%+v)", memberBankTypeResponse.BaseResp)
-	}
-
-	return []string{memberBankTypeResponse.MemberBankType.MemberBankType.CurrentType}, nil
-}
-
-func ToParentPromotionSlice[T types.ParentPromotion](items []T) []types.ParentPromotion {
-	result := make([]types.ParentPromotion, len(items))
-	for i, v := range items {
-		result[i] = v
-	}
-	return result
-}
-
-func ToConcreteSlice[T types.ParentPromotion](items []types.ParentPromotion) []T {
-	result := make([]T, 0, len(items))
-	for _, v := range items {
-		if concrete, ok := v.(T); ok {
-			result = append(result, concrete)
-		}
-	}
-	return result
-}
-
-func getPromotionByUserBankType(userBank []string, promotions []types.ParentPromotion) []types.ParentPromotion {
-	userBankSet := utils.UniqueSet(userBank)
-
-	tempPromotions := make([]types.ParentPromotion, 0, len(promotions))
-	for _, p := range promotions {
-		for _, bank := range p.GetPromotion().BankTypeList {
-			if _, ok := userBankSet[bank]; !ok {
-				continue
-			}
-			p := p
-			tempPromotions = append(tempPromotions, p)
-			break
-		}
-	}
-
-	return tempPromotions
 }
 
 type PromotionReward struct {
