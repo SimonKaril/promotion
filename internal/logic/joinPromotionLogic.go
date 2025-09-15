@@ -43,14 +43,9 @@ func NewJoinPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Joi
 func (l *JoinPromotionLogic) JoinPromotion(in *promotion.JoinPromotionRequest) (*promotion.BaseResponse, error) {
 	res := &promotion.BaseResponse{}
 
-	prom, err := l.svcCtx.Dao.PromotionDao().GetWithBankType(l.ctx, in.PromotionId, in.UserBankTypeList)
+	prom, err := l.svcCtx.Dao.PromotionDao().Get(l.ctx, in.PromotionId)
 	if err != nil {
-		l.Errorf("GetWithBankType(%d %v) error: %v", in.PromotionId, in.UserBankTypeList, err)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			res.Code = svcErr.SvcErrorNoRecord
-			res.Message = svcErr.ErrorNoRecordTxt
-			return res, nil
-		}
+		l.Errorf("GetPromotionById(%v) error(%v)", in.PromotionId, err)
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil

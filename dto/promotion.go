@@ -400,14 +400,10 @@ func UserSpinTimesRecordDetailDto(m *model.UserSpinTimesRecordDetail) *promotion
 		ConditionId:         m.ConditionId,
 		ConditionCurrencyId: m.ConditionCurrencyId,
 	}
-	switch detail.Operation {
-	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoLottery:
+	if detail.Operation == promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationLottery {
 		detail.UsedTimes = m.Times
-	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationSystem, promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationManual:
+	} else {
 		detail.GiftTimes = m.Times
-	case promotion.LuckyWheelLotteryTimesOperation_LuckyWheelLotteryTimesOperationAutoReset:
-		detail.UsedTimes = m.Times
 	}
-
 	return detail
 }

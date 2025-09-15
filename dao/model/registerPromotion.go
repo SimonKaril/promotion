@@ -21,11 +21,7 @@ type RegisterPromotion struct {
 	RegisterPromotionConditionList []RegisterPromotionCondition `gorm:"foreignkey:PromotionReferId"`
 }
 
-func (p RegisterPromotion) GetPromotion() *Promotion {
-	return &p.Promotion
-}
-
-func (p RegisterPromotion) TableName() string {
+func (RegisterPromotion) TableName() string {
 	return TableNamePromotionRefer
 }
 

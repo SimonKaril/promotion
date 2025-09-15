@@ -35,13 +35,6 @@ GamesRpc:
     Key: cash.games.rpc
   Timeout: 5000 # 5秒
 
-UserGroupRpc:
-  Etcd:
-    Hosts:
-      - etcd:2379
-    Key: cash.usersgroup.rpc
-  Timeout: 5000 # 5秒
-
 FinanceRpc:
   Etcd:
     Hosts:

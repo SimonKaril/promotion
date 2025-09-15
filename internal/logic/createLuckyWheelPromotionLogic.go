@@ -187,7 +187,7 @@ func (l *CreateLuckyWheelPromotionLogic) validatePromotionRequest(in *promotion.
 		}
 
 		// 检查新活动的时间是否与已存在的活动冲突
-		if luckyWheelProm.Promotion.EventStart <= in.DrawEndTime && endTime >= in.Promotion.EventStart {
+		if in.Promotion.EventStart <= endTime && in.Promotion.EventStart >= p.EventStart {
 			return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 		}
 	}

@@ -26,11 +26,7 @@ type LuckyWheelPromotion struct {
 	LuckyWheelConditionList []LuckyWheelCondition `gorm:"foreignkey:PromotionReferId"` //不通过currency分组
 }
 
-func (p *LuckyWheelPromotion) GetPromotion() *Promotion {
-	return &p.Promotion
-}
-
-func (p *LuckyWheelPromotion) TableName() string {
+func (LuckyWheelPromotion) TableName() string {
 	return TableNamePromotionRefer
 }
 

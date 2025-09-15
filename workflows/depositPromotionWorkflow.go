@@ -71,37 +71,10 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 		return "User is not a member, skipping promotion", nil
 	}
 
-	var userBankType []string
-	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, order.UserId, order.CompanyId).Get(ctx, &userBankType)
-	if err != nil {
-		return "", err
-	}
-
 	var promotions []model.Promotion
 	err = workflow.ExecuteActivity(ctx, ListAvailableDepositPromotionActivity, user, &order).Get(ctx, &promotions)
 	if err != nil {
 		return "", err
-	}
-
-	tProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(promotions))
-	promotions = ToConcreteSlice[model.Promotion](tProms)
-	if len(promotions) == 0 {
-		req := &cashFlow.GrantPromotionRequest{
-			MerchantUniqueOrderId: order.MerchantUniqueOrderId,
-			Currency:              order.Currency,
-			UserId:                order.UserId,
-			PromotionList:         nil, // 代理用户的充值不会触发活动奖励，但仍然需要回调cashflow去完成订单
-			CompanyId:             order.CompanyId,
-		}
-
-		var grantResp *cashFlow.GrantPromotionResponse
-
-		err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, req).Get(ctx, &grantResp)
-		if err != nil {
-			return "", err
-		}
-
-		return "no promotion fit user bank type, skipping promotion and callback cash flow done", nil
 	}
 
 	var company *users.Company

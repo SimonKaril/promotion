@@ -62,7 +62,7 @@ func userLotteryTimesKey(userId int64, currency string) string {
 func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
 	//服务锁，锁住promotionId，只让其中一个服务去执行自动抽奖
 	serverLock := l.svcCtx.RDLSource.AutoLotteryWheelDL(prom.PromotionId)
-	defer serverLock.ReleaseCtx(ctx)
+	defer serverLock.ReleaseCtx(context.WithoutCancel(ctx))
 
 	locked, err := serverLock.AcquireCtx(ctx)
 	if err != nil || !locked {
@@ -135,7 +135,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 			defer lock.Unlock()
 			writer.Write(LotteryResult{record.Id, success, record.UserId})
 			finishedCount++
-			logx.WithContext(ctx).Debugf("finished count: %d prom:%d", finishedCount, record.PromotionId)
+			logx.WithContext(ctx).Debugf("finished count: %d", finishedCount)
 			if finishedCount >= sendCount {
 				safeClose()
 			}
@@ -149,7 +149,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		//给每个用户加锁避免并发问题, 在减少次数发奖励之后在释放锁
 		concurrentLock := l.svcCtx.RDLSource.DrawLuckyWheelDL(record.UserId, record.PromotionId, record.Currency)
 		releaseLockFunc := func() {
-			release, err := concurrentLock.ReleaseCtx(ctx)
+			release, err := concurrentLock.ReleaseCtx(context.WithoutCancel(ctx))
 			if err != nil {
 				logx.WithContext(ctx).Errorf("lock.ReleaseCtx err: %v release: %d record:%+v", err, release, *record)
 			}
@@ -427,36 +427,16 @@ func (l *AutoLottery) isDrawPermittedByLimitAward(ctx context.Context, userId, p
 }
 
 func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimesRecord, companyId int64, oriTimes int32) error {
-	logx.WithContext(ctx).Infof("AutoLottery start record log: %+v companyId: %d oriTimes: %d", record, companyId, oriTimes)
-	transactions, err := l.svcCtx.Dao.PromotionTransactionDao().ListWithScope(ctx,
-		db.Where("user_id", record.UserId),
-		db.Where("promotion_id", record.PromotionId),
-		db.Where("currency", record.Currency),
-		db.Where("`key`", promotion.PromotionType_PromotionTypeLuckyWheel),
-		db.Where("`source`", promEnum.PromotionAwardSourceAutoSpin),
-	)
-
-	if err != nil {
-		logx.WithContext(ctx).Errorf("AutoLottery list promotion log failed, err: %v", err)
-	} else {
-		rewards := make([]string, 0, len(transactions))
-		for _, t := range transactions {
-			rewards = append(rewards, fmt.Sprintf("%d:%s-%.2f", t.ConditionCurrencyId, t.Currency, t.Amount.InexactFloat64()))
-		}
-
-		_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
-			Origin:        map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, oriTimes)},
-			Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:0", record.Currency), "奖项": rewards},
-			Action:        opsLog.ActionType_UPDATE,
-			FirstModule:   opsLog.FirstModule_OPERATION,
-			SecondModule:  "会员",
-			ActionContent: "系统自动抽奖",
-			RpcApi:        "promotion.AutoLottery",
-			TargetUserId:  record.UserId,
-			PassFetch:     true,
-			OperatorID:    companyId,
-		})
-	}
+	_ = instrument.RecordOperationLog(ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        map[string]interface{}{},
+		Updated:       map[string]interface{}{},
+		Action:        opsLog.ActionType_UPDATE,
+		FirstModule:   opsLog.FirstModule_OPERATION,
+		SecondModule:  "会员",
+		ActionContent: "系统自动抽奖",
+		RpcApi:        "promotion.AutoLottery",
+		TargetUserId:  companyId,
+	})
 
 	details := make([]*model.UserSpinTimesRecordDetail, 0, 2)
 	details = append(details, &model.UserSpinTimesRecordDetail{
@@ -479,7 +459,7 @@ func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimes
 
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
-	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
+	err := l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
 			err := detailRecordDao.Save(ctx, details...)
 			if err != nil {
