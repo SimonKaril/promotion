@@ -254,6 +254,11 @@ func getPromotionByUserBankType(userBank []string, promotions []types.ParentProm
 
 	tempPromotions := make([]types.ParentPromotion, 0, len(promotions))
 	for _, p := range promotions {
+		if len(p.GetPromotion().BankTypeList) == 0 {
+			p := p
+			tempPromotions = append(tempPromotions, p)
+			continue
+		}
 		for _, bank := range p.GetPromotion().BankTypeList {
 			if _, ok := userBankSet[bank]; !ok {
 				continue

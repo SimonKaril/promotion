@@ -3,7 +3,6 @@ package workflows
 import (
 	"fmt"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"reflect"
 	"testing"
 )
 
@@ -14,21 +13,51 @@ func TestCommonFunc(t *testing.T) {
 			Id: 1,
 			Promotion: model.Promotion{
 				Id:           11,
-				BankTypeList: []string{"A"},
+				BankTypeList: []string{},
 			},
 		},
 	}
 	tRegisterProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(registerProms))
+	if len(tRegisterProms) == 0 {
+		t.Fatalf("当注册送银行类型为空时获取不到promotion")
+	}
+
+	registerProms[0].Promotion.BankTypeList = []string{"A"}
+	tRegisterProms = getPromotionByUserBankType(userBankType, ToParentPromotionSlice(registerProms))
+	if len(tRegisterProms) == 0 {
+		t.Fatalf("当注册送银行类型相同时时获取不到promotion")
+	}
 	registerProms = ToConcreteSlice[model.RegisterPromotion](tRegisterProms)
-	fmt.Printf("rPromos: %v, type: %s\n", registerProms, reflect.TypeOf(tRegisterProms[0]))
+	fmt.Printf("嵌套活动通过测试: %d--%d\n", registerProms[0].Id, registerProms[0].Promotion.Id)
+
+	registerProms[0].Promotion.BankTypeList = []string{"B"}
+	tRegisterProms = getPromotionByUserBankType(userBankType, ToParentPromotionSlice(registerProms))
+	if len(tRegisterProms) > 0 {
+		t.Fatalf("当注册送银行类型不同时获取到promotion了")
+	}
 
 	proms := []model.Promotion{
 		{
 			Id:           11,
-			BankTypeList: []string{"A"},
+			BankTypeList: []string{},
 		},
 	}
 	tProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
+	if len(tProms) == 0 {
+		t.Fatalf("当活动银行类型为空时获取不到promotion")
+	}
+
+	proms[0].BankTypeList = []string{"A"}
+	tProms = getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
+	if len(tProms) == 0 {
+		t.Fatalf("当活动银行类型相同时获取不到promotion")
+	}
 	proms = ToConcreteSlice[model.Promotion](tProms)
-	fmt.Printf("promos: %v, type: %s", proms, reflect.TypeOf(tProms[0]))
+	fmt.Printf("单个活动通过测试: %d\n", proms[0].Id)
+
+	proms[0].BankTypeList = []string{"B"}
+	tProms = getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
+	if len(tProms) > 0 {
+		t.Fatalf("当活动银行类型不同时获取到了promotion")
+	}
 }
