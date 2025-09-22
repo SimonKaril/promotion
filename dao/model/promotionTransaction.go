@@ -41,6 +41,7 @@ type PromotionTransaction struct {
 	Source              int             `gorm:"<-:create"` // 奖金来源 1: 邀请活动 作为推荐人 邀请的 被推荐人 达标给予的奖励 2: 邀请活动 作为被推荐人 充值/下注达到标准得到的活动金
 	CompanyId           int64           `gorm:"<-:create"` // 公司Id
 	Extra               datatypes.JSONType[PromotionTransactionExtra]
+	NewUniqueKey        string `gorm:"<-:create"` //新的唯一标识
 
 	CreateTime int64 `gorm:"autoCreateTime:milli"`
 }
