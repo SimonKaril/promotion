@@ -60,6 +60,7 @@ const (
 	Promotion_ListValidPromotion_FullMethodName                  = "/promotion.promotion/ListValidPromotion"
 	Promotion_GetUserAutoSpinBonus_FullMethodName                = "/promotion.promotion/GetUserAutoSpinBonus"
 	Promotion_MarkAutoSpinPopupViewed_FullMethodName             = "/promotion.promotion/MarkAutoSpinPopupViewed"
+	Promotion_GetLuckyWheelNotRewardUsers_FullMethodName         = "/promotion.promotion/GetLuckyWheelNotRewardUsers"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -105,6 +106,7 @@ type PromotionClient interface {
 	ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error)
 	GetUserAutoSpinBonus(ctx context.Context, in *GetUserAutoSpinBonusRequest, opts ...grpc.CallOption) (*GetUserAutoSpinBonusResponse, error)
 	MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error)
 }
 
 type promotionClient struct {
@@ -505,6 +507,16 @@ func (c *promotionClient) MarkAutoSpinPopupViewed(ctx context.Context, in *MarkA
 	return out, nil
 }
 
+func (c *promotionClient) GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLuckyWheelNotRewardUsersResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetLuckyWheelNotRewardUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility.
@@ -548,6 +560,7 @@ type PromotionServer interface {
 	ListValidPromotion(context.Context, *ListValidPromotionRequest) (*ListValidPromotionResponse, error)
 	GetUserAutoSpinBonus(context.Context, *GetUserAutoSpinBonusRequest) (*GetUserAutoSpinBonusResponse, error)
 	MarkAutoSpinPopupViewed(context.Context, *MarkAutoSpinPopupViewedRequest) (*BaseResponse, error)
+	GetLuckyWheelNotRewardUsers(context.Context, *GetLuckyWheelNotRewardUsersRequest) (*GetLuckyWheelNotRewardUsersResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -674,6 +687,9 @@ func (UnimplementedPromotionServer) GetUserAutoSpinBonus(context.Context, *GetUs
 }
 func (UnimplementedPromotionServer) MarkAutoSpinPopupViewed(context.Context, *MarkAutoSpinPopupViewedRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method MarkAutoSpinPopupViewed not implemented")
+}
+func (UnimplementedPromotionServer) GetLuckyWheelNotRewardUsers(context.Context, *GetLuckyWheelNotRewardUsersRequest) (*GetLuckyWheelNotRewardUsersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetLuckyWheelNotRewardUsers not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 func (UnimplementedPromotionServer) testEmbeddedByValue()                   {}
@@ -1398,6 +1414,24 @@ func _Promotion_MarkAutoSpinPopupViewed_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetLuckyWheelNotRewardUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLuckyWheelNotRewardUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetLuckyWheelNotRewardUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetLuckyWheelNotRewardUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetLuckyWheelNotRewardUsers(ctx, req.(*GetLuckyWheelNotRewardUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1560,6 +1594,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MarkAutoSpinPopupViewed",
 			Handler:    _Promotion_MarkAutoSpinPopupViewed_Handler,
+		},
+		{
+			MethodName: "GetLuckyWheelNotRewardUsers",
+			Handler:    _Promotion_GetLuckyWheelNotRewardUsers_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

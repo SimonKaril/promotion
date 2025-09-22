@@ -18,7 +18,7 @@ func newUserAmountFlowOpr(conn gorm.DB) *UserAmountFlowOperator {
 	return opr
 }
 
-func (opr *UserAmountFlowOperator) ListByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error) {
+func (opr *UserAmountFlowOperator) ListByUserIdsAndPromotion(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error) {
 	data := make([]model.UserAmountFlow, 0, len(userIds))
 	return data, opr.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Where("promotion_id = ?", promotionId).Find(&data).Error
 }
@@ -46,4 +46,9 @@ func (opr *UserAmountFlowOperator) UpdateByModel(ctx context.Context, where *mod
 
 func (opr *UserAmountFlowOperator) Create(ctx context.Context, data []*model.UserAmountFlow) error {
 	return opr.GetSessionContext(ctx).Create(data).Error
+}
+
+func (opr *UserAmountFlowOperator) ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserAmountFlow, error) {
+	data := make([]model.UserAmountFlow, 0, len(userIds))
+	return data, opr.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Scopes(scopes...).Find(&data).Error
 }

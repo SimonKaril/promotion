@@ -56,6 +56,8 @@ type (
 	GetInvitePromotionReportListRequest          = promotion.GetInvitePromotionReportListRequest
 	GetInvitePromotionUserInfoRequest            = promotion.GetInvitePromotionUserInfoRequest
 	GetInvitePromotionUserInfoResponse           = promotion.GetInvitePromotionUserInfoResponse
+	GetLuckyWheelNotRewardUsersRequest           = promotion.GetLuckyWheelNotRewardUsersRequest
+	GetLuckyWheelNotRewardUsersResponse          = promotion.GetLuckyWheelNotRewardUsersResponse
 	GetLuckyWheelUserSpinsRequest                = promotion.GetLuckyWheelUserSpinsRequest
 	GetLuckyWheelUserSpinsResponse               = promotion.GetLuckyWheelUserSpinsResponse
 	GetPromotionBaseInfoRequest                  = promotion.GetPromotionBaseInfoRequest
@@ -112,6 +114,7 @@ type (
 	ListValidPromotionResponse                   = promotion.ListValidPromotionResponse
 	LocalizedContent                             = promotion.LocalizedContent
 	LotteryTimes                                 = promotion.LotteryTimes
+	LuckyWheelNotRewardUser                      = promotion.LuckyWheelNotRewardUser
 	LuckyWheelPromotion                          = promotion.LuckyWheelPromotion
 	LuckyWheelPromotionCondition                 = promotion.LuckyWheelPromotionCondition
 	LuckyWheelPromotionConditionCreate           = promotion.LuckyWheelPromotionConditionCreate
@@ -193,6 +196,7 @@ type (
 		ListValidPromotion(ctx context.Context, in *ListValidPromotionRequest, opts ...grpc.CallOption) (*ListValidPromotionResponse, error)
 		GetUserAutoSpinBonus(ctx context.Context, in *GetUserAutoSpinBonusRequest, opts ...grpc.CallOption) (*GetUserAutoSpinBonusResponse, error)
 		MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -399,4 +403,9 @@ func (m *defaultPromotionZrpcClient) GetUserAutoSpinBonus(ctx context.Context, i
 func (m *defaultPromotionZrpcClient) MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.MarkAutoSpinPopupViewed(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetLuckyWheelNotRewardUsers(ctx, in, opts...)
 }
