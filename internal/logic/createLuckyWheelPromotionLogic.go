@@ -241,7 +241,7 @@ func (l *CreateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotio
 
 func (l *CreateLuckyWheelPromotionLogic) RecordOperationLog(updated *model.LuckyWheelPromotion, targetUserId int64) {
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
-		Origin:        nil,
+		Origin:        &model.LuckyWheelPromotion{},
 		Updated:       updated,
 		Action:        opsLog.ActionType_ADD,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
