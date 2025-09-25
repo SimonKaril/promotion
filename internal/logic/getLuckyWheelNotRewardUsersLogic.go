@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
@@ -55,6 +56,7 @@ func NewGetLuckyWheelNotRewardUsersLogic(ctx context.Context, svcCtx *svc.Servic
 
 func (l *GetLuckyWheelNotRewardUsersLogic) GetLuckyWheelNotRewardUsers(in *promotion.GetLuckyWheelNotRewardUsersRequest) (*promotion.GetLuckyWheelNotRewardUsersResponse, error) {
 	res := &promotion.GetLuckyWheelNotRewardUsersResponse{BaseResp: successResp()}
+
 	notRewardUsers, err := getLuckyWheelNotRewardUsers(l.ctx, l.svcCtx, in.UserIds)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt)
@@ -65,13 +67,7 @@ func (l *GetLuckyWheelNotRewardUsersLogic) GetLuckyWheelNotRewardUsers(in *promo
 	return res, nil
 }
 
-func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext, userIds []int64) ([]*promotion.LuckyWheelNotRewardUser, error) {
-	userClient := users.NewUsersClient(svcCtx.UsersCli.Conn())
-	userList, err := userClient.ListUser(ctx, &users.ListUserRequest{UserId: userIds})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
-		return nil, err
-	}
+func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext, page []int64) ([]*promotion.LuckyWheelNotRewardUser, error) {
 	//获取当前正在进行中的转盘活动
 	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx,
 		db.EventTimeScope(time.Now().UnixMilli()),
@@ -88,6 +84,25 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 	promotionIds := make([]int64, 0, len(promotions))
 	for _, prom := range promotions {
 		promotionIds = append(promotionIds, prom.Id)
+	}
+	//获取到所有参与过活动的用户ID
+	promIdToUserAmountFlows, err := getAllUsersJoinedLuckyWheelPromotion(ctx, svcCtx, promotionIds, page)
+	if err != nil {
+		return nil, err
+	}
+	userIds := make([]int64, 0)
+	for _, m := range promIdToUserAmountFlows {
+		for _, u := range m {
+			userIds = append(userIds, u.UserId)
+		}
+	}
+	userIds = utils.UniqueSlice(userIds)
+
+	userClient := users.NewUsersClient(svcCtx.UsersCli.Conn())
+	userList, err := userClient.ListUser(ctx, &users.ListUserRequest{UserId: userIds})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
+		return nil, err
 	}
 
 	luckyWheelPromotions, err := svcCtx.Dao.LuckyWheelPromotionDao().ListByPromotionIds(ctx, promotionIds)
@@ -118,16 +133,12 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 	for _, luckyWheelPromotion := range needQueryLuckyWheelPromotions {
 		luckyWheelPromotion := luckyWheelPromotion
 		promUserIds := make([]int64, 0)
-		for _, u := range promotionIdToUsers[luckyWheelPromotion.Promotion.Id] {
+		for _, u := range promotionIdToUsers[luckyWheelPromotion.PromotionId] {
 			promUserIds = append(promUserIds, u.Id)
 		}
-		userAmountFlows, err := svcCtx.Dao.UserAmountFlowDao().ListByUserIds(ctx, promUserIds, db.PromotionIdScope(luckyWheelPromotion.PromotionId))
-		if err != nil {
-			logx.WithContext(ctx).Errorf("UserAmountFlowDao.ListByUserIds err: %v", err)
-			continue
-		}
+		userAmountFlows := promIdToUserAmountFlows[luckyWheelPromotion.PromotionId]
 		if len(userAmountFlows) == 0 {
-			logx.WithContext(ctx).Infof("promotion:%d has no user to query", luckyWheelPromotion.Promotion.Id)
+			logx.WithContext(ctx).Infof("promotion:%d has no user to query", luckyWheelPromotion.PromotionId)
 			continue
 		}
 		userIdCurrencyMap := make(map[int64]map[string]struct{})
@@ -160,6 +171,24 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 
 	return notRewardUsers, nil
+}
+
+func getAllUsersJoinedLuckyWheelPromotion(ctx context.Context, svcCtx *svc.ServiceContext, promotionIds []int64, page []int64) (map[int64][]*model.UserAmountFlow, error) {
+	userAmountFlows, err := svcCtx.Dao.UserAmountFlowDao().ListByPromotionIds(ctx, promotionIds, db.AscOrder("id"), db.PaginationScope(int((page[0]-1)*page[1]), int(page[1])))
+	if err != nil {
+		logx.WithContext(ctx).Errorf("UserAmountFlowDao().ListByPromotionIds err: %v", err)
+		return nil, err
+	}
+	promIdToUserAmountFlow := make(map[int64][]*model.UserAmountFlow)
+	for _, userAmountFlow := range userAmountFlows {
+		item := userAmountFlow
+		if _, ok := promIdToUserAmountFlow[item.PromotionId]; !ok {
+			promIdToUserAmountFlow[item.PromotionId] = make([]*model.UserAmountFlow, 0)
+		}
+		promIdToUserAmountFlow[item.PromotionId] = append(promIdToUserAmountFlow[userAmountFlow.PromotionId], &item)
+	}
+
+	return promIdToUserAmountFlow, nil
 }
 
 func getNotRewardCondition(ctx context.Context, svcCtx *svc.ServiceContext, prom *model.LuckyWheelPromotion, userIdCurrencyMap map[int64]map[string]struct{}) (map[int64]map[string][]*model.LuckyWheelConditionCurrency, error) {
