@@ -66,7 +66,7 @@ func (l *GetLuckyWheelNotRewardUsersLogic) GetLuckyWheelNotRewardUsers(in *promo
 }
 
 func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext, userIds []int64) ([]*promotion.LuckyWheelNotRewardUser, error) {
-	userClient := users.NewUsersClient(svcCtx.CashFlowCli.Conn())
+	userClient := users.NewUsersClient(svcCtx.UsersCli.Conn())
 	userList, err := userClient.ListUser(ctx, &users.ListUserRequest{UserId: userIds})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("GetUserInfoByUserId err: %v", err)
@@ -269,7 +269,7 @@ func getUsersLuckyWheelCondition(ctx context.Context, svcCtx *svc.ServiceContext
 		},
 		func() error {
 			//获取用户当前达到的流水
-			gameClient := games.NewGamesClient(svcCtx.FinanceCli.Conn())
+			gameClient := games.NewGamesClient(svcCtx.GamesCli.Conn())
 			usersBetAmount, err := gameClient.GetUsersBetAmount(ctx, &games.GetUsersBetAmountRequest{
 				Ids:       userIds,
 				StartTime: prom.Promotion.EventStart,
