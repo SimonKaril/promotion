@@ -8,8 +8,6 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
 
-	"git.168tzi.com/cash/common/mq/mqLogic"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -241,25 +239,15 @@ func (l *CreateLuckyWheelPromotionLogic) validateLuckyWheelPrizes(in []*promotio
 	return nil
 }
 
-func (l *CreateLuckyWheelPromotionLogic) RecordOperationLog(updated *model.LuckyWheelPromotion, targetUserId int64) error {
-	updatedJson, _ := json.Marshal(updated)
-
-	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	_, udt, _ := instrument.FetchModelDiff(nil, updated)
-
-	// 记录操作日志
-	params := &mqLogic.LogInfoParams{
-		Ctx:             l.ctx,
-		Bk:              l.svcCtx.Kafka,
-		FirstModule:     int32(opsLog.FirstModule_OPERATION),
-		SecondModule:    "活动设置",
-		ActionType:      int32(opsLog.ActionType_ADD),
-		ActionContent:   "新增活动/转盘活动",
-		OriginJson:      nil,
-		UpdatedJson:     udt,
-		CrrRpcApi:       "promotion.CreateLuckyWheelPromotion",
-		OpsLogInfoExtra: mqMsg.OpsLogInfoExtra{CompleteOriginal: nil, CompleteUpdated: updatedJson},
-	}
-
-	return mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+func (l *CreateLuckyWheelPromotionLogic) RecordOperationLog(updated *model.LuckyWheelPromotion, targetUserId int64) {
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        nil,
+		Updated:       updated,
+		Action:        opsLog.ActionType_ADD,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "活动设置",
+		ActionContent: "新增活动/转盘活动",
+		RpcApi:        "promotion.CreateLuckyWheelPromotion",
+		TargetUserId:  targetUserId,
+	})
 }
