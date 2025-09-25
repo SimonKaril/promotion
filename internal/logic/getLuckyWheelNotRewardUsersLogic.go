@@ -144,15 +144,17 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 			continue
 		}
 		for userId, m := range notRewardConditions {
-			for cur, cond := range m {
-				notRewardUsers = append(notRewardUsers, &promotion.LuckyWheelNotRewardUser{
-					CompanyId:           promotionIdToUsers[luckyWheelPromotion.PromotionId][0].CompanyId,
-					PromotionId:         luckyWheelPromotion.PromotionId,
-					UserId:              userId,
-					ConditionCurrencyId: cond.Id,
-					Times:               cond.PromotionStable.IntPart(),
-					Currency:            cur,
-				})
+			for cur, conditions := range m {
+				for _, cond := range conditions {
+					notRewardUsers = append(notRewardUsers, &promotion.LuckyWheelNotRewardUser{
+						CompanyId:           promotionIdToUsers[luckyWheelPromotion.PromotionId][0].CompanyId,
+						PromotionId:         luckyWheelPromotion.PromotionId,
+						UserId:              userId,
+						ConditionCurrencyId: cond.Id,
+						Times:               cond.PromotionStable.IntPart(),
+						Currency:            cur,
+					})
+				}
 			}
 		}
 	}
@@ -160,7 +162,7 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 	return notRewardUsers, nil
 }
 
-func getNotRewardCondition(ctx context.Context, svcCtx *svc.ServiceContext, prom *model.LuckyWheelPromotion, userIdCurrencyMap map[int64]map[string]struct{}) (map[int64]map[string]*model.LuckyWheelConditionCurrency, error) {
+func getNotRewardCondition(ctx context.Context, svcCtx *svc.ServiceContext, prom *model.LuckyWheelPromotion, userIdCurrencyMap map[int64]map[string]struct{}) (map[int64]map[string][]*model.LuckyWheelConditionCurrency, error) {
 	logx.WithContext(ctx).Infof("getNotRewardCondition prom: %v userIdToCurrencyMap: %v", prom, userIdCurrencyMap)
 	luckWheelCond, err := getUsersLuckyWheelCondition(ctx, svcCtx, userIdCurrencyMap, prom)
 	if err != nil {
@@ -231,7 +233,10 @@ func getUsersLuckyWheelCondition(ctx context.Context, svcCtx *svc.ServiceContext
 						continue
 					}
 					amountDecimal, _ := decimal.NewFromString(amount)
-					luckyWheelCond.UserCurrencyDepositMap[uId] = map[string]int64{cur: amountDecimal.IntPart()}
+					if _, ok := luckyWheelCond.UserCurrencyDepositMap[uId]; !ok {
+						luckyWheelCond.UserCurrencyDepositMap[uId] = make(map[string]int64)
+					}
+					luckyWheelCond.UserCurrencyDepositMap[uId][cur] = amountDecimal.IntPart()
 				}
 			}
 
@@ -250,10 +255,13 @@ func getUsersLuckyWheelCondition(ctx context.Context, svcCtx *svc.ServiceContext
 			for _, wallet := range wallets.WalletList {
 				totalRequireAmountFlowDecimal, _ := decimal.NewFromString(wallet.TotalRequireAmountFlow)
 				totalAmountFlowDecimal, _ := decimal.NewFromString(wallet.TotalAmountFlow)
+				if _, ok := luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId]; !ok {
+					luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId] = make(map[string]int64)
+				}
 				if totalRequireAmountFlowDecimal.GreaterThan(totalAmountFlowDecimal) {
-					luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId] = map[string]int64{wallet.Currency: notMeetWithdrawAmountFlow}
+					luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId][wallet.Currency] = notMeetWithdrawAmountFlow
 				} else {
-					luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId] = map[string]int64{wallet.Currency: meetWithdrawAmountFlow}
+					luckyWheelCond.UserCurrencyWithdrawTotalFlowMap[wallet.UserId][wallet.Currency] = meetWithdrawAmountFlow
 				}
 			}
 
@@ -287,7 +295,10 @@ func getUsersLuckyWheelCondition(ctx context.Context, svcCtx *svc.ServiceContext
 				return err
 			}
 			for _, u := range userAmountFlows {
-				luckyWheelCond.UserCurrencyInitialWithdrawFlowMap[u.UserId] = map[string]int64{u.Currency: u.WithdrawAmountFlow.IntPart()}
+				if _, ok := luckyWheelCond.UserCurrencyInitialWithdrawFlowMap[u.UserId]; !ok {
+					luckyWheelCond.UserCurrencyInitialWithdrawFlowMap[u.UserId] = make(map[string]int64)
+				}
+				luckyWheelCond.UserCurrencyInitialWithdrawFlowMap[u.UserId][u.Currency] = u.WithdrawAmountFlow.IntPart()
 			}
 
 			return nil
@@ -391,10 +402,10 @@ func isLuckyWheelCondMeet(ctx context.Context, svcCtx *svc.ServiceContext, uId i
 	return exist == false
 }
 
-func getMeetUserCurrencyCondition(ctx context.Context, svcCtx *svc.ServiceContext, promotionId int64, condCurrency map[string][]*model.LuckyWheelConditionCurrency, userIdToCurrencyMap map[int64]map[string]struct{}, luckWheelCond *LuckyWheelLotteryTimesCond) map[int64]map[string]*model.LuckyWheelConditionCurrency {
+func getMeetUserCurrencyCondition(ctx context.Context, svcCtx *svc.ServiceContext, promotionId int64, condCurrency map[string][]*model.LuckyWheelConditionCurrency, userIdToCurrencyMap map[int64]map[string]struct{}, luckWheelCond *LuckyWheelLotteryTimesCond) map[int64]map[string][]*model.LuckyWheelConditionCurrency {
 	logx.WithContext(ctx).Infof("getMeetUserCurrencyCondition promotionId: %d, condCurrency: %v, userIdToCurrencyMap: %v, luckWheelCond: %v", promotionId, condCurrency, userIdToCurrencyMap, luckWheelCond)
 	// 找到已满足优惠条件的用户
-	meetUserCurrencyCondition := make(map[int64]map[string]*model.LuckyWheelConditionCurrency)
+	meetUserCurrencyCondition := make(map[int64]map[string][]*model.LuckyWheelConditionCurrency)
 	for uId, m := range userIdToCurrencyMap {
 		for cur := range m {
 			condCurrencies, ok := condCurrency[cur]
@@ -407,9 +418,12 @@ func getMeetUserCurrencyCondition(ctx context.Context, svcCtx *svc.ServiceContex
 					continue
 				}
 				if _, ok := meetUserCurrencyCondition[uId]; !ok {
-					meetUserCurrencyCondition[uId] = make(map[string]*model.LuckyWheelConditionCurrency)
+					meetUserCurrencyCondition[uId] = make(map[string][]*model.LuckyWheelConditionCurrency)
 				}
-				meetUserCurrencyCondition[uId][cur] = c
+				if _, ok := meetUserCurrencyCondition[uId][cur]; !ok {
+					meetUserCurrencyCondition[uId][cur] = make([]*model.LuckyWheelConditionCurrency, 0)
+				}
+				meetUserCurrencyCondition[uId][cur] = append(meetUserCurrencyCondition[uId][cur], c)
 			}
 		}
 	}

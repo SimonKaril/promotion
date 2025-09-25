@@ -307,7 +307,7 @@ func (p *MQSubHandler) getUsersLuckyWheelCondition(ctx context.Context, userIdTo
 		},
 		func() error {
 			//获取用户当前达到的流水
-			userAmountFlows, err := p.svcCtx.Dao.UserAmountFlowDao().ListByUserIds(ctx, userIds, prom.PromotionId)
+			userAmountFlows, err := p.svcCtx.Dao.UserAmountFlowDao().ListByUserIds(ctx, userIds, db.PromotionIdScope(prom.PromotionId))
 			if err != nil {
 				return err
 			}
