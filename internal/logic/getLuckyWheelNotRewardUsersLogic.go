@@ -74,7 +74,7 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 	//获取当前正在进行中的转盘活动
 	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx,
-		db.EventStartTimeBeforeScope(time.Now().UnixMilli()),
+		db.EventTimeScope(time.Now().UnixMilli()),
 		db.DisabledScope(false),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeLuckyWheel)))
 	if err != nil {
@@ -124,7 +124,11 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 		userAmountFlows, err := svcCtx.Dao.UserAmountFlowDao().ListByUserIds(ctx, promUserIds, db.PromotionIdScope(luckyWheelPromotion.PromotionId))
 		if err != nil {
 			logx.WithContext(ctx).Errorf("UserAmountFlowDao.ListByUserIds err: %v", err)
-			return nil, err
+			continue
+		}
+		if len(userAmountFlows) == 0 {
+			logx.WithContext(ctx).Infof("promotion:%d has no user to query", luckyWheelPromotion.Promotion.Id)
+			continue
 		}
 		userIdCurrencyMap := make(map[int64]map[string]struct{})
 		for _, userAmountFlow := range userAmountFlows {
@@ -136,7 +140,8 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 
 		notRewardConditions, err := getNotRewardCondition(ctx, svcCtx, &luckyWheelPromotion, userIdCurrencyMap)
 		if err != nil {
-			return nil, err
+			logx.WithContext(ctx).Errorf("getNotRewardCondition err: %v", err)
+			continue
 		}
 		for userId, m := range notRewardConditions {
 			for cur, cond := range m {
@@ -156,6 +161,7 @@ func getLuckyWheelNotRewardUsers(ctx context.Context, svcCtx *svc.ServiceContext
 }
 
 func getNotRewardCondition(ctx context.Context, svcCtx *svc.ServiceContext, prom *model.LuckyWheelPromotion, userIdCurrencyMap map[int64]map[string]struct{}) (map[int64]map[string]*model.LuckyWheelConditionCurrency, error) {
+	logx.WithContext(ctx).Infof("getNotRewardCondition prom: %v userIdToCurrencyMap: %v", prom, userIdCurrencyMap)
 	luckWheelCond, err := getUsersLuckyWheelCondition(ctx, svcCtx, userIdCurrencyMap, prom)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("try to get promotion:%d, getUsersLuckyWheelCondition error(%v)", prom.PromotionId, err)
@@ -175,6 +181,7 @@ func getNotRewardCondition(ctx context.Context, svcCtx *svc.ServiceContext, prom
 }
 
 func getUsersLuckyWheelCondition(ctx context.Context, svcCtx *svc.ServiceContext, userIdCurrencyMap map[int64]map[string]struct{}, prom *model.LuckyWheelPromotion) (*LuckyWheelLotteryTimesCond, error) {
+	logx.WithContext(ctx).Infof("getUsersLuckyWheelCondition userIdCurrencyMap: %v prom: %v", userIdCurrencyMap, prom)
 	luckyWheelCond := newLuckyWheelLotteryTimesCond()
 	userIds := make([]int64, 0, len(userIdCurrencyMap))
 	for uId := range userIdCurrencyMap {
@@ -311,6 +318,7 @@ func getLuckyWheelLotteryTimesAward(prom *model.LuckyWheelPromotion) map[string]
 }
 
 func isLuckyWheelCondMeet(ctx context.Context, svcCtx *svc.ServiceContext, uId int64, cur string, promotionId int64, luckWheelCond *LuckyWheelLotteryTimesCond, condCurrency *model.LuckyWheelConditionCurrency) (pass bool) {
+	logx.WithContext(ctx).Infof("isLuckyWheelCondMeet uid: %d, cur: %s, promotionId: %d, luckWheelCond: %v", uId, cur, promotionId, luckWheelCond)
 	pass = false
 	//检查 累计充值要求
 	currencyToDepositAmount, ok := luckWheelCond.UserCurrencyDepositMap[uId]
@@ -379,11 +387,12 @@ func isLuckyWheelCondMeet(ctx context.Context, svcCtx *svc.ServiceContext, uId i
 		logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.Exist failed:%v", err)
 		return
 	}
-
+	logx.WithContext(ctx).Infof("luckWheelCond.UserSpinTimesRecordDetail:%v, query userId: %d promId: %d conditionId: %d conditionCurrencyId: %d", exist, uId, promotionId, condCurrency.Id, condCurrency.ConditionId)
 	return exist == false
 }
 
 func getMeetUserCurrencyCondition(ctx context.Context, svcCtx *svc.ServiceContext, promotionId int64, condCurrency map[string][]*model.LuckyWheelConditionCurrency, userIdToCurrencyMap map[int64]map[string]struct{}, luckWheelCond *LuckyWheelLotteryTimesCond) map[int64]map[string]*model.LuckyWheelConditionCurrency {
+	logx.WithContext(ctx).Infof("getMeetUserCurrencyCondition promotionId: %d, condCurrency: %v, userIdToCurrencyMap: %v, luckWheelCond: %v", promotionId, condCurrency, userIdToCurrencyMap, luckWheelCond)
 	// 找到已满足优惠条件的用户
 	meetUserCurrencyCondition := make(map[int64]map[string]*model.LuckyWheelConditionCurrency)
 	for uId, m := range userIdToCurrencyMap {
@@ -404,6 +413,6 @@ func getMeetUserCurrencyCondition(ctx context.Context, svcCtx *svc.ServiceContex
 			}
 		}
 	}
-
+	logx.WithContext(ctx).Infof("getMeetUserCurrencyCondition:%v promotionId: %d, condCurrency: %v, userIdToCurrencyMap: %v, luckWheelCond: %v", meetUserCurrencyCondition, promotionId, condCurrency, userIdToCurrencyMap, luckWheelCond)
 	return meetUserCurrencyCondition
 }
