@@ -19,7 +19,13 @@ FirstDepositPromotionConditionList: 优惠条件
 InvitationPromotionConditionList: 优惠条件
 LuckyWheelConditionList: 优惠条件
 LuckyWheelPrizeList: 奖金设置
-
+AutoLottery: 自动抽奖
+BankTypeList: 银行类型
+LimitedAward: 限制中奖
+DailyTimesLimit: 每个账号中奖次数 (天)
+WeeklyTimesLimit: 每个账号中奖次数 (周)
+MonthlyTimesLimit: 每个账号中奖次数 (月)
+AwardedResetPeriod: 发放上限次数周期
 
 MinInvitees: 最低邀请人数
 MaxInvitees: 最高邀请人数

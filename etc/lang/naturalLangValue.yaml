@@ -10,3 +10,16 @@ TypeList:
   "2": 新人福利
   "3": 日常
   "99": 其他
+
+AutoLottery:
+  "true": 开启
+  "false": 关闭
+
+LimitedAward:
+  "true": 开启
+  "false": 关闭
+
+AwardedResetPeriod:
+  "1": 日
+  "7": 周
+  "30": 月
