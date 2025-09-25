@@ -263,6 +263,7 @@ type UserAmountFlowDao interface {
 	UpdateByModel(ctx context.Context, where *model.UserAmountFlow, addAmountFlow int64) error
 	Create(ctx context.Context, data []*model.UserAmountFlow) error
 	ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserAmountFlow, error)
+	ListByPromotionIds(ctx context.Context, promotionIds []int64, scopes ...Scopef) ([]model.UserAmountFlow, error)
 }
 
 type UserAutoSpinRecordDao interface {

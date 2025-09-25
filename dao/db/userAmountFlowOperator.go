@@ -52,3 +52,8 @@ func (opr *UserAmountFlowOperator) ListByUserIds(ctx context.Context, userIds []
 	data := make([]model.UserAmountFlow, 0, len(userIds))
 	return data, opr.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Scopes(scopes...).Find(&data).Error
 }
+
+func (opr *UserAmountFlowOperator) ListByPromotionIds(ctx context.Context, promotionIds []int64, scopes ...Scopef) ([]model.UserAmountFlow, error) {
+	data := make([]model.UserAmountFlow, 0)
+	return data, opr.GetSessionContext(ctx).Where("promotion_id IN (?)", promotionIds).Scopes(scopes...).Find(&data).Error
+}
