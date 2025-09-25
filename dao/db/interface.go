@@ -256,12 +256,13 @@ type UserSpinTimesRecordDetailDao interface {
 }
 
 type UserAmountFlowDao interface {
-	ListByUserIds(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error)
+	ListByUserIdsAndPromotion(ctx context.Context, userIds []int64, promotionId int64) ([]model.UserAmountFlow, error)
 	ListByUserId(ctx context.Context, userId, promotionId int64) ([]model.UserAmountFlow, error)
 	GetByModel(ctx context.Context, where *model.UserAmountFlow, scopes ...Scopef) (*model.UserAmountFlow, error)
 	Save(ctx context.Context, m *model.UserAmountFlow) error
 	UpdateByModel(ctx context.Context, where *model.UserAmountFlow, addAmountFlow int64) error
 	Create(ctx context.Context, data []*model.UserAmountFlow) error
+	ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserAmountFlow, error)
 }
 
 type UserAutoSpinRecordDao interface {

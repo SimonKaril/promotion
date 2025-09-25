@@ -80,3 +80,4 @@ Temporal:
 
 Cronjob:
   LuckyWheelAutoSpin: "0 * * * *"
+  CalAutoSpinUserSwitch: false

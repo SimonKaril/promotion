@@ -1135,6 +1135,24 @@ message MarkAutoSpinPopupViewedRequest  {
   int64 promotionId = 2;
 }
 
+message GetLuckyWheelNotRewardUsersRequest {
+  repeated int64 userIds = 1;//通过场外查询一段时间没充值和下注过的用户，从这些用户中查是否有没发过奖里的用户
+}
+
+message LuckyWheelNotRewardUser {
+  int64 companyId = 1;
+  int64 promotionId = 2;
+  int64 userId = 3;
+  int64 conditionCurrencyId = 4;
+  int64 times = 5;
+  string currency = 6;
+}
+
+message GetLuckyWheelNotRewardUsersResponse {
+  BaseResponse baseResp = 1;
+  repeated LuckyWheelNotRewardUser items = 2;
+}
+
 service promotion {
   rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
   rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1175,4 +1193,5 @@ service promotion {
   rpc ListValidPromotion(ListValidPromotionRequest) returns (ListValidPromotionResponse);
   rpc GetUserAutoSpinBonus(GetUserAutoSpinBonusRequest) returns (GetUserAutoSpinBonusResponse);
   rpc MarkAutoSpinPopupViewed(MarkAutoSpinPopupViewedRequest) returns (BaseResponse);
+  rpc GetLuckyWheelNotRewardUsers(GetLuckyWheelNotRewardUsersRequest) returns (GetLuckyWheelNotRewardUsersResponse);
 }

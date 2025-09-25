@@ -216,3 +216,8 @@ func (s *PromotionServer) MarkAutoSpinPopupViewed(ctx context.Context, in *promo
 	l := logic.NewMarkAutoSpinPopupViewedLogic(ctx, s.svcCtx)
 	return l.MarkAutoSpinPopupViewed(in)
 }
+
+func (s *PromotionServer) GetLuckyWheelNotRewardUsers(ctx context.Context, in *promotion.GetLuckyWheelNotRewardUsersRequest) (*promotion.GetLuckyWheelNotRewardUsersResponse, error) {
+	l := logic.NewGetLuckyWheelNotRewardUsersLogic(ctx, s.svcCtx)
+	return l.GetLuckyWheelNotRewardUsers(in)
+}
