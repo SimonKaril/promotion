@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/zeromicro/go-zero/core/logx"
+	"go.temporal.io/sdk/client"
 )
 
 type WalletAmountFlowUpdateNotify struct {
@@ -27,21 +29,21 @@ func (p *MQSubHandler) WalletAmountFlowUpdateHandler(event broker.Event) (err er
 	if len(receiveData.Currency) == 0 || receiveData.UserId == 0 || receiveData.SettlementTime == 0 {
 		return nil
 	}
-	//todo: 注释掉，测试接口 GetLuckyWheelNotRewardUsers
-	//_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
-	//	client.StartWorkflowOptions{
-	//		TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
-	//		ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, receiveData.SettlementTime*1000, receiveData.Currency),
-	//	},
-	//	workflows.LuckyWheelPromotionWorkflow,
-	//	receiveData.Currency,
-	//	receiveData.UserId,
-	//	receiveData.SettlementTime*1000,
-	//)
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
-	//	return
-	//}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
+			ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, receiveData.SettlementTime*1000, receiveData.Currency),
+		},
+		workflows.LuckyWheelPromotionWorkflow,
+		receiveData.Currency,
+		receiveData.UserId,
+		receiveData.SettlementTime*1000,
+	)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+		return
+	}
 
 	return nil
 }
