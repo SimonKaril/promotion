@@ -26,6 +26,7 @@ DailyTimesLimit: 每个账号中奖次数 (天)
 WeeklyTimesLimit: 每个账号中奖次数 (周)
 MonthlyTimesLimit: 每个账号中奖次数 (月)
 AwardedResetPeriod: 发放上限次数周期
+DrawEndTime: 抽奖时间
 
 MinInvitees: 最低邀请人数
 MaxInvitees: 最高邀请人数
