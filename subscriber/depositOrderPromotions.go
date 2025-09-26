@@ -72,12 +72,12 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
 		return nil
 	}
-	//todo: 注释掉，测试接口 GetLuckyWheelNotRewardUsers
-	//_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
-	//	return
-	//}
+
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+		return
+	}
 
 	return nil
 }
