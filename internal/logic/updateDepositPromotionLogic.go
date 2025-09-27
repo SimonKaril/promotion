@@ -173,7 +173,8 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 
 		//比例优惠
 		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
-			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {
+			promotionPercent, _ := decimal.NewFromString(in[i].PromotionPercent)
+			if currencyCond.PromotionStable > 0 && promotionPercent.GreaterThan(decimal.Zero) {
 				//固定优惠不能和比例优惠同时存在
 				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
@@ -259,11 +260,12 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 				existCurrencyIds[currencyInfo.Id] = struct{}{}
 			}
 		}
+		promotionPercent, _ := decimal.NewFromString(condition.PromotionPercent)
 		depositPromotionConditionList = append(depositPromotionConditionList, model.DepositPromotionCondition{
 			Id:                                   condition.Id,
 			PromotionReferId:                     depositPromotion.Id,
 			TotalAmountRequireDateRangeLimit:     condition.TotalAmountRequireDateRangeLimit,
-			PromotionPercent:                     decimal.NewFromInt32(condition.PromotionPercent),
+			PromotionPercent:                     promotionPercent.Truncate(2),
 			CashRequireAmountFlowMultiplier:      decimal.NewFromInt32(condition.CashRequireAmountFlowMultiplier),
 			PromotionRequireAmountFlowMultiplier: decimal.NewFromInt32(condition.PromotionRequireAmountFlowMultiplier),
 			PromotionDateRangeLimit:              condition.PromotionDateRangeLimit,

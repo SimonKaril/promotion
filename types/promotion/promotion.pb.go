@@ -645,7 +645,7 @@ type DepositPromotionConditionCreate struct {
 
 	DepositPromotionConditionCurrencyList []*DepositPromotionConditionCurrencyCreate `protobuf:"bytes,1,rep,name=depositPromotionConditionCurrencyList,proto3" json:"depositPromotionConditionCurrencyList,omitempty"` //每个币种的优惠条件
 	TotalAmountRequireDateRangeLimit      int32                                      `protobuf:"varint,2,opt,name=totalAmountRequireDateRangeLimit,proto3" json:"totalAmountRequireDateRangeLimit,omitempty"`          //总充值金额的时间限制
-	PromotionPercent                      int32                                      `protobuf:"varint,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`                                          //比例优惠金额的比例
+	PromotionPercent                      string                                     `protobuf:"bytes,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`                                           //比例优惠金额的比例
 	CashRequireAmountFlowMultiplier       int32                                      `protobuf:"varint,4,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`            //流水倍数设定的本金倍数
 	PromotionRequireAmountFlowMultiplier  int32                                      `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`  //流水倍数设定的活动金的倍数
 	PromotionDateRangeLimit               int32                                      `protobuf:"varint,6,opt,name=promotionDateRangeLimit,proto3" json:"promotionDateRangeLimit,omitempty"`                            //享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
@@ -698,11 +698,11 @@ func (x *DepositPromotionConditionCreate) GetTotalAmountRequireDateRangeLimit() 
 	return 0
 }
 
-func (x *DepositPromotionConditionCreate) GetPromotionPercent() int32 {
+func (x *DepositPromotionConditionCreate) GetPromotionPercent() string {
 	if x != nil {
 		return x.PromotionPercent
 	}
-	return 0
+	return ""
 }
 
 func (x *DepositPromotionConditionCreate) GetCashRequireAmountFlowMultiplier() int32 {
@@ -890,7 +890,7 @@ type DepositPromotionConditionUpdate struct {
 
 	DepositPromotionConditionCurrencyList []*DepositPromotionConditionCurrencyUpdate `protobuf:"bytes,1,rep,name=depositPromotionConditionCurrencyList,proto3" json:"depositPromotionConditionCurrencyList,omitempty"`
 	TotalAmountRequireDateRangeLimit      int32                                      `protobuf:"varint,2,opt,name=totalAmountRequireDateRangeLimit,proto3" json:"totalAmountRequireDateRangeLimit,omitempty"`
-	PromotionPercent                      int32                                      `protobuf:"varint,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
+	PromotionPercent                      string                                     `protobuf:"bytes,3,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
 	CashRequireAmountFlowMultiplier       int32                                      `protobuf:"varint,4,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`
 	PromotionRequireAmountFlowMultiplier  int32                                      `protobuf:"varint,5,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
 	PromotionDateRangeLimit               int32                                      `protobuf:"varint,6,opt,name=promotionDateRangeLimit,proto3" json:"promotionDateRangeLimit,omitempty"`
@@ -944,11 +944,11 @@ func (x *DepositPromotionConditionUpdate) GetTotalAmountRequireDateRangeLimit() 
 	return 0
 }
 
-func (x *DepositPromotionConditionUpdate) GetPromotionPercent() int32 {
+func (x *DepositPromotionConditionUpdate) GetPromotionPercent() string {
 	if x != nil {
 		return x.PromotionPercent
 	}
-	return 0
+	return ""
 }
 
 func (x *DepositPromotionConditionUpdate) GetCashRequireAmountFlowMultiplier() int32 {
@@ -11362,7 +11362,7 @@ var file_promotion_proto_rawDesc = []byte{
 	0x6f, 0x74, 0x61, 0x6c, 0x41, 0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x52, 0x65, 0x71, 0x75, 0x69, 0x72,
 	0x65, 0x44, 0x61, 0x74, 0x65, 0x52, 0x61, 0x6e, 0x67, 0x65, 0x4c, 0x69, 0x6d, 0x69, 0x74, 0x12,
 	0x2a, 0x0a, 0x10, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x50, 0x65, 0x72, 0x63,
-	0x65, 0x6e, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x05, 0x52, 0x10, 0x70, 0x72, 0x6f, 0x6d, 0x6f,
+	0x65, 0x6e, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x10, 0x70, 0x72, 0x6f, 0x6d, 0x6f,
 	0x74, 0x69, 0x6f, 0x6e, 0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x12, 0x48, 0x0a, 0x1f, 0x63,
 	0x61, 0x73, 0x68, 0x52, 0x65, 0x71, 0x75, 0x69, 0x72, 0x65, 0x41, 0x6d, 0x6f, 0x75, 0x6e, 0x74,
 	0x46, 0x6c, 0x6f, 0x77, 0x4d, 0x75, 0x6c, 0x74, 0x69, 0x70, 0x6c, 0x69, 0x65, 0x72, 0x18, 0x04,
@@ -11430,7 +11430,7 @@ var file_promotion_proto_rawDesc = []byte{
 	0x28, 0x05, 0x52, 0x20, 0x74, 0x6f, 0x74, 0x61, 0x6c, 0x41, 0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x52,
 	0x65, 0x71, 0x75, 0x69, 0x72, 0x65, 0x44, 0x61, 0x74, 0x65, 0x52, 0x61, 0x6e, 0x67, 0x65, 0x4c,
 	0x69, 0x6d, 0x69, 0x74, 0x12, 0x2a, 0x0a, 0x10, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f,
-	0x6e, 0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x05, 0x52, 0x10,
+	0x6e, 0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x10,
 	0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74,
 	0x12, 0x48, 0x0a, 0x1f, 0x63, 0x61, 0x73, 0x68, 0x52, 0x65, 0x71, 0x75, 0x69, 0x72, 0x65, 0x41,
 	0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x46, 0x6c, 0x6f, 0x77, 0x4d, 0x75, 0x6c, 0x74, 0x69, 0x70, 0x6c,

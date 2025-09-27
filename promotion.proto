@@ -85,7 +85,7 @@ message PromotionCreate {
 message DepositPromotionConditionCreate {//不同币种优惠条件下的时间限制、比例、流水倍数、享受优惠次数都是共用的同一个设置，所以condition只会有一个
   repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;//每个币种的优惠条件
   int32 totalAmountRequireDateRangeLimit = 2;//总充值金额的时间限制
-  int32 promotionPercent = 3;//比例优惠金额的比例
+  string promotionPercent = 3;//比例优惠金额的比例
   int32 cashRequireAmountFlowMultiplier = 4;//流水倍数设定的本金倍数
   int32 promotionRequireAmountFlowMultiplier = 5;//流水倍数设定的活动金的倍数
   int32 promotionDateRangeLimit = 6;//享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
@@ -110,7 +110,7 @@ message CreateDepositPromotionRequest {
 message DepositPromotionConditionUpdate {//同create
   repeated DepositPromotionConditionCurrencyUpdate depositPromotionConditionCurrencyList = 1;
   int32 totalAmountRequireDateRangeLimit = 2;
-  int32 promotionPercent = 3;
+  string promotionPercent = 3;
   int32 cashRequireAmountFlowMultiplier = 4;
   int32 promotionRequireAmountFlowMultiplier = 5;
   int32 promotionDateRangeLimit = 6;
