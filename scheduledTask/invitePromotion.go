@@ -466,7 +466,7 @@ func (t *invitePromotion) lookupPromotionCondition(ctx context.Context, prom *mo
 	})
 
 	for _, condition := range prom.InvitationPromotionConditionList {
-		if int32(disbursedCount) < condition.MaxInvitees {
+		if int32(disbursedCount) < condition.MaxInvitees && int32(disbursedCount) >= condition.MinInvitees {
 			return &condition
 		}
 	}
