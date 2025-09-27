@@ -112,7 +112,7 @@ func depositPromotionConditionListDto(ms []model.DepositPromotionCondition) []*p
 			//TotalAmountRequire:                   m.TotalAmountRequire.IntPart(),
 			//AmountRequire:                        m.AmountRequire.IntPart(),
 			//PromotionStable:                      m.PromotionStable.IntPart(),
-			PromotionPercent: int32(m.PromotionPercent.IntPart()),
+			PromotionPercent: m.PromotionPercent.String(),
 			//PromotionMaxLimit:                    m.PromotionMaxLimit.IntPart(),
 			CashRequireAmountFlowMultiplier:      int32(m.CashRequireAmountFlowMultiplier.IntPart()),
 			PromotionRequireAmountFlowMultiplier: int32(m.PromotionRequireAmountFlowMultiplier.IntPart()),

@@ -1644,7 +1644,7 @@ type DepositPromotionCondition struct {
 	Id                                    int64                                `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	PromotionReferId                      int64                                `protobuf:"varint,2,opt,name=promotionReferId,proto3" json:"promotionReferId,omitempty"`
 	TotalAmountRequireDateRangeLimit      int32                                `protobuf:"varint,3,opt,name=totalAmountRequireDateRangeLimit,proto3" json:"totalAmountRequireDateRangeLimit,omitempty"`
-	PromotionPercent                      int32                                `protobuf:"varint,4,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
+	PromotionPercent                      string                               `protobuf:"bytes,4,opt,name=promotionPercent,proto3" json:"promotionPercent,omitempty"`
 	CashRequireAmountFlowMultiplier       int32                                `protobuf:"varint,5,opt,name=cashRequireAmountFlowMultiplier,proto3" json:"cashRequireAmountFlowMultiplier,omitempty"`
 	PromotionRequireAmountFlowMultiplier  int32                                `protobuf:"varint,6,opt,name=promotionRequireAmountFlowMultiplier,proto3" json:"promotionRequireAmountFlowMultiplier,omitempty"`
 	PromotionDateRangeLimit               int32                                `protobuf:"varint,7,opt,name=promotionDateRangeLimit,proto3" json:"promotionDateRangeLimit,omitempty"`
@@ -1707,11 +1707,11 @@ func (x *DepositPromotionCondition) GetTotalAmountRequireDateRangeLimit() int32 
 	return 0
 }
 
-func (x *DepositPromotionCondition) GetPromotionPercent() int32 {
+func (x *DepositPromotionCondition) GetPromotionPercent() string {
 	if x != nil {
 		return x.PromotionPercent
 	}
-	return 0
+	return ""
 }
 
 func (x *DepositPromotionCondition) GetCashRequireAmountFlowMultiplier() int32 {
@@ -11607,7 +11607,7 @@ var file_promotion_proto_rawDesc = []byte{
 	0x05, 0x52, 0x20, 0x74, 0x6f, 0x74, 0x61, 0x6c, 0x41, 0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x52, 0x65,
 	0x71, 0x75, 0x69, 0x72, 0x65, 0x44, 0x61, 0x74, 0x65, 0x52, 0x61, 0x6e, 0x67, 0x65, 0x4c, 0x69,
 	0x6d, 0x69, 0x74, 0x12, 0x2a, 0x0a, 0x10, 0x70, 0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e,
-	0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x18, 0x04, 0x20, 0x01, 0x28, 0x05, 0x52, 0x10, 0x70,
+	0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x18, 0x04, 0x20, 0x01, 0x28, 0x09, 0x52, 0x10, 0x70,
 	0x72, 0x6f, 0x6d, 0x6f, 0x74, 0x69, 0x6f, 0x6e, 0x50, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x12,
 	0x48, 0x0a, 0x1f, 0x63, 0x61, 0x73, 0x68, 0x52, 0x65, 0x71, 0x75, 0x69, 0x72, 0x65, 0x41, 0x6d,
 	0x6f, 0x75, 0x6e, 0x74, 0x46, 0x6c, 0x6f, 0x77, 0x4d, 0x75, 0x6c, 0x74, 0x69, 0x70, 0x6c, 0x69,

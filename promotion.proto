@@ -192,7 +192,7 @@ message DepositPromotionCondition {//参考create
   int64 id = 1;
   int64 promotionReferId = 2;
   int32 totalAmountRequireDateRangeLimit = 3;
-  int32 promotionPercent = 4;
+  string promotionPercent = 4;
   int32 cashRequireAmountFlowMultiplier = 5;
   int32 promotionRequireAmountFlowMultiplier = 6;
   int32 promotionDateRangeLimit = 7;
