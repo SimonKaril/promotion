@@ -175,13 +175,13 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			conditionCurrencyMap[info.Currency] = info
 		}
 		for _, invite := range invites {
-			t.handleInvite(ctx, &invite, prom, conditionCurrencyMap, condition)
+			t.handleInvite(ctx, &invite, prom, conditionCurrencyMap, condition, disbursedCount)
 			disbursedCounts[inviter]++
 		}
 	}
 }
 
-func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserInvitationStat, prom *model.InvitePromotion, conditionCurrencyMap map[string]model.InviteConditionCurrency, condition *model.InvitePromotionCondition) {
+func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserInvitationStat, prom *model.InvitePromotion, conditionCurrencyMap map[string]model.InviteConditionCurrency, condition *model.InvitePromotionCondition, disbursedCount int64) {
 	fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
 	for _, currency := range prom.Promotion.CurrencyCode {
 		target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String(), conditionCurrencyMap[currency].BetAmountThreshold.String())
@@ -207,6 +207,19 @@ func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserIn
 	if len(fulfilledTargets) == 0 {
 		return
 	}
+	// 不仅要满足条件，并且最小人数要对的上，最小人数如果不满足则这些人就算满足充值/下注了也不会给邀请人发奖励
+	if disbursedCount+1 < int64(condition.MinInvitees) {
+		toSave := &model.UserInvitationStat{
+			Id:        invite.Id,
+			Disbursed: true,
+		}
+		err := t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
+		if err != nil {
+			logx.WithContext(ctx).Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
+		}
+		return
+	}
+
 	// 给最先完成的目标发放奖励
 	param := &inviteConditionParam{
 		InviterId:              invite.InviterId,
@@ -225,13 +238,13 @@ func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserIn
 		CompanyId:              prom.Promotion.CompanyId,
 		Source:                 promEnum.PromotionAwardSourceInviter,
 	}
-	toSave := &model.UserInvitationStat{
-		Id:        invite.Id,
-		Disbursed: true,
-	}
 	err := t.applyPromotionRewards(ctx, param)
 	if err != nil {
 		return
+	}
+	toSave := &model.UserInvitationStat{
+		Id:        invite.Id,
+		Disbursed: true,
 	}
 	err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 	if err != nil {
@@ -466,7 +479,7 @@ func (t *invitePromotion) lookupPromotionCondition(ctx context.Context, prom *mo
 	})
 
 	for _, condition := range prom.InvitationPromotionConditionList {
-		if int32(disbursedCount) < condition.MaxInvitees && int32(disbursedCount) >= condition.MinInvitees {
+		if int32(disbursedCount) < condition.MaxInvitees {
 			return &condition
 		}
 	}
