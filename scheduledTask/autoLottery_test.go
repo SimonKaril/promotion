@@ -29,8 +29,8 @@ func TestSchedule(t *testing.T) {
 	luckyWheel := luckyWheelPromotion{
 		svcCtx: svcCtx,
 	}
-	for i := 0; i < 1; i++ {
-		for j := 0; j < 1; j++ {
+	for i := 0; i < 10; i++ {
+		for j := 0; j < 10; j++ {
 			createTestRecord(svcCtx, ctx, int64(i+1), rand.Int31n(3)+5, t, int64(j+1))
 		}
 	}
@@ -63,6 +63,7 @@ func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId in
 		}
 		m := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, SystemGiftTimes: times, PromotionId: 1, Currency: "CNY"}
 		m.CreateTime = start + time.Hour.Milliseconds()
+		m.CreateDate = time.Now()
 		err := svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m)
 		if err != nil {
 			t.Fatal(err)
@@ -71,6 +72,7 @@ func createTestRecord(svcCtx *svc.ServiceContext, ctx context.Context, userId in
 
 		m2 := &model.UserSpinTimesRecord{UserId: userId, ResidueTimes: times, SystemGiftTimes: times, PromotionId: 1, Currency: "USDT"}
 		m2.CreateTime = start + time.Hour.Milliseconds()
+		m2.CreateDate = time.Now()
 		err = svcCtx.Dao.UserSpinTimesRecordDao().Create(ctx, m2)
 		if err != nil {
 			t.Fatal(err)
