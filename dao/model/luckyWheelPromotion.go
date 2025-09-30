@@ -78,7 +78,6 @@ func (LuckyWheelConditionCurrency) TableName() string {
 type LuckyWheelPrizeExtra struct {
 	TimesLimit   int32 // 奖品限制抽奖次数
 	TimesAwarded int32 // 已发放次数
-
 }
 
 // LuckyWheelPrize 幸运转盘奖品表

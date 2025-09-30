@@ -57,24 +57,10 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 			}
 		}(lock, l.ctx)
 	}
-
 	// 1. 判断是否还有抽奖机会
-	isDraw, limited, record, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
-	if err != nil {
-		l.Errorf("check draw chance failed, err: %v", err)
-		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
-	}
-
-	if !isDraw {
-		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorNoChance, svcErr.ErrorNoChanceTxt)}, nil
-	}
-	switch limited {
-	case promEnum.LimitedAwardDaily:
-		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardDaily, svcErr.ErrorUserIsLimitedAwardDailyTxt)}, nil
-	case promEnum.LimitedAwardWeekly:
-		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardWeekly, svcErr.ErrorUserIsLimitedAwardWeeklyTxt)}, nil
-	case promEnum.LimitedAwardMonthly:
-		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardMonthly, svcErr.ErrorUserIsLimitedAwardMonthlyTxt)}, nil
+	res, record := l.isDrawAvailable(in)
+	if res != nil {
+		return res, nil
 	}
 
 	// 获取该currency的conditionId和conditionCurrencyId
@@ -131,7 +117,6 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 	msg := mq.PromotionDisbursementSync{
 		TransactionId: transactionId,
 	}
-
 	data, _ := json.Marshal(msg)
 	err = l.svcCtx.Kafka.Publish(mq.TopicLuckyWheelDisbursement, &broker.Message{
 		Body: data,
@@ -156,6 +141,29 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		BaseResp: successResp(),
 		Prize:    dto.LuckWheelPrizeDto(prize),
 	}, nil
+}
+
+func (l *DrawLuckyWheelLogic) isDrawAvailable(in *promotion.DrawLuckyWheelRequest) (*promotion.DrawLuckyWheelResponse, *model.UserSpinTimesRecord) {
+
+	isDraw, limited, record, err := l.isDrawPermitted(l.ctx, in.UserId, in.PromotionId, in.Currency, in.Timezone)
+	if err != nil {
+		l.Errorf("check draw chance failed, err: %v", err)
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+	}
+	if !isDraw {
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorNoChance, svcErr.ErrorNoChanceTxt)}, nil
+	}
+
+	switch limited {
+	case promEnum.LimitedAwardDaily:
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardDaily, svcErr.ErrorUserIsLimitedAwardDailyTxt)}, nil
+	case promEnum.LimitedAwardWeekly:
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardWeekly, svcErr.ErrorUserIsLimitedAwardWeeklyTxt)}, nil
+	case promEnum.LimitedAwardMonthly:
+		return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorUserIsLimitedAwardMonthly, svcErr.ErrorUserIsLimitedAwardMonthlyTxt)}, nil
+	}
+
+	return nil, record
 }
 
 func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promotionId int64, currency, timezone string) (isDraw bool, limited int, record *model.UserSpinTimesRecord, err error) {
@@ -204,7 +212,6 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 			return
 		}
 	}
-
 	if data.WeeklyTimesLimit > 0 {
 		start, end := GetStartAndEndOfDaysByTimezone(timezone, 7, &prom.Promotion)
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.WeeklyTimesLimit)
@@ -213,7 +220,6 @@ func (l *DrawLuckyWheelLogic) isDrawPermitted(ctx context.Context, userId, promo
 			return
 		}
 	}
-
 	if data.DailyTimesLimit > 0 {
 		start, end := GetStartAndEndOfDaysByTimezone(timezone, 1, nil)
 		permitted, err = l.isDrawPermittedByLimitAward(ctx, userId, promotionId, currency, start, end, data.DailyTimesLimit)

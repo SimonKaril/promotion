@@ -107,7 +107,6 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	if len(in) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-
 	// 先对第一个条件的所有货币信息进行判断
 	currencyInfoMap := make(map[string]*promotion.DepositPromotionConditionCurrencyUpdate)
 	for _, info := range in[0].DepositPromotionConditionCurrencyList {
@@ -128,7 +127,6 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
 		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 	}
-
 	// 如果 currency 是单笔送 但 condition 中的条件却表示的是 充满送
 	if in[0].TotalAmountRequireDateRangeLimit > 0 && isAmountRequire {
 		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
@@ -137,7 +135,6 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 	if in[0].TotalAmountRequireDateRangeLimit == 0 && isTotalAmountRequire {
 		return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 	}
-
 	if isTotalAmountRequire && prom.GetMode() == promotion.PromotionMode_PromotionModeGame { //作为游戏活动时只支持单笔送
 		return packageBaseResponse(svcErr.SvcErrorGamePromotionIsNotSupportTotalAmount, svcErr.ErrorGamePromotionIsNotSupportTotalAmount)
 	}
@@ -148,7 +145,6 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 			return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 		}
 	}
-
 	// 对其他条件进行判断
 	for i := 1; i < len(in); i++ {
 		// 重置currencyInfoMap
@@ -170,7 +166,6 @@ func (l *UpdateDepositPromotionLogic) validatePromoteConditions(in []*promotion.
 				return packageBaseResponse(svcErr.SvcErrorPromotionStableConflictPercent, svcErr.ErrorPromotionStableConflictPercent)
 			}
 		}
-
 		//比例优惠
 		for _, currencyCond := range in[i].DepositPromotionConditionCurrencyList {
 			if currencyCond.PromotionStable > 0 && in[i].PromotionPercent > 0 {

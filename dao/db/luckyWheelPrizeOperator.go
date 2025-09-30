@@ -156,7 +156,12 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&prize).Error; err != nil {
 			return err
 		}
-		originPrize.AmountAwarded = prize.AmountAwarded // todo: 这里需要记录originPrize.Extra.TimesAwarded吗？
+		// 这里是获取最新的prize的已奖励次数
+		originPrize.AmountAwarded = prize.AmountAwarded
+		originPrize.Extra = datatypes.NewJSONType(model.LuckyWheelPrizeExtra{
+			TimesLimit:   prize.Extra.Data().TimesLimit,
+			TimesAwarded: prize.Extra.Data().TimesAwarded,
+		})
 		// 查看奖励剩余是否足够, 如果不够就随机另一个奖项
 		if (prize.AmountLimit > 0 && prize.Bonus+prize.AmountAwarded > prize.AmountLimit) || (prize.Extra.Data().TimesLimit > 0 && prize.Extra.Data().TimesAwarded >= prize.Extra.Data().TimesLimit) {
 			awarded = false
@@ -186,7 +191,11 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 			}).Error; err != nil {
 				return err
 			}
-			originPrize.AmountAwarded = prize.AmountAwarded + prize.Bonus // todo: 这里需要记录originPrize.Extra.TimesAwarded吗？
+			originPrize.AmountAwarded = prize.AmountAwarded + prize.Bonus
+			originPrize.Extra = datatypes.NewJSONType(model.LuckyWheelPrizeExtra{
+				TimesLimit:   prize.Extra.Data().TimesLimit,
+				TimesAwarded: prize.Extra.Data().TimesAwarded + 1,
+			})
 			// 记录奖励流水
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
@@ -203,7 +212,6 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
 			}
-			// 记录自动抽奖奖励
 		}
 		return nil
 	})
