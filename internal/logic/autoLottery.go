@@ -91,17 +91,28 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		for record := range recordChan {
 			sendCount++
 			userIdToLotteryTimes[userLotteryTimesKey(record.UserId, record.Currency)] = record.ResidueTimes
-			source <- record
+			select {
+			case source <- record:
+			case <-ctx.Done():
+				logx.WithContext(ctx).Errorf("AutoLottery error context canceled while sending record to source, record: %+v", record)
+				return
+			}
 		}
 		if sendCount == 0 {
 			return
 		}
 		for record := range retryChan {
-			source <- record
+			select {
+			case source <- record:
+			case <-ctx.Done():
+				logx.WithContext(ctx).Errorf("AutoLottery error context canceled while sending retry record to source, record: %+v", record)
+				return
+			}
 		}
 	}
 	//所有用户都抽完或者超时就关闭管道
 	safeClose := sync.OnceFunc(func() {
+		logx.WithContext(ctx).Infof("safe close channel")
 		close(retryChan)
 	})
 	go func() {
@@ -114,7 +125,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 	//给每个用户抽奖
 	mapperFunc := l.getUserSpinTimesRecordHandler(RecordHandlerCtx{
 		currencyToPrizes:     currencyToPrizes,
-		sendCount:            sendCount,
+		sendCount:            &sendCount,
 		safeClose:            safeClose,
 		retryChan:            retryChan,
 		userIdToLotteryTimes: userIdToLotteryTimes,
@@ -158,7 +169,7 @@ func (l *AutoLottery) getCurrencyToPrize(ctx context.Context, referId, promotion
 
 type RecordHandlerCtx struct {
 	currencyToPrizes     map[string][]*model.LuckyWheelPrize
-	sendCount            int64
+	sendCount            *int64
 	safeClose            func()
 	retryChan            chan *model.UserSpinTimesRecord
 	userIdToLotteryTimes map[string]int32
@@ -232,13 +243,19 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 	var finishedCount int64
 
 	return func(record *model.UserSpinTimesRecord, writer mr.Writer[LotteryResult], cancel func(error)) {
+		defer func() {
+			if r := recover(); r != nil {
+				logx.WithContext(ctx).Errorf("AutoLottery error mapper panic recovered: %v, record=%+v", r, record)
+			}
+		}()
+
 		finishRecordFunc := func(record *model.UserSpinTimesRecord, success bool) {
 			lock.Lock()
 			defer lock.Unlock()
-			writer.Write(LotteryResult{record.Id, success, record.UserId})
+			safeWrite(writer, LotteryResult{record.Id, success, record.UserId}, ctx)
 			finishedCount++
 			logx.WithContext(ctx).Debugf("finished count: %d prom:%d", finishedCount, record.PromotionId)
-			if finishedCount >= sendCount {
+			if finishedCount >= *sendCount {
 				safeClose()
 			}
 			go l.recordLog(ctx, record, prom.Promotion.CompanyId, userIdToLotteryTimes[userLotteryTimesKey(record.UserId, record.Currency)])
@@ -266,7 +283,11 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 				return
 			}
 
-			retryChan <- record
+			select {
+			case retryChan <- record:
+			case <-ctx.Done():
+				logx.WithContext(ctx).Errorf("AutoLottery error mapper stopped, ctx canceled while sending retry recordId=%d", record.Id)
+			}
 		}
 		defer releaseLockFunc()
 		awarded, err := concurrentLock.AcquireCtx(ctx)
@@ -525,4 +546,13 @@ func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimes
 	}
 
 	return nil
+}
+
+func safeWrite(writer mr.Writer[LotteryResult], v LotteryResult, ctx context.Context) {
+	defer func() {
+		if r := recover(); r != nil {
+			logx.WithContext(ctx).Errorf("Auto Lottery error safeWrite panic recovered: %v, value=%+v", r, v)
+		}
+	}()
+	writer.Write(v)
 }
