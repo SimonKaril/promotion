@@ -15,6 +15,7 @@ import (
 type (
 	AutoSpinBonus                                = promotion.AutoSpinBonus
 	BaseResponse                                 = promotion.BaseResponse
+	CancelSignInRewardRequest                    = promotion.CancelSignInRewardRequest
 	CashItem                                     = promotion.CashItem
 	ChangeUserLotteryTimesRequest                = promotion.ChangeUserLotteryTimesRequest
 	ChangeUserLotteryTimesResponse               = promotion.ChangeUserLotteryTimesResponse
@@ -30,6 +31,8 @@ type (
 	CreateLuckyWheelPromotionResponse            = promotion.CreateLuckyWheelPromotionResponse
 	CreateRegisterPromotionRequest               = promotion.CreateRegisterPromotionRequest
 	CreateRegisterPromotionResponse              = promotion.CreateRegisterPromotionResponse
+	CreateSignInPromotionRequest                 = promotion.CreateSignInPromotionRequest
+	CreateSignInPromotionResponse                = promotion.CreateSignInPromotionResponse
 	DeletePromotionReferRequest                  = promotion.DeletePromotionReferRequest
 	DeletePromotionReferResponse                 = promotion.DeletePromotionReferResponse
 	DepositPromotion                             = promotion.DepositPromotion
@@ -52,6 +55,8 @@ type (
 	GameType                                     = promotion.GameType
 	GameTypeCreate                               = promotion.GameTypeCreate
 	GameTypeUpdate                               = promotion.GameTypeUpdate
+	GetAvailableSignInPromotionRequest           = promotion.GetAvailableSignInPromotionRequest
+	GetAvailableSignInPromotionResponse          = promotion.GetAvailableSignInPromotionResponse
 	GetInvitePromotionReportDetailListRequest    = promotion.GetInvitePromotionReportDetailListRequest
 	GetInvitePromotionReportListRequest          = promotion.GetInvitePromotionReportListRequest
 	GetInvitePromotionUserInfoRequest            = promotion.GetInvitePromotionUserInfoRequest
@@ -66,6 +71,12 @@ type (
 	GetPromotionByTransactionUniqueKeyResponse   = promotion.GetPromotionByTransactionUniqueKeyResponse
 	GetPromotionRequest                          = promotion.GetPromotionRequest
 	GetPromotionResponse                         = promotion.GetPromotionResponse
+	GetPromotionRewardListRequest                = promotion.GetPromotionRewardListRequest
+	GetPromotionRewardListResponse               = promotion.GetPromotionRewardListResponse
+	GetSignInPromotionRewardListRequest          = promotion.GetSignInPromotionRewardListRequest
+	GetSignInPromotionRewardListResponse         = promotion.GetSignInPromotionRewardListResponse
+	GetSignInPromotionRewardRequest              = promotion.GetSignInPromotionRewardRequest
+	GetSignInPromotionRewardResponse             = promotion.GetSignInPromotionRewardResponse
 	GetUserAllRelationInviteeRequest             = promotion.GetUserAllRelationInviteeRequest
 	GetUserAllRelationInviteeResponse            = promotion.GetUserAllRelationInviteeResponse
 	GetUserAutoSpinBonusRequest                  = promotion.GetUserAutoSpinBonusRequest
@@ -126,6 +137,7 @@ type (
 	LuckyWheelPromotionPrizeCreate               = promotion.LuckyWheelPromotionPrizeCreate
 	LuckyWheelPromotionPrizeUpdate               = promotion.LuckyWheelPromotionPrizeUpdate
 	MarkAutoSpinPopupViewedRequest               = promotion.MarkAutoSpinPopupViewedRequest
+	ModifySignInRewardRequest                    = promotion.ModifySignInRewardRequest
 	Pagination                                   = promotion.Pagination
 	Promotion                                    = promotion.Promotion
 	PromotionCreate                              = promotion.PromotionCreate
@@ -140,6 +152,14 @@ type (
 	RegisterPromotionConditionCurrencyCreate     = promotion.RegisterPromotionConditionCurrencyCreate
 	RegisterPromotionConditionCurrencyUpdate     = promotion.RegisterPromotionConditionCurrencyUpdate
 	RegisterPromotionConditionUpdate             = promotion.RegisterPromotionConditionUpdate
+	SignInAward                                  = promotion.SignInAward
+	SignInCurrencyTaskStatus                     = promotion.SignInCurrencyTaskStatus
+	SignInMultiReward                            = promotion.SignInMultiReward
+	SignInPromotion                              = promotion.SignInPromotion
+	SignInPromotionCondition                     = promotion.SignInPromotionCondition
+	SignInPromotionConditionCurrency             = promotion.SignInPromotionConditionCurrency
+	SignInRequest                                = promotion.SignInRequest
+	SignInTaskStatus                             = promotion.SignInTaskStatus
 	UpdateDepositPromotionRequest                = promotion.UpdateDepositPromotionRequest
 	UpdateExternalPromotionRequest               = promotion.UpdateExternalPromotionRequest
 	UpdateFirstDepositPromotionRequest           = promotion.UpdateFirstDepositPromotionRequest
@@ -149,6 +169,8 @@ type (
 	UpdateLuckyWheelPromotionResponse            = promotion.UpdateLuckyWheelPromotionResponse
 	UpdateRegisterPromotionRequest               = promotion.UpdateRegisterPromotionRequest
 	UpdateRegisterPromotionResponse              = promotion.UpdateRegisterPromotionResponse
+	UpdateSignInPromotionRequest                 = promotion.UpdateSignInPromotionRequest
+	UpdateSignInPromotionResponse                = promotion.UpdateSignInPromotionResponse
 	UserInfo                                     = promotion.UserInfo
 	UserInfoFull                                 = promotion.UserInfoFull
 	UserLotteryTimesRecord                       = promotion.UserLotteryTimesRecord
@@ -197,6 +219,15 @@ type (
 		GetUserAutoSpinBonus(ctx context.Context, in *GetUserAutoSpinBonusRequest, opts ...grpc.CallOption) (*GetUserAutoSpinBonusResponse, error)
 		MarkAutoSpinPopupViewed(ctx context.Context, in *MarkAutoSpinPopupViewedRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error)
+		CreateSignInPromotion(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*CreateSignInPromotionResponse, error)
+		UpdateSignInPromotion(ctx context.Context, in *UpdateSignInPromotionRequest, opts ...grpc.CallOption) (*UpdateSignInPromotionResponse, error)
+		SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		GetAvailableSignInPromotion(ctx context.Context, in *GetAvailableSignInPromotionRequest, opts ...grpc.CallOption) (*GetAvailableSignInPromotionResponse, error)
+		GetSignInPromotionReward(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardResponse, error)
+		GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error)
+		GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error)
+		CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -408,4 +439,49 @@ func (m *defaultPromotionZrpcClient) MarkAutoSpinPopupViewed(ctx context.Context
 func (m *defaultPromotionZrpcClient) GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetLuckyWheelNotRewardUsers(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) CreateSignInPromotion(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*CreateSignInPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.CreateSignInPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateSignInPromotion(ctx context.Context, in *UpdateSignInPromotionRequest, opts ...grpc.CallOption) (*UpdateSignInPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateSignInPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.SignIn(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetAvailableSignInPromotion(ctx context.Context, in *GetAvailableSignInPromotionRequest, opts ...grpc.CallOption) (*GetAvailableSignInPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetAvailableSignInPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetSignInPromotionReward(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetSignInPromotionReward(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetSignInPromotionRewardList(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetPromotionRewardList(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.CancelSignInReward(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ModifySignInReward(ctx, in, opts...)
 }

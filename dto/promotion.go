@@ -411,3 +411,45 @@ func UserSpinTimesRecordDetailDto(m *model.UserSpinTimesRecordDetail) *promotion
 
 	return detail
 }
+
+func SignInPromotionDto(m *model.SignInPromotion) *promotion.SignInPromotion {
+	return &promotion.SignInPromotion{
+		Id:                           m.Id,
+		PromotionId:                  m.PromotionId,
+		Promotion:                    PromotionDto(&m.Promotion),
+		SignInPromotionConditionList: signInPromotionConditionListDto(m.SignInPromotionConditionList),
+		CreatorId:                    m.CreatorId,
+		UpdaterId:                    m.UpdaterId,
+		CreateTime:                   m.CreateTime,
+		UpdateTime:                   m.UpdateTime,
+		ShowOnHome:                   m.Extra.Data().ShowOnHome,
+		SignInPeriod:                 m.Extra.Data().SignInPeriod,
+		ManualSignIn:                 m.Extra.Data().ManualSignIn,
+		AvailableReceiptDayLimit:     m.Extra.Data().AvailableReceiptDayLimit,
+	}
+}
+
+func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*promotion.SignInPromotionCondition {
+	res := make([]*promotion.SignInPromotionCondition, 0, len(ms))
+	for _, m := range ms {
+		ccs := make([]*promotion.SignInPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.SignInPromotionConditionCurrency{
+				Id:                     c.Id,
+				ConditionId:            c.ConditionId,
+				Currency:               c.Currency,
+				AmountRequire:          c.AmountRequire.String(),
+				TotalAmountRequire:     c.TotalAmountRequire.String(),
+				TotalFlowAmountRequire: c.TotalFlowAmountRequire.String(),
+			})
+		}
+		res = append(res, &promotion.SignInPromotionCondition{
+			Id:                                   m.Id,
+			TotalAmountRequireDateRangeLimit:     m.TotalAmountRequireDateRangeLimit,
+			SignInPromotionConditionCurrencyList: ccs,
+			PromotionRequireAmountFlowMultiplier: m.PromotionRequireAmountFlowMultiplier.String(),
+			PromotionStable:                      m.CurrencyAmountInfoList[0].PromotionStable.String(),
+		})
+	}
+	return res
+}

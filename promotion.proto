@@ -7,1191 +7,1427 @@ option go_package = "./promotion";
 
 
 enum PromotionType {
-  PromotionTypeUnknown = 0;
-  PromotionTypeDeposit = 1;
-  PromotionTypeFirstDeposit = 2;
-  PromotionTypeRegister = 3;
-  PromotionTypeInvite = 4;
-  PromotionTypeLuckyWheel = 5;
-  PromotionTypeExternal = 6;
+    PromotionTypeUnknown = 0;
+    PromotionTypeDeposit = 1;
+    PromotionTypeFirstDeposit = 2;
+    PromotionTypeRegister = 3;
+    PromotionTypeInvite = 4;
+    PromotionTypeLuckyWheel = 5;
+    PromotionTypeExternal = 6;
+    PromotionTypeSignIn = 7;
 }
 
 enum PromotionJoinType {
-  PromotionJoinTypeUnknown = 0;
-  PromotionJoinTypeDefault = 1;
-  PromotionJoinTypeManual = 2;
+    PromotionJoinTypeUnknown = 0;
+    PromotionJoinTypeDefault = 1;
+    PromotionJoinTypeManual = 2;
 }
 
 enum PromotionMode {
-  PromotionModeUnknown = 0;
-  PromotionModeCash = 1;
-  PromotionModeGame = 2;
+    PromotionModeUnknown = 0;
+    PromotionModeCash = 1;
+    PromotionModeGame = 2;
 }
 
 enum PromotionStatus {
-  PromotionStatusUnknown = 0;
-  PromotionStatusProcessing = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
-  PromotionStatusCompleted = 2;// 已完成
-  PromotionStatusCanJoin = 3;// 可参加(需要主动参与的活动表示可参加)
-  PromotionStatusForbiddenJoin = 4;// 不可参加(需要主动参与的活动表示不可参加)
-  PromotionStatusTimeout = 5;// 活动结束
+    PromotionStatusUnknown = 0;
+    PromotionStatusProcessing = 1;// 已参加，和 canQuit 结合和判断出是否领取了奖励
+    PromotionStatusCompleted = 2;// 已完成
+    PromotionStatusCanJoin = 3;// 可参加(需要主动参与的活动表示可参加)
+    PromotionStatusForbiddenJoin = 4;// 不可参加(需要主动参与的活动表示不可参加)
+    PromotionStatusTimeout = 5;// 活动结束
 }
 
 enum LuckyWheelLotteryTimesOperation {
-  LuckyWheelLotteryTimesOperationUnknown = 0;
-  LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
-  LuckyWheelLotteryTimesOperationManual = 2; //人工派发
-  LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
-  LuckyWheelLotteryTimesOperationAutoLottery = 4;//系统抽奖
-  LuckyWheelLotteryTimesOperationAutoReset = 5;//系统重置
+    LuckyWheelLotteryTimesOperationUnknown = 0;
+    LuckyWheelLotteryTimesOperationSystem = 1; //系统派发
+    LuckyWheelLotteryTimesOperationManual = 2; //人工派发
+    LuckyWheelLotteryTimesOperationLottery = 3;//用户抽奖
+    LuckyWheelLotteryTimesOperationAutoLottery = 4;//系统抽奖
+    LuckyWheelLotteryTimesOperationAutoReset = 5;//系统重置
+}
+
+enum FilterTimeType {
+    FilterTimeTypeUnknown      = 0;
+    FilterTimeTypeCreate       = 1;//创建时间
+    FilterTimeTypeWaitCollect  = 2;//待领取时间
+    FilterTimeTypeCollected    = 3;//领取时间
+    FilterTimeTypeProcess      = 4;//处理时间
+    FilterTimeTypeExpired      = 5;//过期时间
+}
+
+enum SignInAwardStatus {
+    SignInAwardStatusUnknown = 0;
+    SignInAwardStatusCollected = 1; //已领取
+    SignInAwardStatusCancel = 2; //已取消
+    SignInAwardStatusWaitCollect = 3; //待领取
+    SignInAwardStatusExpired = 4; //已过期
 }
 
 message BaseResponse {
-  int32 code = 1;
-  string message = 2;
+    int32 code = 1;
+    string message = 2;
 }
 
 // 分页请求
 message Pagination {
-  int64 page = 1;  // 当前页
-  int64 pageSize = 2; // 每页大小
-  int64 total = 3; // 总数
+    int64 page = 1;  // 当前页
+    int64 pageSize = 2; // 每页大小
+    int64 total = 3; // 总数
 }
 
 message GameTypeCreate {
-  string categoryKey = 1;// 游戏大类key， 新创建的活动使用key来区分游戏
-  string gameTypeKey = 2; // 游戏子类key， 新创建的活动使用key来区分游戏
+    string categoryKey = 1;// 游戏大类key， 新创建的活动使用key来区分游戏
+    string gameTypeKey = 2; // 游戏子类key， 新创建的活动使用key来区分游戏
 }
 
 message PromotionCreate {
-  int64 eventStart = 1;
-  int64 eventEnd = 2;
-  int64 memberCreateStart = 3;
-  int64 memberCreateEnd = 4;
-  repeated string currencyCode = 5;//活动所支持的币种
-  repeated int32 typeList = 6;
-  repeated string bankTypeList =16; // 银行类型列表
-  int32 sort = 7;
-  map<string, int64> dailyPromotionLimit = 8;
-  repeated GameTypeCreate gameTypes = 9;//游戏活动的钱都会进入活动钱包，活动钱包下注需要检查活动所支持的游戏
-  PromotionMode mode = 10;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 11;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 12;//首充送专用，是否要求每个币种都完成首充才算完成活动，关于活动完成/退出的条件请查阅相关文档
-  int64 companyId = 13;
-  map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
-  bool autoLottery = 15;//转盘送专用，是否开启自动抽奖
+    int64 eventStart = 1;
+    int64 eventEnd = 2;
+    int64 memberCreateStart = 3;
+    int64 memberCreateEnd = 4;
+    repeated string currencyCode = 5;//活动所支持的币种
+    repeated int32 typeList = 6;
+    repeated string bankTypeList = 16; // 银行类型列表
+    int32 sort = 7;
+    map<string, int64> dailyPromotionLimit = 8;
+    repeated GameTypeCreate gameTypes = 9;//游戏活动的钱都会进入活动钱包，活动钱包下注需要检查活动所支持的游戏
+    PromotionMode mode = 10;// 活动形式 1.现金活动 2.游戏活动
+    PromotionJoinType join = 11;// 参与方式 1.默认参与 2.主动参与
+    bool requireEveryCurrency = 12;//首充送专用，是否要求每个币种都完成首充才算完成活动，关于活动完成/退出的条件请查阅相关文档
+    int64 companyId = 13;
+    map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
+    bool autoLottery = 15;//转盘送专用，是否开启自动抽奖
 }
 
 message DepositPromotionConditionCreate {//不同币种优惠条件下的时间限制、比例、流水倍数、享受优惠次数都是共用的同一个设置，所以condition只会有一个
-  repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;//每个币种的优惠条件
-  int32 totalAmountRequireDateRangeLimit = 2;//总充值金额的时间限制
-  string promotionPercent = 3;//比例优惠金额的比例
-  int32 cashRequireAmountFlowMultiplier = 4;//流水倍数设定的本金倍数
-  int32 promotionRequireAmountFlowMultiplier = 5;//流水倍数设定的活动金的倍数
-  int32 promotionDateRangeLimit = 6;//享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
-  int32 promotionTimesLimit = 7;//享受优惠次数的次数
+    repeated DepositPromotionConditionCurrencyCreate depositPromotionConditionCurrencyList = 1;//每个币种的优惠条件
+    int32 totalAmountRequireDateRangeLimit = 2;//总充值金额的时间限制
+    string promotionPercent = 3;//比例优惠金额的比例
+    int32 cashRequireAmountFlowMultiplier = 4;//流水倍数设定的本金倍数
+    int32 promotionRequireAmountFlowMultiplier = 5;//流水倍数设定的活动金的倍数
+    int32 promotionDateRangeLimit = 6;//享受优惠次数的时间限制，和后者限制一定时间内用户可享受的优惠的次数
+    int32 promotionTimesLimit = 7;//享受优惠次数的次数
 }
 
 message DepositPromotionConditionCurrencyCreate {
-  string currency = 1;//优惠条件的币种
-  int64 amountRequire = 2;//优惠规则中的单笔充值金额
-  int64 totalAmountRequire = 3;//优惠规则中的总充值金额，以上谁是非0就对应哪个优惠规则
-  int64 promotionStable = 4;//固定优惠金额
-  int64 promotionMaxLimit = 5;//单笔优惠金额上限
+    string currency = 1;//优惠条件的币种
+    int64 amountRequire = 2;//优惠规则中的单笔充值金额
+    int64 totalAmountRequire = 3;//优惠规则中的总充值金额，以上谁是非0就对应哪个优惠规则
+    int64 promotionStable = 4;//固定优惠金额
+    int64 promotionMaxLimit = 5;//单笔优惠金额上限
 }
 
 message CreateDepositPromotionRequest {
-  PromotionCreate promotion = 1;
-  repeated DepositPromotionConditionCreate depositPromotionConditionList = 2;
-  repeated int64 depositConfigIdList = 3;//活动限定的充值渠道，非活动限定的充值渠道不纳入计算活动优惠的金额中
-  int64 creatorId = 4;
+    PromotionCreate promotion = 1;
+    repeated DepositPromotionConditionCreate depositPromotionConditionList = 2;
+    repeated int64 depositConfigIdList = 3;//活动限定的充值渠道，非活动限定的充值渠道不纳入计算活动优惠的金额中
+    int64 creatorId = 4;
 }
 
 message DepositPromotionConditionUpdate {//同create
-  repeated DepositPromotionConditionCurrencyUpdate depositPromotionConditionCurrencyList = 1;
-  int32 totalAmountRequireDateRangeLimit = 2;
-  string promotionPercent = 3;
-  int32 cashRequireAmountFlowMultiplier = 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;
-  int32 promotionDateRangeLimit = 6;
-  int32 promotionTimesLimit = 7;
-  int64 id = 8;
+    repeated DepositPromotionConditionCurrencyUpdate depositPromotionConditionCurrencyList = 1;
+    int32 totalAmountRequireDateRangeLimit = 2;
+    string promotionPercent = 3;
+    int32 cashRequireAmountFlowMultiplier = 4;
+    int32 promotionRequireAmountFlowMultiplier = 5;
+    int32 promotionDateRangeLimit = 6;
+    int32 promotionTimesLimit = 7;
+    int64 id = 8;
 }
 
 message DepositPromotionConditionCurrencyUpdate {//同create
-  string currency = 1;
-  int64 amountRequire = 2;
-  int64 totalAmountRequire = 3;
-  int64 promotionStable = 4;
-  int64 promotionMaxLimit = 5;
-  int64 id = 6;
-  int64 conditionId = 7;
+    string currency = 1;
+    int64 amountRequire = 2;
+    int64 totalAmountRequire = 3;
+    int64 promotionStable = 4;
+    int64 promotionMaxLimit = 5;
+    int64 id = 6;
+    int64 conditionId = 7;
 }
 
 message UpdateDepositPromotionRequest {//同create
-  PromotionUpdate promotion = 1;
-  repeated DepositPromotionConditionUpdate depositPromotionConditionList = 2;
-  repeated int64 depositConfigIdList = 3;
-  int64 updaterId = 4;
-  int64 id = 5;
-  int64 promotionId = 6;
+    PromotionUpdate promotion = 1;
+    repeated DepositPromotionConditionUpdate depositPromotionConditionList = 2;
+    repeated int64 depositConfigIdList = 3;
+    int64 updaterId = 4;
+    int64 id = 5;
+    int64 promotionId = 6;
 }
 
 message GameType {//游戏类型
-  int64 id = 1;
-  int64 promotionId = 2;
-  string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
-  string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
-  int64 createTime = 5;
+    int64 id = 1;
+    int64 promotionId = 2;
+    string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
+    string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
+    int64 createTime = 5;
 }
 
 message LocalizedContent {
-  string title = 1;
-  string imageLink = 2;
-  string description = 3;
+    string title = 1;
+    string imageLink = 2;
+    string description = 3;
 }
 
 message Promotion {
-  int64 id = 1;
-  int64 companyId = 21;
-  PromotionType key = 20;//活动类型
-  int64 eventStart = 2;
-  int64 eventEnd = 3;
-  int64 memberCreateStart = 4;
-  int64 memberCreateEnd = 5;
-  repeated string currencyCode = 6;
-  repeated int32 typeList = 7;
-  int32 sort = 8;
-  map<string, int64> dailyPromotionLimit = 9;//弃用
-  bool disabled = 10;
-  repeated GameType gameTypeList = 11;
-  int64 createTime = 12;
-  int64 updateTime = 13;
-  PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 16;//首充送特有的配置，是否是多币种首充
-  string imageLink = 17;
-  string description = 18;
-  string title = 19;
-  map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
-  bool autoLottery = 23;//自动抽奖
-  repeated string bankTypeList = 24; // 银行类型列表
+    int64 id = 1;
+    int64 companyId = 21;
+    PromotionType key = 20;//活动类型
+    int64 eventStart = 2;
+    int64 eventEnd = 3;
+    int64 memberCreateStart = 4;
+    int64 memberCreateEnd = 5;
+    repeated string currencyCode = 6;
+    repeated int32 typeList = 7;
+    int32 sort = 8;
+    map<string, int64> dailyPromotionLimit = 9;//弃用
+    bool disabled = 10;
+    repeated GameType gameTypeList = 11;
+    int64 createTime = 12;
+    int64 updateTime = 13;
+    PromotionMode mode = 14;// 活动形式 1.现金活动 2.游戏活动
+    PromotionJoinType join = 15;// 参与方式 1.默认参与 2.主动参与
+    bool requireEveryCurrency = 16;//首充送特有的配置，是否是多币种首充
+    string imageLink = 17;
+    string description = 18;
+    string title = 19;
+    map<string, LocalizedContent> localizedContents = 22;//本地化多语言支持
+    bool autoLottery = 23;//自动抽奖
+    repeated string bankTypeList = 24; // 银行类型列表
 }
 
 message DepositPromotionConditionCurrency {//参考create
-  int64 id = 1;
-  int64 conditionId = 2;
-  string currency = 3;
-  int64 amountRequire = 4;
-  int64 totalAmountRequire = 5;
-  int64 promotionStable = 6;
-  int64 promotionMaxLimit = 7;
+    int64 id = 1;
+    int64 conditionId = 2;
+    string currency = 3;
+    int64 amountRequire = 4;
+    int64 totalAmountRequire = 5;
+    int64 promotionStable = 6;
+    int64 promotionMaxLimit = 7;
 }
 
 message DepositPromotionCondition {//参考create
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  int32 totalAmountRequireDateRangeLimit = 3;
-  string promotionPercent = 4;
-  int32 cashRequireAmountFlowMultiplier = 5;
-  int32 promotionRequireAmountFlowMultiplier = 6;
-  int32 promotionDateRangeLimit = 7;
-  int32 promotionTimesLimit = 8;
-  repeated DepositPromotionConditionCurrency depositPromotionConditionCurrencyList = 9;
-  int64 createTime = 10;
-  int64 updateTime = 11;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    int32 totalAmountRequireDateRangeLimit = 3;
+    string promotionPercent = 4;
+    int32 cashRequireAmountFlowMultiplier = 5;
+    int32 promotionRequireAmountFlowMultiplier = 6;
+    int32 promotionDateRangeLimit = 7;
+    int32 promotionTimesLimit = 8;
+    repeated DepositPromotionConditionCurrency depositPromotionConditionCurrencyList = 9;
+    int64 createTime = 10;
+    int64 updateTime = 11;
 }
 
 message DepositPromotion {
-  int64 id = 1;
-  int64 promotionId = 2;
-  Promotion promotion = 3;
-  repeated DepositPromotionCondition depositPromotionConditionList = 4;
-  repeated int64 depositConfigIdList = 5;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
+    int64 id = 1;
+    int64 promotionId = 2;
+    Promotion promotion = 3;
+    repeated DepositPromotionCondition depositPromotionConditionList = 4;
+    repeated int64 depositConfigIdList = 5;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
 }
 
 message CreateDepositPromotionResponse {
-  BaseResponse baseResp = 1;
-  DepositPromotion depositPromotion = 2;
+    BaseResponse baseResp = 1;
+    DepositPromotion depositPromotion = 2;
 }
 
 message ListPromotionRequest {
-  int32 type = 2;
-  Pagination pagination = 1;
-  int64 companyId = 3;
-  bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
-  repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
+    int32 type = 2;
+    Pagination pagination = 1;
+    int64 companyId = 3;
+    bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
+    repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
 }
 
 message ListPromotionResponse {
-  BaseResponse baseResp = 1;
-  repeated Promotion promotionList = 2;
-  Pagination pagination = 3;
+    BaseResponse baseResp = 1;
+    repeated Promotion promotionList = 2;
+    Pagination pagination = 3;
 }
 
 message ListValidPromotionRequest {
-  int64 companyId = 1;
-  repeated int64 promotionIds = 2;
-  repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
+    int64 companyId = 1;
+    repeated int64 promotionIds = 2;
+    repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
 }
 
 message ListValidPromotionResponse {
-  BaseResponse baseResp = 1;
-  repeated Promotion promotionList = 2;
+    BaseResponse baseResp = 1;
+    repeated Promotion promotionList = 2;
 }
 
 message GetPromotionRequest {
-  int64 id = 1;
-  PromotionType key = 2;
+    int64 id = 1;
+    PromotionType key = 2;
 }
 
 message GetPromotionResponse {
-  BaseResponse baseResp = 1;
-  DepositPromotion depositPromotion = 2;
-  RegisterPromotion registerPromotion = 3;
-  FirstDepositPromotion firstDepositPromotion = 4;
-  InvitationPromotion invitationPromotion = 5;
-  LuckyWheelPromotion luckyWheelPromotion = 6;
-  ExternalPromotion externalPromotion = 7;
+    BaseResponse baseResp = 1;
+    DepositPromotion depositPromotion = 2;
+    RegisterPromotion registerPromotion = 3;
+    FirstDepositPromotion firstDepositPromotion = 4;
+    InvitationPromotion invitationPromotion = 5;
+    LuckyWheelPromotion luckyWheelPromotion = 6;
+    ExternalPromotion externalPromotion = 7;
+    SignInPromotion signInPromotion = 8;
 }
 
 message RegisterPromotion {
-  int64 id = 1;
-  int64 promotionId = 2;
-  Promotion promotion = 3;
-  repeated RegisterPromotionCondition registerPromotionConditionList = 4;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
+    int64 id = 1;
+    int64 promotionId = 2;
+    Promotion promotion = 3;
+    repeated RegisterPromotionCondition registerPromotionConditionList = 4;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
 }
 
 message FirstDepositPromotion {
-  int64 id = 1;
-  int64 promotionId = 2;
-  Promotion promotion = 3;
-  repeated FirstDepositPromotionCondition firstDepositPromotionConditionList = 4;
-  repeated int64 depositConfigIdList = 5;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
+    int64 id = 1;
+    int64 promotionId = 2;
+    Promotion promotion = 3;
+    repeated FirstDepositPromotionCondition firstDepositPromotionConditionList = 4;
+    repeated int64 depositConfigIdList = 5;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
 }
 
 message FirstDepositPromotionConditionCreate {//每个首充送只有一个condition
-  int32 promotionPercent = 1;//比例优惠的比例
-  int32 cashRequireAmountFlowMultiplier = 2;//流水倍数的本金倍数
-  int32 promotionRequireAmountFlowMultiplier = 3;//流水倍数的活动金倍数
-  repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
-  bool requireEveryCurrency = 5;//首充送完成活动的条件是首笔订单还是多币种首笔订单
+    int32 promotionPercent = 1;//比例优惠的比例
+    int32 cashRequireAmountFlowMultiplier = 2;//流水倍数的本金倍数
+    int32 promotionRequireAmountFlowMultiplier = 3;//流水倍数的活动金倍数
+    repeated FirstDepositPromotionConditionCurrencyCreate firstDepositPromotionConditionCurrencyList = 4;
+    bool requireEveryCurrency = 5;//首充送完成活动的条件是首笔订单还是多币种首笔订单
 }
 
 message FirstDepositPromotionConditionCurrencyCreate {
-  string currency = 1;//币种
-  int64 amountRequire = 2;//优惠规则中的存款金额
-  int64 promotionStable = 3;//优惠形式中的固定优惠金额，和condition中的promotionPercent决定是哪种优惠形式
-  int64 promotionMaxLimit = 4;//优惠形式中的比例优惠金额的单笔优惠金额上限
+    string currency = 1;//币种
+    int64 amountRequire = 2;//优惠规则中的存款金额
+    int64 promotionStable = 3;//优惠形式中的固定优惠金额，和condition中的promotionPercent决定是哪种优惠形式
+    int64 promotionMaxLimit = 4;//优惠形式中的比例优惠金额的单笔优惠金额上限
 }
 
 message FirstDepositPromotionCondition {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  int32 promotionPercent = 3;
-  repeated FirstDepositPromotionConditionCurrency firstDepositPromotionConditionCurrencyList = 4;
-  int32 cashRequireAmountFlowMultiplier = 5;
-  int32 promotionRequireAmountFlowMultiplier = 6;
-  int64 createTime = 7;
-  int64 updateTime = 8;
-  bool requireEveryCurrency = 9;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    int32 promotionPercent = 3;
+    repeated FirstDepositPromotionConditionCurrency firstDepositPromotionConditionCurrencyList = 4;
+    int32 cashRequireAmountFlowMultiplier = 5;
+    int32 promotionRequireAmountFlowMultiplier = 6;
+    int64 createTime = 7;
+    int64 updateTime = 8;
+    bool requireEveryCurrency = 9;
 }
 
 message FirstDepositPromotionConditionCurrency {
-  int64 id = 1;
-  int64 conditionId = 2;
-  string currency = 3;
-  int64 amountRequire = 4;
-  int64 promotionStable = 5;
-  int64 promotionMaxLimit = 6;
+    int64 id = 1;
+    int64 conditionId = 2;
+    string currency = 3;
+    int64 amountRequire = 4;
+    int64 promotionStable = 5;
+    int64 promotionMaxLimit = 6;
 }
 
 message CreateFirstDepositPromotionRequest {
-  PromotionCreate promotion = 1;
-  repeated FirstDepositPromotionConditionCreate firstDepositPromotionConditionList = 2;
-  repeated int64 depositConfigIdList = 3;
-  int64 creatorId = 4;
+    PromotionCreate promotion = 1;
+    repeated FirstDepositPromotionConditionCreate firstDepositPromotionConditionList = 2;
+    repeated int64 depositConfigIdList = 3;
+    int64 creatorId = 4;
 }
 
 message FirstDepositPromotionConditionUpdate {
-  int32 promotionPercent = 1;
-  int32 cashRequireAmountFlowMultiplier = 2;
-  int32 promotionRequireAmountFlowMultiplier = 3;
-  repeated FirstDepositPromotionConditionCurrencyUpdate firstDepositPromotionConditionCurrencyList = 4;
-  int64 id = 5;
+    int32 promotionPercent = 1;
+    int32 cashRequireAmountFlowMultiplier = 2;
+    int32 promotionRequireAmountFlowMultiplier = 3;
+    repeated FirstDepositPromotionConditionCurrencyUpdate firstDepositPromotionConditionCurrencyList = 4;
+    int64 id = 5;
 }
 
 message FirstDepositPromotionConditionCurrencyUpdate {
-  string currency = 1;
-  int64 amountRequire = 2;
-  int64 promotionStable = 3;
-  int64 promotionMaxLimit = 4;
-  int64 id = 5;
-  int64 conditionId = 6;
+    string currency = 1;
+    int64 amountRequire = 2;
+    int64 promotionStable = 3;
+    int64 promotionMaxLimit = 4;
+    int64 id = 5;
+    int64 conditionId = 6;
 }
 
 message UpdateFirstDepositPromotionRequest {
-  PromotionUpdate promotion = 1;
-  repeated FirstDepositPromotionConditionUpdate firstDepositPromotionConditionList = 2;
-  repeated int64 depositConfigIdList = 3;
-  int64 updaterId = 4;
-  int64 id = 5;
-  int64 promotionId = 6;
+    PromotionUpdate promotion = 1;
+    repeated FirstDepositPromotionConditionUpdate firstDepositPromotionConditionList = 2;
+    repeated int64 depositConfigIdList = 3;
+    int64 updaterId = 4;
+    int64 id = 5;
+    int64 promotionId = 6;
 }
 
 message CreateFirstDepositPromotionResponse {
-  BaseResponse baseResp = 1;
-  FirstDepositPromotion firstDepositPromotion = 2;
+    BaseResponse baseResp = 1;
+    FirstDepositPromotion firstDepositPromotion = 2;
 }
 
 message RegisterPromotionCondition {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  int64 memberCreateStart = 3;
-  int64 memberCreateEnd = 8;
-  repeated RegisterPromotionConditionCurrency registerPromotionConditionCurrencyList = 5;
-  int32 promotionRequireAmountFlowMultiplier = 4;
-  int64 createTime = 6;
-  int64 updateTime = 7;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    int64 memberCreateStart = 3;
+    int64 memberCreateEnd = 8;
+    repeated RegisterPromotionConditionCurrency registerPromotionConditionCurrencyList = 5;
+    int32 promotionRequireAmountFlowMultiplier = 4;
+    int64 createTime = 6;
+    int64 updateTime = 7;
 }
 
 message RegisterPromotionConditionCurrency {
-  int64 id = 1;
-  int64 conditionId = 2;
-  string currency = 3;
-  int64 promotionStable = 4;
+    int64 id = 1;
+    int64 conditionId = 2;
+    string currency = 3;
+    int64 promotionStable = 4;
 }
 
 message RegisterPromotionConditionCreate {//condition只会有一个
-  int64 memberCreateStart = 4;
-  int64 memberCreateEnd = 5;
-  repeated RegisterPromotionConditionCurrencyCreate registerPromotionConditionCurrencyList = 3;
-  int32 promotionRequireAmountFlowMultiplier = 2;//优惠形式的流水倍数
+    int64 memberCreateStart = 4;
+    int64 memberCreateEnd = 5;
+    repeated RegisterPromotionConditionCurrencyCreate registerPromotionConditionCurrencyList = 3;
+    int32 promotionRequireAmountFlowMultiplier = 2;//优惠形式的流水倍数
 }
 
 message RegisterPromotionConditionCurrencyCreate {
-  string currency = 1;//币种
-  int64 promotionStable = 2;//固定优惠金额
+    string currency = 1;//币种
+    int64 promotionStable = 2;//固定优惠金额
 }
 
 message CreateRegisterPromotionRequest {
-  PromotionCreate promotion = 1;
-  repeated RegisterPromotionConditionCreate registerPromotionConditionList = 2;
-  int64 creatorId = 4;
+    PromotionCreate promotion = 1;
+    repeated RegisterPromotionConditionCreate registerPromotionConditionList = 2;
+    int64 creatorId = 4;
 }
 
 message CreateRegisterPromotionResponse {
-  BaseResponse baseResp = 1;
-  RegisterPromotion registerPromotion = 2;
+    BaseResponse baseResp = 1;
+    RegisterPromotion registerPromotion = 2;
 }
 
 message InvitationPromotion {
-  int64 id = 1;
-  int64 promotionId = 2;
-  Promotion promotion = 3;
-  repeated InvitePromotionCondition invitePromotionConditionList = 4;
-  InvitePromotionCustom invitePromotionCustom = 5;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
+    int64 id = 1;
+    int64 promotionId = 2;
+    Promotion promotion = 3;
+    repeated InvitePromotionCondition invitePromotionConditionList = 4;
+    InvitePromotionCustom invitePromotionCustom = 5;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
 }
 
 message InvitePromotionCondition {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  int32 minInvitees = 3;
-  int32 maxInvitees = 4;
-  repeated InvitePromotionConditionCurrency invitePromotionConditionCurrencyList = 5;
-  int32 promotionRequireAmountFlowMultiplier = 6;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    int32 minInvitees = 3;
+    int32 maxInvitees = 4;
+    repeated InvitePromotionConditionCurrency invitePromotionConditionCurrencyList = 5;
+    int32 promotionRequireAmountFlowMultiplier = 6;
 }
 
 message InvitePromotionConditionCurrency {
-  int64 id = 1;
-  int64 conditionId = 2;
-  string currency = 3;
-  int64 depositAmountThreshold = 4;
-  int64 betAmountThreshold = 5;
-  int64 rewardAmountPerInvitee = 6;
+    int64 id = 1;
+    int64 conditionId = 2;
+    string currency = 3;
+    int64 depositAmountThreshold = 4;
+    int64 betAmountThreshold = 5;
+    int64 rewardAmountPerInvitee = 6;
 }
 
 message InvitePromotionConditionCreate {//邀请送会有多个condition
-  int32 minInvitees = 1;//累计达标被推荐人的最小人数
-  int32 maxInvitees = 2;//累计达标被推荐人的最大人数
-  repeated InvitePromotionConditionCurrencyCreate invitePromotionConditionCurrencyList = 3;
-  int32 promotionRequireAmountFlowMultiplier = 4;
+    int32 minInvitees = 1;//累计达标被推荐人的最小人数
+    int32 maxInvitees = 2;//累计达标被推荐人的最大人数
+    repeated InvitePromotionConditionCurrencyCreate invitePromotionConditionCurrencyList = 3;
+    int32 promotionRequireAmountFlowMultiplier = 4;
 }
 
 message InvitePromotionConditionCurrencyCreate {
-  string currency = 1;//币种
-  int64 depositAmountThreshold = 2;//每位被推荐人累计充值的要求
-  int64 betAmountThreshold = 3;//每位被推荐人累计下注的要求
-  int64 rewardAmountPerInvitee = 4;//达到要求后给邀请人下方的活动金
+    string currency = 1;//币种
+    int64 depositAmountThreshold = 2;//每位被推荐人累计充值的要求
+    int64 betAmountThreshold = 3;//每位被推荐人累计下注的要求
+    int64 rewardAmountPerInvitee = 4;//达到要求后给邀请人下方的活动金
 }
 
 message InvitePromotionCustom {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  repeated int32 applicableUserTypes = 3;
-  bool isInviteePromotionOn = 4;
-  int32 dateRangeLimit = 5;
-  repeated InvitePromotionCustomCurrency invitePromotionCustomCurrencyList = 6;
-  int32 promotionRequireAmountFlowMultiplier = 7;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    repeated int32 applicableUserTypes = 3;
+    bool isInviteePromotionOn = 4;
+    int32 dateRangeLimit = 5;
+    repeated InvitePromotionCustomCurrency invitePromotionCustomCurrencyList = 6;
+    int32 promotionRequireAmountFlowMultiplier = 7;
 }
 
 message InvitePromotionCustomCurrency {
-  int64 id = 1;
-  int64 invitePromotionCustomId = 2;
-  string currency = 3;
-  int64 depositThreshold = 4;
-  int64 betThreshold = 5;
-  int64 rewardAmount = 6;
+    int64 id = 1;
+    int64 invitePromotionCustomId = 2;
+    string currency = 3;
+    int64 depositThreshold = 4;
+    int64 betThreshold = 5;
+    int64 rewardAmount = 6;
 }
 
 message InvitePromotionCustomCreate {//邀请送独有的被推荐人的优惠设置
-  repeated int32 applicableUserTypes = 1;//可以参加推荐人用户的类型
-  bool isInviteePromotionOn = 2;//是否开启给被推荐人的奖励
-  int32 dateRangeLimit = 3;//被推荐人注册后的天数要求
-  repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList = 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;//发给被推荐人的奖金的流水倍数
+    repeated int32 applicableUserTypes = 1;//可以参加推荐人用户的类型
+    bool isInviteePromotionOn = 2;//是否开启给被推荐人的奖励
+    int32 dateRangeLimit = 3;//被推荐人注册后的天数要求
+    repeated InvitePromotionCustomCurrencyCreate invitePromotionCustomCurrencyList = 4;
+    int32 promotionRequireAmountFlowMultiplier = 5;//发给被推荐人的奖金的流水倍数
 }
 
 message InvitePromotionCustomCurrencyCreate {//跟每个币种一一对应的奖励设置
-  string currency = 1;
-  int64 depositThreshold = 2;//累计充值要求
-  int64 betThreshold = 3;//累计下注要求
-  int64 rewardAmount = 4;//获得的奖金
+    string currency = 1;
+    int64 depositThreshold = 2;//累计充值要求
+    int64 betThreshold = 3;//累计下注要求
+    int64 rewardAmount = 4;//获得的奖金
 }
 
 message CreateInvitationPromotionRequest {
-  PromotionCreate promotion = 1;
-  repeated InvitePromotionConditionCreate invitePromotionConditionList = 2;
-  InvitePromotionCustomCreate invitePromotionCustom = 3;
-  int64 creatorId = 4;
+    PromotionCreate promotion = 1;
+    repeated InvitePromotionConditionCreate invitePromotionConditionList = 2;
+    InvitePromotionCustomCreate invitePromotionCustom = 3;
+    int64 creatorId = 4;
 }
 
 message CreateInvitationPromotionResponse {
-  BaseResponse baseResp = 1;
-  InvitationPromotion invitationPromotion = 2;
+    BaseResponse baseResp = 1;
+    InvitationPromotion invitationPromotion = 2;
 }
 
 message LuckyWheelPromotionPrize {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  int64 amount = 3;
-  int32 promotionRequireAmountFlowMultiplier = 4;
-  int32 probability = 5;
-  int64 amountLimit = 6;
-  int64 amountAwarded = 7;
-  string currency = 8;
-  int32 timesLimit = 9;
-  int32 timesAwarded = 10;
-  int32 AwardedResetPeriod = 11;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    int64 amount = 3;
+    int32 promotionRequireAmountFlowMultiplier = 4;
+    int32 probability = 5;
+    int64 amountLimit = 6;
+    int64 amountAwarded = 7;
+    string currency = 8;
+    int32 timesLimit = 9;
+    int32 timesAwarded = 10;
+    int32 AwardedResetPeriod = 11;
 }
 
 message LuckyWheelPromotionCondition {
-  int64 id = 1;
-  int64 promotionReferId = 2;
-  repeated LuckyWheelPromotionConditionCurrency luckyWheelPromotionConditionCurrency = 3;
-  string currency = 4;
-  bool limitedAward = 5;
-  int32 dailyTimesLimit = 6;
-  int32 weeklyTimesLimit = 7;
-  int32 monthlyTimesLimit = 8;
+    int64 id = 1;
+    int64 promotionReferId = 2;
+    repeated LuckyWheelPromotionConditionCurrency luckyWheelPromotionConditionCurrency = 3;
+    string currency = 4;
+    bool limitedAward = 5;
+    int32 dailyTimesLimit = 6;
+    int32 weeklyTimesLimit = 7;
+    int32 monthlyTimesLimit = 8;
 }
 
 message LuckyWheelPromotionConditionCurrency {
-  int64 id = 1;
-  int64 conditionId = 2;
-  string currency = 3;
-  int64 amountRequire = 4;// 单笔充值额
-  int64 totalAmountRequire = 5;// 总充值金额
-  int64 totalFlowAmountRequire = 6;// 流水要求
-  int64 promotionStable = 7; //抽奖次数
+    int64 id = 1;
+    int64 conditionId = 2;
+    string currency = 3;
+    int64 amountRequire = 4;// 单笔充值额
+    int64 totalAmountRequire = 5;// 总充值金额
+    int64 totalFlowAmountRequire = 6;// 流水要求
+    int64 promotionStable = 7; //抽奖次数
 }
 
 message LuckyWheelPromotion {
-  int64 id = 1;
-  int64 promotionId = 2;
-  Promotion promotion = 3;
-  repeated LuckyWheelPromotionCondition luckyWheelPromotionConditionList = 4;
-  repeated LuckyWheelPromotionPrize luckyWheelPromotionPrizeList = 5;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
-  int64 drawEndTime = 10;
+    int64 id = 1;
+    int64 promotionId = 2;
+    Promotion promotion = 3;
+    repeated LuckyWheelPromotionCondition luckyWheelPromotionConditionList = 4;
+    repeated LuckyWheelPromotionPrize luckyWheelPromotionPrizeList = 5;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
+    int64 drawEndTime = 10;
 }
 
 message LuckyWheelPromotionPrizeCreate {
-  int64 amount = 1;
-  int32 promotionRequireAmountFlowMultiplier = 2;
-  int32 probability = 3;
-  int64 amountLimit = 4;
-  string currency = 5;
-  int32 timesLimit = 6;
-  int32 AwardedResetPeriod = 7;
+    int64 amount = 1;
+    int32 promotionRequireAmountFlowMultiplier = 2;
+    int32 probability = 3;
+    int64 amountLimit = 4;
+    string currency = 5;
+    int32 timesLimit = 6;
+    int32 AwardedResetPeriod = 7;
 }
 
 message LuckyWheelPromotionConditionCreate {//转盘送的优惠条件是每个币种对应一个condition
-  repeated LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;//活动抽奖次数的条件
-  string currency = 2;//币种
-  bool limitedAward = 3;//是否开始限制中奖
-  int32 dailyTimesLimit = 4;//每日限制
-  int32 weeklyTimesLimit = 5;//每周限制
-  int32 monthlyTimesLimit = 6;//每月限制
+    repeated LuckyWheelPromotionConditionCurrencyCreate luckyWheelPromotionConditionCurrency = 1;//活动抽奖次数的条件
+    string currency = 2;//币种
+    bool limitedAward = 3;//是否开始限制中奖
+    int32 dailyTimesLimit = 4;//每日限制
+    int32 weeklyTimesLimit = 5;//每周限制
+    int32 monthlyTimesLimit = 6;//每月限制
 }
 
 message LuckyWheelPromotionConditionCurrencyCreate {
-  int64 amountRequire = 1;// 单笔充值额
-  int64 totalAmountRequire = 2;// 总充值金额
-  int64 totalFlowAmountRequire = 3;// 流水要求
-  int64 promotionStable = 4; //抽奖次数
+    int64 amountRequire = 1;// 单笔充值额
+    int64 totalAmountRequire = 2;// 总充值金额
+    int64 totalFlowAmountRequire = 3;// 流水要求
+    int64 promotionStable = 4; //抽奖次数
 }
 
 message CreateLuckyWheelPromotionRequest {
-  PromotionCreate promotion = 1;
-  repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;//优惠条件设置
-  repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;//奖金设置，其实应该放在优惠条件中，这里前端会一起把多个币种的奖金设置一起传过来
-  int64 creatorId = 4;
-  int64 drawEndTime = 5;
+    PromotionCreate promotion = 1;
+    repeated LuckyWheelPromotionConditionCreate luckyWheelPromotionConditionList = 2;//优惠条件设置
+    repeated LuckyWheelPromotionPrizeCreate luckyWheelPromotionPrizeList = 3;//奖金设置，其实应该放在优惠条件中，这里前端会一起把多个币种的奖金设置一起传过来
+    int64 creatorId = 4;
+    int64 drawEndTime = 5;
 }
 
 message CreateLuckyWheelPromotionResponse {
-  BaseResponse baseResp = 1;
-  LuckyWheelPromotion luckyWheelPromotion = 2;
+    BaseResponse baseResp = 1;
+    LuckyWheelPromotion luckyWheelPromotion = 2;
 }
 
 message DrawLuckyWheelRequest {
-  int64 promotionId = 1;
-  int64 promotionReferId = 2;
-  int64 userId = 3;
-  string currency = 4;
-  string timezone = 5;
+    int64 promotionId = 1;
+    int64 promotionReferId = 2;
+    int64 userId = 3;
+    string currency = 4;
+    string timezone = 5;
 }
 
 message DrawLuckyWheelResponse {
-  BaseResponse baseResp = 1;
-  LuckyWheelPromotionPrize prize = 2;
+    BaseResponse baseResp = 1;
+    LuckyWheelPromotionPrize prize = 2;
 }
 
 message DeletePromotionReferRequest {
-  int64 promotionId = 1;
-  int64 userId = 2;
+    int64 promotionId = 1;
+    int64 userId = 2;
 }
 
 message DeletePromotionReferResponse {
-  BaseResponse baseResp = 1;
+    BaseResponse baseResp = 1;
 }
 
 message ListInteractivePromotionsRequest {
-  int64 companyId = 1;
-  repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
+    int64 companyId = 1;
+    repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
 }
 
 message ListInteractivePromotionResponse {
-  BaseResponse baseResp = 1;
-  LuckyWheelPromotion luckyWheelPromotion = 2;
-  // 添加其他交互性活动 比如签到活动等
+    BaseResponse baseResp = 1;
+    LuckyWheelPromotion luckyWheelPromotion = 2;
+    // 添加其他交互性活动 比如签到活动等
 }
 
 message GetLuckyWheelUserSpinsRequest {//获取用户转盘抽奖次数
-  int64 userId = 1;
-  int64 promotionId = 2;
-  string timezone = 3;
-  string currency = 4;
+    int64 userId = 1;
+    int64 promotionId = 2;
+    string timezone = 3;
+    string currency = 4;
 }
 
 message GetLuckyWheelUserSpinsResponse {
-  BaseResponse baseResp = 1;
-  int32 totalSpins = 2;
-  int32 todaySpins = 3;
+    BaseResponse baseResp = 1;
+    int32 totalSpins = 2;
+    int32 todaySpins = 3;
 }
 
 message GetUserLuckyWheelStatusRequest {//批量获取用户转盘的参与状态
-  repeated int64 UserIds = 1; //用户id
-  map<int64, int64> UserCreateTime = 2;
-  int64 CompanyId = 3;
+    repeated int64 UserIds = 1; //用户id
+    map<int64, int64> UserCreateTime = 2;
+    int64 CompanyId = 3;
 }
 
 message GetUserLuckyWheelStatusResponse {
-  BaseResponse baseResp = 1;
-  map<int64, PromotionStatus> promotionMap = 2;
-  map<int64, int64> joinTimeMap = 3;
-  repeated string bankTypeList = 4;
+    BaseResponse baseResp = 1;
+    map<int64, PromotionStatus> promotionMap = 2;
+    map<int64, int64> joinTimeMap = 3;
+    repeated string bankTypeList = 4;
 }
 
 message ListPromotionByTransactionIdsRequest {
-  repeated string transactionIds = 1;
+    repeated string transactionIds = 1;
 }
 
 message ListPromotionByTransactionIdsResponse {
-  BaseResponse baseResp = 1;
-  map<string, Promotion> promotionMap = 2;
+    BaseResponse baseResp = 1;
+    map<string, Promotion> promotionMap = 2;
 }
 
 message UpdateRegisterPromotionRequest {
-  int64 id = 1;
-  PromotionUpdate promotion = 2;
-  repeated RegisterPromotionConditionUpdate registerPromotionConditionList = 3;
-  int64 updaterId = 4;
+    int64 id = 1;
+    PromotionUpdate promotion = 2;
+    repeated RegisterPromotionConditionUpdate registerPromotionConditionList = 3;
+    int64 updaterId = 4;
 }
 
 message PromotionUpdate {
-  int64 id = 1;
-  int64 companyId = 2;
-  int64 eventStart = 3;
-  int64 eventEnd = 4;
-  int64 memberCreateStart = 5;
-  int64 memberCreateEnd = 6;
-  repeated string currencyCode = 7;
-  repeated int32 typeList = 8;
-  repeated string bankTypeList =17; // 银行类型列表
-  int32 sort = 9;
-  map<string, int64> dailyPromotionLimit = 10;
-  repeated GameTypeUpdate gameTypes = 11;
-  PromotionMode mode = 12;// 活动形式 1.现金活动 2.游戏活动
-  PromotionJoinType join = 13;// 参与方式 1.默认参与 2.主动参与
-  bool requireEveryCurrency = 14;
-  bool autoLottery = 16;//自动抽奖
-  map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
+    int64 id = 1;
+    int64 companyId = 2;
+    int64 eventStart = 3;
+    int64 eventEnd = 4;
+    int64 memberCreateStart = 5;
+    int64 memberCreateEnd = 6;
+    repeated string currencyCode = 7;
+    repeated int32 typeList = 8;
+    repeated string bankTypeList = 17; // 银行类型列表
+    int32 sort = 9;
+    map<string, int64> dailyPromotionLimit = 10;
+    repeated GameTypeUpdate gameTypes = 11;
+    PromotionMode mode = 12;// 活动形式 1.现金活动 2.游戏活动
+    PromotionJoinType join = 13;// 参与方式 1.默认参与 2.主动参与
+    bool requireEveryCurrency = 14;
+    bool autoLottery = 16;//自动抽奖
+    map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
 }
 
 message GameTypeUpdate {
-  int64 id = 1;
-  int64 promotionId = 2;
-  string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
-  string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
+    int64 id = 1;
+    int64 promotionId = 2;
+    string categoryKey = 3;// 游戏大类key， 新创建的活动使用key来区分游戏
+    string gameTypeKey = 4; // 游戏子类key， 新创建的活动使用key来区分游戏
 }
 
 message RegisterPromotionConditionUpdate {
-  int64 id = 1;
-  int64 memberCreateStart = 2;
-  int64 memberCreateEnd = 3;
-  repeated RegisterPromotionConditionCurrencyUpdate registerPromotionConditionCurrencyList = 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;
+    int64 id = 1;
+    int64 memberCreateStart = 2;
+    int64 memberCreateEnd = 3;
+    repeated RegisterPromotionConditionCurrencyUpdate registerPromotionConditionCurrencyList = 4;
+    int32 promotionRequireAmountFlowMultiplier = 5;
 }
 
 message RegisterPromotionConditionCurrencyUpdate {
-  int64 id = 1;
-  string currency = 2;
-  int64 promotionStable = 3;
+    int64 id = 1;
+    string currency = 2;
+    int64 promotionStable = 3;
 }
 
 message UpdateRegisterPromotionResponse {
-  BaseResponse baseResp = 1;
-  RegisterPromotion registerPromotion = 2;
+    BaseResponse baseResp = 1;
+    RegisterPromotion registerPromotion = 2;
 }
 
 message InvitePromotionConditionUpdate {
-  int64 id = 1;
-  int32 minInvitees = 2;
-  int32 maxInvitees = 3;
-  repeated InvitePromotionConditionCurrencyUpdate invitePromotionConditionCurrencyList = 4;
-  int32 promotionRequireAmountFlowMultiplier = 5;
+    int64 id = 1;
+    int32 minInvitees = 2;
+    int32 maxInvitees = 3;
+    repeated InvitePromotionConditionCurrencyUpdate invitePromotionConditionCurrencyList = 4;
+    int32 promotionRequireAmountFlowMultiplier = 5;
 }
 
 message InvitePromotionConditionCurrencyUpdate {
-  int64 id = 1;
-  string currency = 2;
-  int64 depositAmountThreshold = 3;
-  int64 betAmountThreshold = 4;
-  int64 rewardAmountPerInvitee = 5;
+    int64 id = 1;
+    string currency = 2;
+    int64 depositAmountThreshold = 3;
+    int64 betAmountThreshold = 4;
+    int64 rewardAmountPerInvitee = 5;
 }
 
 message InvitePromotionCustomUpdate {
-  int64 id = 1;
-  repeated int32 applicableUserTypes = 2;
-  bool isInviteePromotionOn = 3;
-  int32 dateRangeLimit = 4;
-  repeated InvitePromotionCustomCurrencyUpdate invitePromotionCustomCurrencyList = 5;
-  int32 promotionRequireAmountFlowMultiplier = 6;
+    int64 id = 1;
+    repeated int32 applicableUserTypes = 2;
+    bool isInviteePromotionOn = 3;
+    int32 dateRangeLimit = 4;
+    repeated InvitePromotionCustomCurrencyUpdate invitePromotionCustomCurrencyList = 5;
+    int32 promotionRequireAmountFlowMultiplier = 6;
 }
 
 message InvitePromotionCustomCurrencyUpdate {
-  int64 id = 1;
-  string currency = 2;
-  int64 depositThreshold = 3;
-  int64 betThreshold = 4;
-  int64 rewardAmount = 5;
+    int64 id = 1;
+    string currency = 2;
+    int64 depositThreshold = 3;
+    int64 betThreshold = 4;
+    int64 rewardAmount = 5;
 }
 
 message UpdateInvitationPromotionRequest {
-  int64 id = 1;
-  int64 promotionId = 2;
-  PromotionUpdate promotion = 3;
-  repeated InvitePromotionConditionUpdate invitePromotionConditionList = 4;
-  InvitePromotionCustomUpdate invitePromotionCustom = 5;
-  int64 updaterId = 7;
+    int64 id = 1;
+    int64 promotionId = 2;
+    PromotionUpdate promotion = 3;
+    repeated InvitePromotionConditionUpdate invitePromotionConditionList = 4;
+    InvitePromotionCustomUpdate invitePromotionCustom = 5;
+    int64 updaterId = 7;
 }
 
 message UpdateInvitationPromotionResponse {
-  BaseResponse baseResp = 1;
-  InvitationPromotion invitationPromotion = 2;
+    BaseResponse baseResp = 1;
+    InvitationPromotion invitationPromotion = 2;
 }
 
 message LuckyWheelPromotionPrizeUpdate {
-  int64 id = 1;
-  int64 amount = 2;
-  int32 promotionRequireAmountFlowMultiplier = 3;
-  int32 probability = 4;
-  int64 amountLimit = 5;
-  string currency = 6;
-  int32 timesLimit = 7;
-  int32 AwardedResetPeriod = 8;
+    int64 id = 1;
+    int64 amount = 2;
+    int32 promotionRequireAmountFlowMultiplier = 3;
+    int32 probability = 4;
+    int64 amountLimit = 5;
+    string currency = 6;
+    int32 timesLimit = 7;
+    int32 AwardedResetPeriod = 8;
 }
 
 message LuckyWheelPromotionConditionUpdate {
-  int64 id = 1;
-  repeated LuckyWheelPromotionConditionCurrencyUpdate luckyWheelPromotionConditionCurrency = 2;
-  string currency = 3;
-  bool limitedAward = 4;
-  int32 dailyTimesLimit = 5;
-  int32 weeklyTimesLimit = 6;
-  int32 monthlyTimesLimit = 7;
+    int64 id = 1;
+    repeated LuckyWheelPromotionConditionCurrencyUpdate luckyWheelPromotionConditionCurrency = 2;
+    string currency = 3;
+    bool limitedAward = 4;
+    int32 dailyTimesLimit = 5;
+    int32 weeklyTimesLimit = 6;
+    int32 monthlyTimesLimit = 7;
 }
 
 message LuckyWheelPromotionConditionCurrencyUpdate {
-  int64 id = 1;
-  int64 amountRequire = 2;// 单笔充值额
-  int64 totalAmountRequire = 3;// 总充值金额
-  int64 totalFlowAmountRequire = 4;// 流水要求
-  int64 promotionStable = 5; //抽奖次数
+    int64 id = 1;
+    int64 amountRequire = 2;// 单笔充值额
+    int64 totalAmountRequire = 3;// 总充值金额
+    int64 totalFlowAmountRequire = 4;// 流水要求
+    int64 promotionStable = 5; //抽奖次数
 }
 
 message UpdateLuckyWheelPromotionRequest {
-  int64 id = 1;
-  PromotionUpdate promotion = 2;
-  repeated LuckyWheelPromotionConditionUpdate luckyWheelPromotionConditionList = 3;
-  repeated LuckyWheelPromotionPrizeUpdate luckyWheelPromotionPrizeList = 4;
-  int64 updaterId = 5;
-  int64 createTime = 6;
-  int64 updateTime = 7;
-  int64 drawEndTime = 8;
+    int64 id = 1;
+    PromotionUpdate promotion = 2;
+    repeated LuckyWheelPromotionConditionUpdate luckyWheelPromotionConditionList = 3;
+    repeated LuckyWheelPromotionPrizeUpdate luckyWheelPromotionPrizeList = 4;
+    int64 updaterId = 5;
+    int64 createTime = 6;
+    int64 updateTime = 7;
+    int64 drawEndTime = 8;
 }
 
 message UpdateLuckyWheelPromotionResponse {
-  BaseResponse baseResp = 1;
-  LuckyWheelPromotion luckyWheelPromotion = 2;
+    BaseResponse baseResp = 1;
+    LuckyWheelPromotion luckyWheelPromotion = 2;
 }
 
-message GetPromotionByTransactionUniqueKeyRequest{
-  string transactionUniqueKey = 1;
+message GetPromotionByTransactionUniqueKeyRequest {
+    string transactionUniqueKey = 1;
 }
 
-message GetPromotionByTransactionUniqueKeyResponse{
-  BaseResponse baseResp = 1;
-  Promotion promotion = 2;
+message GetPromotionByTransactionUniqueKeyResponse {
+    BaseResponse baseResp = 1;
+    Promotion promotion = 2;
 }
 
 message GetInvitePromotionUserInfoRequest {//C端获取用户邀请送的成就
-  int64 id = 1;
-  int64 userId = 2;
+    int64 id = 1;
+    int64 userId = 2;
 }
 
 message GetInvitePromotionUserInfoResponse {
-  BaseResponse baseResp = 1;
-  InvitePromotionUserInfo inviteUserInfo = 2;
+    BaseResponse baseResp = 1;
+    InvitePromotionUserInfo inviteUserInfo = 2;
 }
 
 message InvitePromotionUserInfo {
-  int64 registerUsers = 1;
-  int64 achieveUsers = 2;
-  repeated CashItem items = 3;
+    int64 registerUsers = 1;
+    int64 achieveUsers = 2;
+    repeated CashItem items = 3;
 }
 
 message CashItem {
-  string currency = 1;
-  int64 amount = 2;//相应的币种的奖金
+    string currency = 1;
+    int64 amount = 2;//相应的币种的奖金
 }
 
 message InvitationRelation {
-  int64 InviterId = 1;  // 邀请者id
-  int64 InviteeNum = 2; // 注册人数
-  int64 AgentId = 3;    // 代理id
+    int64 InviterId = 1;  // 邀请者id
+    int64 InviteeNum = 2; // 注册人数
+    int64 AgentId = 3;    // 代理id
 }
 
 message GetInvitePromotionReportListRequest {//邀请活动报表的list页
-  int64 companyId = 1;
-  repeated int64 inviterIds = 2;//邀请人用户id
-  repeated int64 inviteeIds = 3;//被邀请人用户id
-  int64 startTimeStamp = 4;
-  int64 endTimeStamp = 5;
-  int64 agentId = 6;//代理ID
-  repeated InvitationRelation relations = 7;
-  map<int64, UserInfo> uIdToUserInfo = 8;
-  Pagination pagination = 9;
+    int64 companyId = 1;
+    repeated int64 inviterIds = 2;//邀请人用户id
+    repeated int64 inviteeIds = 3;//被邀请人用户id
+    int64 startTimeStamp = 4;
+    int64 endTimeStamp = 5;
+    int64 agentId = 6;//代理ID
+    repeated InvitationRelation relations = 7;
+    map<int64, UserInfo> uIdToUserInfo = 8;
+    Pagination pagination = 9;
 }
 
 message InvitePromotionReportListResponse {
-  BaseResponse baseResp = 1;
-  Pagination pagination = 2;
-  repeated InvitePromotionReportItem items = 3;
-  int64 totalRegisterUsers = 4;//总注册人数
-  int64 totalAchieveUsers = 5;//被推荐人中的总达标人数
-  repeated CashItem bonus = 6;//获得的总奖金
+    BaseResponse baseResp = 1;
+    Pagination pagination = 2;
+    repeated InvitePromotionReportItem items = 3;
+    int64 totalRegisterUsers = 4;//总注册人数
+    int64 totalAchieveUsers = 5;//被推荐人中的总达标人数
+    repeated CashItem bonus = 6;//获得的总奖金
 }
 
 message InvitePromotionReportItem {
-  UserInfo agentUser = 1;//代理用户信息
-  UserInfo inviterUser = 3;//邀请人的用户信息
-  int64 registerUsers = 4;//注册人数
-  int64 achieveUsers = 5;//被邀请人的达标人数
-  repeated CashItem items = 6;//邀请人获得的总奖金
+    UserInfo agentUser = 1;//代理用户信息
+    UserInfo inviterUser = 3;//邀请人的用户信息
+    int64 registerUsers = 4;//注册人数
+    int64 achieveUsers = 5;//被邀请人的达标人数
+    repeated CashItem items = 6;//邀请人获得的总奖金
 }
 
 message UserInfo {
-  string name = 2;
-  string account = 3;
-  int64 id = 4;
-  int32  agentLevel = 5;
+    string name = 2;
+    string account = 3;
+    int64 id = 4;
+    int32 agentLevel = 5;
 }
 
 message UserInfoFull {
-  UserInfo user = 1;
-  repeated string currencies = 2;
+    UserInfo user = 1;
+    repeated string currencies = 2;
 }
 
 message GetInvitePromotionReportDetailListRequest {//邀请活动报表的详情页
-  int64 inviterId = 1;//邀请人id
-  repeated int64 inviteeIds = 2;//被邀请人Id
-  int64 startTimeStamp = 3;
-  int64 endTimeStamp = 4;
-  Pagination pagination = 5;
-  int64 type = 6;
+    int64 inviterId = 1;//邀请人id
+    repeated int64 inviteeIds = 2;//被邀请人Id
+    int64 startTimeStamp = 3;
+    int64 endTimeStamp = 4;
+    Pagination pagination = 5;
+    int64 type = 6;
 }
 
 message InvitePromotionReportDetailResponse {
-  BaseResponse baseResp = 1;
-  Pagination pagination = 2;
-  repeated InvitePromotionReportDetail items = 3;
-  repeated CashItem totalBetItems = 4;//所有被邀请人总计充值
-  repeated CashItem totalTopUpItems = 5;//所有被邀请人总计下注
+    BaseResponse baseResp = 1;
+    Pagination pagination = 2;
+    repeated InvitePromotionReportDetail items = 3;
+    repeated CashItem totalBetItems = 4;//所有被邀请人总计充值
+    repeated CashItem totalTopUpItems = 5;//所有被邀请人总计下注
 }
 
 message InvitePromotionReportDetail {
-  UserInfo agentUser = 1;//代理用户信息
-  UserInfo inviteeUser = 2;//被邀请人信息
-  UserInfo inviterUser = 3;//邀请人信息
-  repeated CashItem betList = 4;//被邀请人各币种的下注数据
-  repeated CashItem topUpList = 5;//被邀请人隔壁中的充值数据
-  int64 registerTime = 6;//注册时间
+    UserInfo agentUser = 1;//代理用户信息
+    UserInfo inviteeUser = 2;//被邀请人信息
+    UserInfo inviterUser = 3;//邀请人信息
+    repeated CashItem betList = 4;//被邀请人各币种的下注数据
+    repeated CashItem topUpList = 5;//被邀请人隔壁中的充值数据
+    int64 registerTime = 6;//注册时间
 }
 
 message GetUserPromotionStatusRequest {
-  int64 userId = 1;
-  repeated int64 promotionIds = 2;
-  int64 userCreateTime = 3;
-  bool gameWalletExist = 4;
-  bool hasFirstDepositOrder = 5;
+    int64 userId = 1;
+    repeated int64 promotionIds = 2;
+    int64 userCreateTime = 3;
+    bool gameWalletExist = 4;
+    bool hasFirstDepositOrder = 5;
 }
 
 message UserPromotionStat {
-  PromotionStatus status = 1;//用户在活动中的当前状态
-  bool canQuit = 2;
-  int64 promotionId = 3; //活动id
-  string promotionTitle = 4;//活动title
+    PromotionStatus status = 1;//用户在活动中的当前状态
+    bool canQuit = 2;
+    int64 promotionId = 3; //活动id
+    string promotionTitle = 4;//活动title
 }
 
 message GetUserPromotionStatusResponse {
-  BaseResponse baseResp = 1;
-  repeated UserPromotionStat items = 2;
+    BaseResponse baseResp = 1;
+    repeated UserPromotionStat items = 2;
 }
 
 message JoinPromotionRequest {//主动参与活动
-  int64 userId = 1;
-  int64 promotionId = 2;
-  repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
+    int64 userId = 1;
+    int64 promotionId = 2;
+    repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
 }
 
 message QuitPromotionRequest {//被动参与活动
-  int64 userId = 1;
-  int64 promotionId = 2;
-  bool gameWalletExist = 3;
+    int64 userId = 1;
+    int64 promotionId = 2;
+    bool gameWalletExist = 3;
 }
 
 message QuitPromotionResponse {
-  BaseResponse baseResp = 1;
-  PromotionStatus status = 2;
+    BaseResponse baseResp = 1;
+    PromotionStatus status = 2;
 }
 
 message GetPromotionBaseInfoRequest {
-  int64 promotionId = 1;
+    int64 promotionId = 1;
 }
 
 message GetPromotionBaseInfoResponse {
-  BaseResponse baseResp = 1;
-  Promotion prom = 2;
+    BaseResponse baseResp = 1;
+    Promotion prom = 2;
 }
 
 message CreateExternalPromotionRequest {//活动内容，独特的一个活动
-  PromotionCreate promotion = 1;
-  string redirectUrlA = 2;//弃用
-  string redirectUrlB = 3;//弃用
-  int64 UserId = 4;
-  string uniqueCode = 5;//唯一编码，给前端跳转用
+    PromotionCreate promotion = 1;
+    string redirectUrlA = 2;//弃用
+    string redirectUrlB = 3;//弃用
+    int64 UserId = 4;
+    string uniqueCode = 5;//唯一编码，给前端跳转用
 }
 
 message UpdateExternalPromotionRequest {
-  PromotionUpdate promotion = 1;
-  string redirectUrlA = 2;
-  string redirectUrlB = 3;
-  int64 userId = 4;
-  int64 id = 5;
-  string uniqueCode = 6;
+    PromotionUpdate promotion = 1;
+    string redirectUrlA = 2;
+    string redirectUrlB = 3;
+    int64 userId = 4;
+    int64 id = 5;
+    string uniqueCode = 6;
 }
 
 message ExternalPromotion {
-  int64 id = 1;
-  Promotion promotion = 2;
-  string uniqueCode = 10;
-  string redirectUrlA = 3;//弃用
-  string redirectUrlB = 4;//弃用
-  int64 promotionId = 5;
-  int64 creatorId = 6;
-  int64 updaterId = 7;
-  int64 createTime = 8;
-  int64 updateTime = 9;
+    int64 id = 1;
+    Promotion promotion = 2;
+    string uniqueCode = 10;
+    string redirectUrlA = 3;//弃用
+    string redirectUrlB = 4;//弃用
+    int64 promotionId = 5;
+    int64 creatorId = 6;
+    int64 updaterId = 7;
+    int64 createTime = 8;
+    int64 updateTime = 9;
 }
 
 message CreateExternalPromotionResponse {
-  BaseResponse baseResp = 1;
-  ExternalPromotion externalPromotion = 2;
+    BaseResponse baseResp = 1;
+    ExternalPromotion externalPromotion = 2;
 }
 
 message ChangeUserLotteryTimesRequest {
-  LuckyWheelLotteryTimesOperation operation = 1;//操作类型
-  int64 userId = 2;//用户id
-  int64 companyId = 3;
-  int32 times = 4;//需要操作的次数，正数为＋，负数为-
-  string remark = 5;//备注
-  string currency = 6;//币种
-  string timezone = 7;//时区
+    LuckyWheelLotteryTimesOperation operation = 1;//操作类型
+    int64 userId = 2;//用户id
+    int64 companyId = 3;
+    int32 times = 4;//需要操作的次数，正数为＋，负数为-
+    string remark = 5;//备注
+    string currency = 6;//币种
+    string timezone = 7;//时区
 }
 
 message ChangeUserLotteryTimesResponse {
-  BaseResponse baseResp = 1;
-  int64 userId = 2;//用户id
-  int32 times = 3;//剩余次数
+    BaseResponse baseResp = 1;
+    int64 userId = 2;//用户id
+    int32 times = 3;//剩余次数
 }
 
 message GetUserResidueLotteryTimesRequest {
-  repeated int64 userIds = 1;//用户id
-  int64 companyId = 2;//公司ID
+    repeated int64 userIds = 1;//用户id
+    int64 companyId = 2;//公司ID
 }
 
 message LotteryTimes {
-  string currency = 1;//币种
-  int32 usedTimes = 2;//已用次数
-  int32 residueTimes = 3;//剩余次数
+    string currency = 1;//币种
+    int32 usedTimes = 2;//已用次数
+    int32 residueTimes = 3;//剩余次数
 }
 
 message UserResidueLotteryTimes {
-  int64 userId = 1;
-  repeated LotteryTimes data = 2;
+    int64 userId = 1;
+    repeated LotteryTimes data = 2;
 }
 
 message GetUserResidueLotteryTimesResponse {
-  BaseResponse baseResp = 1;
-  repeated UserResidueLotteryTimes residueTimesInfo = 2;
-  repeated string currencyCode = 3;
+    BaseResponse baseResp = 1;
+    repeated UserResidueLotteryTimes residueTimesInfo = 2;
+    repeated string currencyCode = 3;
 }
 
 message GetUserLotteryTimesRecordRequest {//用户管理中获取用户每日的抽奖次数总计信息
-  string currency = 1;
-  int64 userId = 2;
-  int64 companyId = 3;
-  Pagination pagination = 4;
+    string currency = 1;
+    int64 userId = 2;
+    int64 companyId = 3;
+    Pagination pagination = 4;
 }
 
 message UserLotteryTimesRecord {
-  int64 timestamp = 3;
-  int32 lastDayResidueTimes = 4;//前一日剩余次数
-  int32 systemGiftTimes = 5;//系统发放次数
-  int32 manualGiftTimes = 6;//人工发放次数
-  int32 usedTimes = 7;//已用次数
-  int32 residueTimes = 8;//剩余次数
-  int64 id = 9;
-  string currency = 10;
-  int64 promotionId = 11;
-  int64 userId = 12;
+    int64 timestamp = 3;
+    int32 lastDayResidueTimes = 4;//前一日剩余次数
+    int32 systemGiftTimes = 5;//系统发放次数
+    int32 manualGiftTimes = 6;//人工发放次数
+    int32 usedTimes = 7;//已用次数
+    int32 residueTimes = 8;//剩余次数
+    int64 id = 9;
+    string currency = 10;
+    int64 promotionId = 11;
+    int64 userId = 12;
 }
 
 message GetUserLotteryTimesRecordResponse {
-  BaseResponse baseResp = 1;
-  int64 userId = 2;
-  repeated UserLotteryTimesRecord records = 3;
-  Pagination pagination = 4;
+    BaseResponse baseResp = 1;
+    int64 userId = 2;
+    repeated UserLotteryTimesRecord records = 3;
+    Pagination pagination = 4;
 }
 
 message GetUserLotteryTimesRecordDetailRequest {//获取用户在一天中抽奖次数的变化，是个记录表
-  string currency = 1;
-  int64 userId = 2;
-  int64 companyId = 3;
-  int64 recordId = 4;
-  string timezone = 5;
-  Pagination pagination = 6;
+    string currency = 1;
+    int64 userId = 2;
+    int64 companyId = 3;
+    int64 recordId = 4;
+    string timezone = 5;
+    Pagination pagination = 6;
 }
 
 message UserLotteryTimesRecordDetail {
-  int64 userId = 1;
-  int64 timestamp = 2;
-  int32 giftTimes = 3;//发放次数和operation结合看
-  int32 usedTimes = 4;//已用次数
-  LuckyWheelLotteryTimesOperation operation = 5;
-  int64 id = 6;
-  string currency = 7;
-  int64 promotionId = 8;
-  int64 prizeId = 9;//中奖的奖项id
-  int64 conditionId = 10;//满足抽奖次数条件的condition表的id
-  int64 conditionCurrencyId = 11;//满足抽奖次数条件的condition_currency表的id
+    int64 userId = 1;
+    int64 timestamp = 2;
+    int32 giftTimes = 3;//发放次数和operation结合看
+    int32 usedTimes = 4;//已用次数
+    LuckyWheelLotteryTimesOperation operation = 5;
+    int64 id = 6;
+    string currency = 7;
+    int64 promotionId = 8;
+    int64 prizeId = 9;//中奖的奖项id
+    int64 conditionId = 10;//满足抽奖次数条件的condition表的id
+    int64 conditionCurrencyId = 11;//满足抽奖次数条件的condition_currency表的id
 }
 
 message GetUserLotteryTimesRecordDetailResponse {
-  BaseResponse baseResp = 1;
-  int64 userId = 2;
-  repeated UserLotteryTimesRecordDetail records = 3;
-  Pagination pagination = 4;
+    BaseResponse baseResp = 1;
+    int64 userId = 2;
+    repeated UserLotteryTimesRecordDetail records = 3;
+    Pagination pagination = 4;
 }
 
 message RecordUserInitialWithdrawAmountFlowRequest {//初始化用户提款尚欠流水的负数作为最初的流水
-  string currency = 1;
-  string amountFLow = 2;//提款尚欠的流水
-  int64 userId = 3;
-  int64 promotionId = 4;
+    string currency = 1;
+    string amountFLow = 2;//提款尚欠的流水
+    int64 userId = 3;
+    int64 promotionId = 4;
 }
 
 message GetUserPromotionAmountFlowRequest {//获取用户流水相关信息
-  int64 userId = 1;
-  int64 companyId = 2;
-  string currency = 3;
+    int64 userId = 1;
+    int64 companyId = 2;
+    string currency = 3;
 }
 
 message GetUserPromotionAmountFlowResponse {
-  BaseResponse baseResp = 1;
-  string currency = 2;
-  string depositTotalAmount = 3; //累计充值，弃用，在gateway赋值
-  string withdrawInitialAmountFlow = 4; //初始化的提款尚欠流水的负数
-  string withdrawRequireAmountFlow = 5; //提款需要的流水，弃用，在gateway赋值
-  int64 id = 6;
-  int64 promotionId = 7;
+    BaseResponse baseResp = 1;
+    string currency = 2;
+    string depositTotalAmount = 3; //累计充值，弃用，在gateway赋值
+    string withdrawInitialAmountFlow = 4; //初始化的提款尚欠流水的负数
+    string withdrawRequireAmountFlow = 5; //提款需要的流水，弃用，在gateway赋值
+    int64 id = 6;
+    int64 promotionId = 7;
 }
 
 message GetUserRelationInviteeRequest {
-  int64 inviterId = 1;//邀请人id
-  repeated int64 inviteeIds = 2;//被邀请人Id
-  int64 startTimeStamp = 3;
-  int64 endTimeStamp = 4;
-  Pagination pagination = 5;
+    int64 inviterId = 1;//邀请人id
+    repeated int64 inviteeIds = 2;//被邀请人Id
+    int64 startTimeStamp = 3;
+    int64 endTimeStamp = 4;
+    Pagination pagination = 5;
 }
 
 message GetUserRelationInviteeResponse {
-  BaseResponse baseResp = 1;
-  repeated int64 inviteeIds = 2;
-  int64 inviterId = 3;
-  int64 agentId = 4;
-  int64 total = 5;
-  Pagination pagination = 6;
+    BaseResponse baseResp = 1;
+    repeated int64 inviteeIds = 2;
+    int64 inviterId = 3;
+    int64 agentId = 4;
+    int64 total = 5;
+    Pagination pagination = 6;
 }
 
 message GetUserAllRelationInviteeRequest {
-  int64 inviterId = 1;//邀请人id
+    int64 inviterId = 1;//邀请人id
 }
 
 message GetUserAllRelationInviteeResponse {
-  BaseResponse baseResp = 1;
-  repeated int64 inviteeIds = 2;
+    BaseResponse baseResp = 1;
+    repeated int64 inviteeIds = 2;
 }
 
 message GetUserAutoSpinBonusRequest {
-  int64 userId = 1;
+    int64 userId = 1;
 }
 
 message AutoSpinBonus {
-  string currency = 1;
-  int64 amount = 2;
+    string currency = 1;
+    int64 amount = 2;
 }
 
 message GetUserAutoSpinBonusResponse {
-  BaseResponse baseResp = 1;
-  int64 promotionId = 2;
-  repeated AutoSpinBonus autoSpinBonus = 3;
+    BaseResponse baseResp = 1;
+    int64 promotionId = 2;
+    repeated AutoSpinBonus autoSpinBonus = 3;
 }
 
-message MarkAutoSpinPopupViewedRequest  {
-  int64 userId = 1;
-  int64 promotionId = 2;
+message MarkAutoSpinPopupViewedRequest {
+    int64 userId = 1;
+    int64 promotionId = 2;
 }
 
 message GetLuckyWheelNotRewardUsersRequest {
-  repeated int64 userIds = 1;//通过场外查询一段时间没充值和下注过的用户，从这些用户中查是否有没发过奖里的用户
+    repeated int64 userIds = 1;//通过场外查询一段时间没充值和下注过的用户，从这些用户中查是否有没发过奖里的用户
 }
 
 message LuckyWheelNotRewardUser {
-  int64 companyId = 1;
-  int64 promotionId = 2;
-  int64 userId = 3;
-  int64 conditionCurrencyId = 4;
-  int64 times = 5;
-  string currency = 6;
+    int64 companyId = 1;
+    int64 promotionId = 2;
+    int64 userId = 3;
+    int64 conditionCurrencyId = 4;
+    int64 times = 5;
+    string currency = 6;
 }
 
 message GetLuckyWheelNotRewardUsersResponse {
-  BaseResponse baseResp = 1;
-  repeated LuckyWheelNotRewardUser items = 2;
+    BaseResponse baseResp = 1;
+    repeated LuckyWheelNotRewardUser items = 2;
+}
+
+// 签到送优惠 - 币种条件
+message SignInPromotionConditionCurrency {
+    string currency                 = 1;  // 币种
+    string amountRequire            = 2;  // 单日单笔充值
+    string totalAmountRequire       = 3;  // 单日累计充值
+    string totalFlowAmountRequire   = 4;  // 单日累计有效投注
+    int64 id                        = 5;  // 主键Id，空则为新增，有则为更新
+    int64 conditionId               = 6;  // conditionList 里的 id，空则为新增，有则为更新
+}
+
+// 签到送优惠 - 条件
+message SignInPromotionCondition {
+    repeated SignInPromotionConditionCurrency signInPromotionConditionCurrencyList = 1; // 签到送优惠币种条件
+    int32 totalAmountRequireDateRangeLimit      = 2;  // 完成条件天数
+    string promotionRequireAmountFlowMultiplier = 3; // 优惠金额流水倍数
+    string promotionStable                      = 4;  // 固定优惠金额，注意需要移到 promotion 的 currencyCondition 里面
+    int64 id                                    = 5;  // 主键Id
+}
+
+// 请求 - 创建签到送
+message CreateSignInPromotionRequest {
+    PromotionCreate promotion                     = 1; // 活动基础信息
+    repeated SignInPromotionCondition signInPromotionConditionList = 2; // 签到送优惠条件
+    bool showOnHome                               = 3; // 是否显示在首页
+    int32 signInPeriod                            = 4; // 签到周期
+    bool manualSignIn                             = 5; // 手动签到
+    int32 availableReceiptDayLimit                = 6; // 优惠金有效领取天数
+    int64 creatorId                               = 7; // 创建用户ID
+}
+
+// 签到送优惠 - 实体
+message SignInPromotion {
+    int64 id                                     = 1;  // 主键Id
+    int64 promotionId                            = 2;  // 活动基础信息Id
+    Promotion promotion                          = 3;  // 活动基础信息
+    bool showOnHome                              = 4;  // 是否显示在首页
+    int32 signInPeriod                           = 5;  // 签到周期
+    bool manualSignIn                            = 6;  // 手动签到
+    int32 availableReceiptDayLimit               = 7;  // 优惠金有效领取天数
+    repeated SignInPromotionCondition signInPromotionConditionList = 8; // 签到送优惠条件
+    int64 creatorId                              = 9;  // 活动创建者Id
+    int64 updaterId                              = 10; // 活动更新者Id
+    int64 createTime                             = 11; // 创建时间，毫秒级别时间戳
+    int64 updateTime                             = 12; // 更新时间，毫秒级别时间戳
+}
+
+// 响应 - 创建签到送
+message CreateSignInPromotionResponse {
+    BaseResponse baseResp     = 1; // 通用响应
+    SignInPromotion signInPromotion = 2; // 签到送优惠信息
+}
+
+// 请求 - 更新签到送
+message UpdateSignInPromotionRequest {
+    PromotionUpdate promotion                    = 1; // 活动基础信息
+    repeated SignInPromotionCondition signInPromotionConditionList = 2; // 签到送优惠条件
+    bool showOnHome                              = 3; // 是否显示在首页
+    int32 availableReceiptDayLimit               = 4; // 优惠金有效领取天数
+    int64 promotionId                            = 5; // 活动基础信息Id
+    int64 id                                     = 6; // 活动Id
+    int64 updaterId                              = 7; // 更新用户ID
+}
+
+// 响应 - 更新签到送
+message UpdateSignInPromotionResponse {
+    BaseResponse baseResp     = 1; // 通用响应
+    SignInPromotion signInPromotion = 2; // 签到送优惠信息
+}
+// 请求 - 用户签到
+message SignInRequest {
+    int64 userId = 1;
+    int64 companyId = 2;
+}
+
+// 签到任务状态 - 单币种
+message SignInCurrencyTaskStatus {
+    string totalBetEffectiveAmount = 1; // 今日有效投注总额
+    string maxDepositAmount        = 2; // 今日单笔最大充值额
+    string totalDepositAmount      = 3; // 今日累计充值
+    int64 taskStatus               = 4; // 任务完成情况 1:完成
+}
+
+// 签到任务状态 - 币种维度
+message SignInTaskStatus {
+    string currency = 1; // 币种
+    repeated SignInCurrencyTaskStatus currencyTaskStatusList = 2; // 该币种任务完成情况
+}
+
+// 请求 - 获取可用签到活动
+message GetAvailableSignInPromotionRequest {
+    int64 userId    = 1;
+    int64 companyId = 2;
+}
+
+// 响应 - 获取可用签到活动
+message GetAvailableSignInPromotionResponse {
+    int32 signInPeriod = 1; // 签到周期
+    int64 startTimestamp = 2; // 本轮用户签到开始时间
+    int32 day = 3; // 今天是签到的第几天，从1开始
+    SignInPromotion promotion = 4; // 活动基础信息
+    repeated SignInPromotionCondition signInPromotionConditionList = 5; // 签到送优惠条件
+    repeated int64 signInDays = 6; // 签到完成天数，从1开始
+    repeated SignInTaskStatus taskStatusList = 7; // 任务完成情况
+    string timezone = 8; // 公司时区
+}
+
+// 请求 - 获取签到奖励
+message GetSignInPromotionRewardRequest {
+    int64 userId    = 1;
+    int64 companyId = 2;
+}
+
+// 签到奖励
+message SignInAward {
+    string currency                   = 1; // 奖励币种
+    string amount                     = 2; // 奖励金额
+    string awardAmountFlowMultiplier  = 3; // 流水倍数
+}
+
+// 响应 - 获取签到奖励
+message GetSignInPromotionRewardResponse {
+    repeated SignInAward awards = 1;
+}
+
+// 请求 - 获取签到奖励列表
+message GetSignInPromotionRewardListRequest {
+    int32 type = 1; // 1：待领取 2:领取记录
+}
+
+// 签到多奖励
+message SignInMultiReward {
+    int64 key              = 1; // 活动类型
+    int64 promotionId      = 2; // 活动Id
+    repeated SignInAward awards = 3; // 奖励列表
+    string transactionIds  = 4; // 订单号
+    int64 deadline         = 5; // 领取截至时间
+    string timezone        = 6; // 时区
+}
+
+// 响应 - 获取签到奖励列表
+message GetSignInPromotionRewardListResponse {
+    Pagination pagination              = 1; // 分页信息
+    repeated SignInMultiReward rewards = 2; // 奖励列表
+}
+
+// 请求 - 获取活动奖励列表
+message GetPromotionRewardListRequest {
+    string userAccount     = 1;  // 用户账号
+    string userType        = 2;  // 用户类型
+    string bankType        = 3;  // 银行类型
+    repeated string currency = 4; // 币种
+    string promotionId     = 5;  // 活动ID
+    string promotionTitle  = 6;  // 活动标题
+    string source          = 7;  // 活动来源
+    int32 key              = 8;  // 活动类型
+    FilterTimeType filterTimeType = 9; // 筛选时间类型
+    int64 startTime        = 10; // 开始时间
+    int64 endTime          = 11; // 结束时间
+    SignInAwardStatus awardStatus = 12; // 领取状态
+    int64 companyId        = 13; // 公司ID
+    int64 creatorAccount   = 14; // 创建人
+    int64 updaterAccount   = 15; // 操作人
+    string remark          = 16; // 备注
+}
+
+// 响应 - 获取活动奖励列表
+message GetPromotionRewardListResponse {
+    int64 id                        = 1;  // 主键ID
+    string transactionId            = 2;  // 交易ID
+    string userAccount              = 3;  // 用户账号
+    string userType                 = 4;  // 用户类型
+    string bankType                 = 5;  // 银行类型
+    int64 promotionId               = 6;  // 活动ID
+    string promotionTitle           = 7;  // 活动标题
+    int32 source                    = 8;  // 活动来源
+    int32 key                       = 9;  // 活动类型
+    int64 waitCollectTime           = 10; // 等待领取时间
+    int64 expireTime                = 11; // 过期时间
+    int64 collectedTime             = 12; // 已领取时间
+    SignInAwardStatus awardStatus = 13; // 领取状态
+    string promotionDesc            = 14; // 活动说明
+    string awardAmount              = 15; // 奖励金额
+    string awardAmountFlowMultiplier = 16; // 流水倍数
+    string remark                   = 17; // 备注
+    int64 companyId                 = 18; // 公司ID
+    int64 creatorAccount            = 19; // 创建人
+    int64 createTime                = 20; // 创建时间
+    int64 updaterAccount            = 21; // 操作人
+    int64 processTime               = 22; // 处理时间
+}
+
+// 请求 - 取消签到奖励
+message CancelSignInRewardRequest {
+    int64 userId = 1;
+    int64 companyId = 2;
+    int64 updaterId = 3;  // 操作人ID
+}
+
+// 请求 - 修改签到奖励
+message ModifySignInRewardRequest {
+    int64 userId        = 1;  // 用户ID
+    int64 promotionId   = 2;  // 活动ID
+    int64 companyId     = 3;  // 公司ID
+    repeated SignInAward awards = 4; // 奖励列表
+    string remark       = 5;  // 备注
+    int64 updaterId     = 6;  // 操作人ID
 }
 
 service promotion {
-  rpc CreateDepositPromotion(CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
-  rpc UpdateDepositPromotion(UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
-  rpc CreateFirstDepositPromotion(CreateFirstDepositPromotionRequest) returns (CreateFirstDepositPromotionResponse);
-  rpc UpdateFirstDepositPromotion(UpdateFirstDepositPromotionRequest) returns (CreateFirstDepositPromotionResponse);
-  rpc CreateRegisterPromotion(CreateRegisterPromotionRequest) returns (CreateRegisterPromotionResponse);
-  rpc CreateInvitationPromotion(CreateInvitationPromotionRequest) returns (CreateInvitationPromotionResponse);
-  rpc CreateLuckyWheelPromotion(CreateLuckyWheelPromotionRequest) returns (CreateLuckyWheelPromotionResponse);
-  rpc GetPromotion(GetPromotionRequest) returns (GetPromotionResponse);
-  rpc DeletePromotionRefer(DeletePromotionReferRequest) returns (DeletePromotionReferResponse);
-  rpc ListPromotion(ListPromotionRequest) returns (ListPromotionResponse);
-  rpc DrawLuckyWheel(DrawLuckyWheelRequest) returns (DrawLuckyWheelResponse);
-  rpc ListInteractivePromotions(ListInteractivePromotionsRequest) returns (ListInteractivePromotionResponse);
-  rpc GetLuckyWheelUserSpins(GetLuckyWheelUserSpinsRequest) returns (GetLuckyWheelUserSpinsResponse);
-  rpc GetUserLuckyWheelStatus(GetUserLuckyWheelStatusRequest) returns (GetUserLuckyWheelStatusResponse);
-  rpc ListPromotionByTransactionIds(ListPromotionByTransactionIdsRequest) returns (ListPromotionByTransactionIdsResponse);
-  rpc UpdateRegisterPromotion(UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
-  rpc UpdateInvitationPromotion(UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
-  rpc UpdateLuckyWheelPromotion(UpdateLuckyWheelPromotionRequest) returns (UpdateLuckyWheelPromotionResponse);
-  rpc GetPromotionByTransactionUniqueKey(GetPromotionByTransactionUniqueKeyRequest) returns (GetPromotionByTransactionUniqueKeyResponse);
-  rpc GetUserInvitePromotionInfo(GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
-  rpc GetInvitePromotionReportList(GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
-  rpc GetInvitePromotionReportDetailList(GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
-  rpc GetUserPromotionStatus(GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
-  rpc JoinPromotion(JoinPromotionRequest) returns (BaseResponse);
-  rpc QuitPromotion(QuitPromotionRequest) returns (QuitPromotionResponse);
-  rpc GetPromotionBaseInfo(GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
-  rpc CreateExternalPromotion(CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
-  rpc UpdateExternalPromotion(UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
-  rpc ChangeUserLotteryTimes(ChangeUserLotteryTimesRequest) returns (ChangeUserLotteryTimesResponse);
-  rpc GetUserResidueLotteryTimes(GetUserResidueLotteryTimesRequest) returns (GetUserResidueLotteryTimesResponse);
-  rpc GetUserLotteryTimesRecord(GetUserLotteryTimesRecordRequest) returns (GetUserLotteryTimesRecordResponse);
-  rpc GetUserLotteryTimesRecordDetail(GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
-  rpc RecordUserInitialWithdrawAmountFlow(RecordUserInitialWithdrawAmountFlowRequest) returns (BaseResponse);
-  rpc GetUserPromotionAmountFlow(GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
-  rpc GetUserRelationInvitee(GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
-  rpc GetUserAllRelationInvitee(GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
-  rpc ListValidPromotion(ListValidPromotionRequest) returns (ListValidPromotionResponse);
-  rpc GetUserAutoSpinBonus(GetUserAutoSpinBonusRequest) returns (GetUserAutoSpinBonusResponse);
-  rpc MarkAutoSpinPopupViewed(MarkAutoSpinPopupViewedRequest) returns (BaseResponse);
-  rpc GetLuckyWheelNotRewardUsers(GetLuckyWheelNotRewardUsersRequest) returns (GetLuckyWheelNotRewardUsersResponse);
+    rpc CreateDepositPromotion (CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
+    rpc UpdateDepositPromotion (UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
+    rpc CreateFirstDepositPromotion (CreateFirstDepositPromotionRequest) returns (CreateFirstDepositPromotionResponse);
+    rpc UpdateFirstDepositPromotion (UpdateFirstDepositPromotionRequest) returns (CreateFirstDepositPromotionResponse);
+    rpc CreateRegisterPromotion (CreateRegisterPromotionRequest) returns (CreateRegisterPromotionResponse);
+    rpc CreateInvitationPromotion (CreateInvitationPromotionRequest) returns (CreateInvitationPromotionResponse);
+    rpc CreateLuckyWheelPromotion (CreateLuckyWheelPromotionRequest) returns (CreateLuckyWheelPromotionResponse);
+    rpc GetPromotion (GetPromotionRequest) returns (GetPromotionResponse);
+    rpc DeletePromotionRefer (DeletePromotionReferRequest) returns (DeletePromotionReferResponse);
+    rpc ListPromotion (ListPromotionRequest) returns (ListPromotionResponse);
+    rpc DrawLuckyWheel (DrawLuckyWheelRequest) returns (DrawLuckyWheelResponse);
+    rpc ListInteractivePromotions (ListInteractivePromotionsRequest) returns (ListInteractivePromotionResponse);
+    rpc GetLuckyWheelUserSpins (GetLuckyWheelUserSpinsRequest) returns (GetLuckyWheelUserSpinsResponse);
+    rpc GetUserLuckyWheelStatus (GetUserLuckyWheelStatusRequest) returns (GetUserLuckyWheelStatusResponse);
+    rpc ListPromotionByTransactionIds (ListPromotionByTransactionIdsRequest) returns (ListPromotionByTransactionIdsResponse);
+    rpc UpdateRegisterPromotion (UpdateRegisterPromotionRequest) returns (UpdateRegisterPromotionResponse);
+    rpc UpdateInvitationPromotion (UpdateInvitationPromotionRequest) returns (UpdateInvitationPromotionResponse);
+    rpc UpdateLuckyWheelPromotion (UpdateLuckyWheelPromotionRequest) returns (UpdateLuckyWheelPromotionResponse);
+    rpc GetPromotionByTransactionUniqueKey (GetPromotionByTransactionUniqueKeyRequest) returns (GetPromotionByTransactionUniqueKeyResponse);
+    rpc GetUserInvitePromotionInfo (GetInvitePromotionUserInfoRequest) returns (GetInvitePromotionUserInfoResponse);
+    rpc GetInvitePromotionReportList (GetInvitePromotionReportListRequest) returns (InvitePromotionReportListResponse);
+    rpc GetInvitePromotionReportDetailList (GetInvitePromotionReportDetailListRequest) returns (InvitePromotionReportDetailResponse);
+    rpc GetUserPromotionStatus (GetUserPromotionStatusRequest) returns (GetUserPromotionStatusResponse);
+    rpc JoinPromotion (JoinPromotionRequest) returns (BaseResponse);
+    rpc QuitPromotion (QuitPromotionRequest) returns (QuitPromotionResponse);
+    rpc GetPromotionBaseInfo (GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
+    rpc CreateExternalPromotion (CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
+    rpc UpdateExternalPromotion (UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
+    rpc ChangeUserLotteryTimes (ChangeUserLotteryTimesRequest) returns (ChangeUserLotteryTimesResponse);
+    rpc GetUserResidueLotteryTimes (GetUserResidueLotteryTimesRequest) returns (GetUserResidueLotteryTimesResponse);
+    rpc GetUserLotteryTimesRecord (GetUserLotteryTimesRecordRequest) returns (GetUserLotteryTimesRecordResponse);
+    rpc GetUserLotteryTimesRecordDetail (GetUserLotteryTimesRecordDetailRequest) returns (GetUserLotteryTimesRecordDetailResponse);
+    rpc RecordUserInitialWithdrawAmountFlow (RecordUserInitialWithdrawAmountFlowRequest) returns (BaseResponse);
+    rpc GetUserPromotionAmountFlow (GetUserPromotionAmountFlowRequest) returns (GetUserPromotionAmountFlowResponse);
+    rpc GetUserRelationInvitee (GetUserRelationInviteeRequest) returns (GetUserRelationInviteeResponse);
+    rpc GetUserAllRelationInvitee (GetUserAllRelationInviteeRequest) returns (GetUserAllRelationInviteeResponse);
+    rpc ListValidPromotion (ListValidPromotionRequest) returns (ListValidPromotionResponse);
+    rpc GetUserAutoSpinBonus (GetUserAutoSpinBonusRequest) returns (GetUserAutoSpinBonusResponse);
+    rpc MarkAutoSpinPopupViewed (MarkAutoSpinPopupViewedRequest) returns (BaseResponse);
+    rpc GetLuckyWheelNotRewardUsers (GetLuckyWheelNotRewardUsersRequest) returns (GetLuckyWheelNotRewardUsersResponse);
+    rpc CreateSignInPromotion(CreateSignInPromotionRequest) returns (CreateSignInPromotionResponse);
+    rpc UpdateSignInPromotion(UpdateSignInPromotionRequest) returns (UpdateSignInPromotionResponse);
+    rpc SignIn(SignInRequest) returns (BaseResponse);
+    rpc GetAvailableSignInPromotion(GetAvailableSignInPromotionRequest) returns (GetAvailableSignInPromotionResponse);
+    rpc GetSignInPromotionReward(CreateSignInPromotionRequest) returns (GetSignInPromotionRewardResponse);
+    rpc GetSignInPromotionRewardList(GetSignInPromotionRewardListRequest) returns (GetSignInPromotionRewardListResponse);
+    rpc GetPromotionRewardList(GetPromotionRewardListRequest) returns (GetPromotionRewardListResponse);
+    rpc CancelSignInReward(CancelSignInRewardRequest) returns (BaseResponse);
+    rpc ModifySignInReward(ModifySignInRewardRequest) returns (BaseResponse);
 }

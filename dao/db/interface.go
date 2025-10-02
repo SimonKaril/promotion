@@ -90,6 +90,10 @@ func (d *DaoManager) UserMetaDataDao() UserMetaDataDao {
 	return newUserMetaDataOpr(d.conn)
 }
 
+func (d *DaoManager) SignInPromotionDao() SignInPromotionDao {
+	return newSignInPromotionOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -275,4 +279,13 @@ type UserMetaDataDao interface {
 	GetLatestByKey(ctx context.Context, key string) (*model.UserMetaData, error)
 	ListByKeys(ctx context.Context, keys []string) ([]*model.UserMetaData, error)
 	Save(ctx context.Context, data *model.UserMetaData) error
+}
+
+type SignInPromotionDao interface {
+	mixin.SessionMixinInterface
+	Get(ctx context.Context, id int64) (*model.SignInPromotion, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.SignInPromotion, error)
+	Create(ctx context.Context, promotion *model.SignInPromotion) error
+	Update(ctx context.Context, promotion *model.SignInPromotion, disableConditionId []int64, disableCurrencyId []int64) error
+	List(ctx context.Context, scope ...Scopef) ([]model.SignInPromotion, int64, error)
 }

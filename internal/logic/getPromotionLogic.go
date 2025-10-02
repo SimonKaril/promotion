@@ -76,6 +76,14 @@ func (l *GetPromotionLogic) GetPromotion(in *promotion.GetPromotionRequest) (*pr
 			return &res, nil
 		}
 		res.ExternalPromotion = dto.ExternalPromotionDto(prom)
+	case promotion.PromotionType_PromotionTypeSignIn:
+		prom, err := l.svcCtx.Dao.SignInPromotionDao().GetByPromotionId(l.ctx, in.Id)
+		if err != nil {
+			l.Errorf("get sign in promotion err: %+v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return &res, nil
+		}
+		res.SignInPromotion = dto.SignInPromotionDto(prom)
 	default:
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return &res, nil
