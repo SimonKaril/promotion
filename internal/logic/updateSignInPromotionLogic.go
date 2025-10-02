@@ -71,14 +71,13 @@ func (l *UpdateSignInPromotionLogic) UpdateSignInPromotion(in *promotion.UpdateS
 	//统计已经失效的的DepositPromotionCondition和DepositConditionCurrency
 	SignInPromotionConditionList := make([]model.SignInPromotionCondition, 0, len(in.SignInPromotionConditionList))
 	for _, condition := range in.SignInPromotionConditionList {
-		promotionRequireAmountFlowMultiplier, _ := decimal.NewFromString(condition.PromotionRequireAmountFlowMultiplier)
-		promotionStable, _ := decimal.NewFromString(condition.PromotionStable)
 
 		conditionCurrencies := make([]model.SignInConditionCurrency, 0, len(condition.SignInPromotionConditionCurrencyList))
 		for _, currencyInfo := range condition.SignInPromotionConditionCurrencyList {
 			totalAmountRequire, _ := decimal.NewFromString(currencyInfo.TotalAmountRequire)
 			amountRequire, _ := decimal.NewFromString(currencyInfo.AmountRequire)
 			totalFlowAmountRequire, _ := decimal.NewFromString(currencyInfo.TotalFlowAmountRequire)
+			promotionStable, _ := decimal.NewFromString(currencyInfo.PromotionStable)
 			conditionCurrencies = append(conditionCurrencies, model.SignInConditionCurrency{
 				Id:                     currencyInfo.Id,
 				ConditionId:            currencyInfo.ConditionId,
@@ -87,17 +86,19 @@ func (l *UpdateSignInPromotionLogic) UpdateSignInPromotion(in *promotion.UpdateS
 				AmountRequire:          amountRequire,
 				TotalFlowAmountRequire: totalFlowAmountRequire,
 				PromotionStable:        promotionStable,
+				Extra: datatypes.NewJSONType(model.SignInConditionCurrencyExtra{
+					PromotionRequireAmountFlowMultiplier: currencyInfo.PromotionRequireAmountFlowMultiplier,
+				}),
 			})
 			if currencyInfo.Id != 0 {
 				existCurrencyIds[currencyInfo.Id] = struct{}{}
 			}
 		}
 		SignInPromotionConditionList = append(SignInPromotionConditionList, model.SignInPromotionCondition{
-			Id:                                   condition.Id,
-			PromotionReferId:                     originProm.Id,
-			TotalAmountRequireDateRangeLimit:     condition.TotalAmountRequireDateRangeLimit,
-			PromotionRequireAmountFlowMultiplier: promotionRequireAmountFlowMultiplier,
-			CurrencyAmountInfoList:               conditionCurrencies,
+			Id:                               condition.Id,
+			PromotionReferId:                 originProm.Id,
+			TotalAmountRequireDateRangeLimit: condition.TotalAmountRequireDateRangeLimit,
+			CurrencyAmountInfoList:           conditionCurrencies,
 		})
 		if condition.Id != 0 {
 			existConditionIds[condition.Id] = struct{}{}

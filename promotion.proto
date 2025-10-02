@@ -1178,16 +1178,16 @@ message SignInPromotionConditionCurrency {
     string amountRequire            = 2;  // 单日单笔充值
     string totalAmountRequire       = 3;  // 单日累计充值
     string totalFlowAmountRequire   = 4;  // 单日累计有效投注
-    int64 id                        = 5;  // 主键Id，空则为新增，有则为更新
-    int64 conditionId               = 6;  // conditionList 里的 id，空则为新增，有则为更新
+    string promotionRequireAmountFlowMultiplier = 5; // 优惠金额流水倍数
+    string promotionStable                      = 6;  // 固定优惠金额
+    int64 id                        = 7;  // 主键Id，空则为新增，有则为更新
+    int64 conditionId               = 8;  // conditionList 里的 id，空则为新增，有则为更新
 }
 
 // 签到送优惠 - 条件
 message SignInPromotionCondition {
     repeated SignInPromotionConditionCurrency signInPromotionConditionCurrencyList = 1; // 签到送优惠币种条件
     int32 totalAmountRequireDateRangeLimit      = 2;  // 完成条件天数
-    string promotionRequireAmountFlowMultiplier = 3; // 优惠金额流水倍数
-    string promotionStable                      = 4;  // 固定优惠金额，注意需要移到 promotion 的 currencyCondition 里面
     int64 id                                    = 5;  // 主键Id
 }
 

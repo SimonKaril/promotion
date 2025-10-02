@@ -61,14 +61,13 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 
 	SignInPromotionConditionList := make([]model.SignInPromotionCondition, 0, len(in.SignInPromotionConditionList))
 	for _, condition := range in.SignInPromotionConditionList {
-		promotionRequireAmountFlowMultiplier, _ := decimal.NewFromString(condition.PromotionRequireAmountFlowMultiplier)
-		promotionStable, _ := decimal.NewFromString(condition.PromotionStable)
 
 		conditionCurrencies := make([]model.SignInConditionCurrency, 0, len(condition.SignInPromotionConditionCurrencyList))
 		for _, currencyInfo := range condition.SignInPromotionConditionCurrencyList {
 			totalAmountRequire, _ := decimal.NewFromString(currencyInfo.TotalAmountRequire)
 			amountRequire, _ := decimal.NewFromString(currencyInfo.AmountRequire)
 			totalFlowAmountRequire, _ := decimal.NewFromString(currencyInfo.TotalFlowAmountRequire)
+			promotionStable, _ := decimal.NewFromString(currencyInfo.PromotionStable)
 
 			conditionCurrencies = append(conditionCurrencies, model.SignInConditionCurrency{
 				Currency:               currencyInfo.Currency,
@@ -76,12 +75,14 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 				AmountRequire:          amountRequire,
 				TotalFlowAmountRequire: totalFlowAmountRequire,
 				PromotionStable:        promotionStable,
+				Extra: datatypes.NewJSONType(model.SignInConditionCurrencyExtra{
+					PromotionRequireAmountFlowMultiplier: currencyInfo.PromotionRequireAmountFlowMultiplier,
+				}),
 			})
 		}
 		SignInPromotionConditionList = append(SignInPromotionConditionList, model.SignInPromotionCondition{
-			TotalAmountRequireDateRangeLimit:     condition.TotalAmountRequireDateRangeLimit,
-			PromotionRequireAmountFlowMultiplier: promotionRequireAmountFlowMultiplier,
-			CurrencyAmountInfoList:               conditionCurrencies,
+			TotalAmountRequireDateRangeLimit: condition.TotalAmountRequireDateRangeLimit,
+			CurrencyAmountInfoList:           conditionCurrencies,
 		})
 	}
 

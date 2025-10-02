@@ -48,7 +48,9 @@ func (d *SignInPromotionCondition) TableName() string {
 	return TableNamePromotionCondition
 }
 
-type SignInConditionCurrencyExtra struct{}
+type SignInConditionCurrencyExtra struct {
+	PromotionRequireAmountFlowMultiplier string `json:"promotionRequireAmountFlowMultiplier"` // 优惠金额流水倍数
+}
 
 type SignInConditionCurrency struct {
 	Id                     int64 `gorm:"primary_key"`

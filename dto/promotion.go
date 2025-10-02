@@ -435,20 +435,20 @@ func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*pro
 		ccs := make([]*promotion.SignInPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
 		for _, c := range m.CurrencyAmountInfoList {
 			ccs = append(ccs, &promotion.SignInPromotionConditionCurrency{
-				Id:                     c.Id,
-				ConditionId:            c.ConditionId,
-				Currency:               c.Currency,
-				AmountRequire:          c.AmountRequire.String(),
-				TotalAmountRequire:     c.TotalAmountRequire.String(),
-				TotalFlowAmountRequire: c.TotalFlowAmountRequire.String(),
+				Id:                                   c.Id,
+				ConditionId:                          c.ConditionId,
+				Currency:                             c.Currency,
+				AmountRequire:                        c.AmountRequire.String(),
+				TotalAmountRequire:                   c.TotalAmountRequire.String(),
+				TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
+				PromotionRequireAmountFlowMultiplier: m.PromotionRequireAmountFlowMultiplier.String(),
+				PromotionStable:                      m.CurrencyAmountInfoList[0].PromotionStable.String(),
 			})
 		}
 		res = append(res, &promotion.SignInPromotionCondition{
 			Id:                                   m.Id,
 			TotalAmountRequireDateRangeLimit:     m.TotalAmountRequireDateRangeLimit,
 			SignInPromotionConditionCurrencyList: ccs,
-			PromotionRequireAmountFlowMultiplier: m.PromotionRequireAmountFlowMultiplier.String(),
-			PromotionStable:                      m.CurrencyAmountInfoList[0].PromotionStable.String(),
 		})
 	}
 	return res
