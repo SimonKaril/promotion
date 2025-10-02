@@ -242,7 +242,7 @@ func (s *PromotionServer) GetAvailableSignInPromotion(ctx context.Context, in *p
 	return l.GetAvailableSignInPromotion(in)
 }
 
-func (s *PromotionServer) GetSignInPromotionReward(ctx context.Context, in *promotion.CreateSignInPromotionRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
+func (s *PromotionServer) GetSignInPromotionReward(ctx context.Context, in *promotion.GetSignInPromotionRewardRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
 	l := logic.NewGetSignInPromotionRewardLogic(ctx, s.svcCtx)
 	return l.GetSignInPromotionReward(in)
 }
@@ -250,6 +250,16 @@ func (s *PromotionServer) GetSignInPromotionReward(ctx context.Context, in *prom
 func (s *PromotionServer) GetSignInPromotionRewardList(ctx context.Context, in *promotion.GetSignInPromotionRewardListRequest) (*promotion.GetSignInPromotionRewardListResponse, error) {
 	l := logic.NewGetSignInPromotionRewardListLogic(ctx, s.svcCtx)
 	return l.GetSignInPromotionRewardList(in)
+}
+
+func (s *PromotionServer) ReceiveUserSignInReward(ctx context.Context, in *promotion.ReceiveUserSignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewReceiveUserSignInRewardLogic(ctx, s.svcCtx)
+	return l.ReceiveUserSignInReward(in)
+}
+
+func (s *PromotionServer) GetUserSignInRewardItem(ctx context.Context, in *promotion.GetUserSignInRewardItemRequest) (*promotion.GetUserSignInRewardItemResponse, error) {
+	l := logic.NewGetUserSignInRewardItemLogic(ctx, s.svcCtx)
+	return l.GetUserSignInRewardItem(in)
 }
 
 func (s *PromotionServer) GetPromotionRewardList(ctx context.Context, in *promotion.GetPromotionRewardListRequest) (*promotion.GetPromotionRewardListResponse, error) {

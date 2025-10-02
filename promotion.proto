@@ -1191,7 +1191,7 @@ message SignInPromotionCondition {
     int64 id                                    = 5;  // 主键Id
 }
 
-// 请求 - 创建签到送
+// 请求 - B端创建签到送
 message CreateSignInPromotionRequest {
     PromotionCreate promotion                     = 1; // 活动基础信息
     repeated SignInPromotionCondition signInPromotionConditionList = 2; // 签到送优惠条件
@@ -1218,13 +1218,13 @@ message SignInPromotion {
     int64 updateTime                             = 12; // 更新时间，毫秒级别时间戳
 }
 
-// 响应 - 创建签到送
+// 响应 -B端创建签到送
 message CreateSignInPromotionResponse {
     BaseResponse baseResp     = 1; // 通用响应
     SignInPromotion signInPromotion = 2; // 签到送优惠信息
 }
 
-// 请求 - 更新签到送
+// 请求 - B端更新签到送
 message UpdateSignInPromotionRequest {
     PromotionUpdate promotion                    = 1; // 活动基础信息
     repeated SignInPromotionCondition signInPromotionConditionList = 2; // 签到送优惠条件
@@ -1235,12 +1235,12 @@ message UpdateSignInPromotionRequest {
     int64 updaterId                              = 7; // 更新用户ID
 }
 
-// 响应 - 更新签到送
+// 响应 - B端更新签到送
 message UpdateSignInPromotionResponse {
     BaseResponse baseResp     = 1; // 通用响应
     SignInPromotion signInPromotion = 2; // 签到送优惠信息
 }
-// 请求 - 用户签到
+// 请求 - C端用户签到
 message SignInRequest {
     int64 userId = 1;
     int64 companyId = 2;
@@ -1260,13 +1260,13 @@ message SignInTaskStatus {
     repeated SignInCurrencyTaskStatus currencyTaskStatusList = 2; // 该币种任务完成情况
 }
 
-// 请求 - 获取可用签到活动
+// 请求 - C端获取可用签到活动
 message GetAvailableSignInPromotionRequest {
     int64 userId    = 1;
     int64 companyId = 2;
 }
 
-// 响应 - 获取可用签到活动
+// 响应 - C端获取可用签到活动
 message GetAvailableSignInPromotionResponse {
     int32 signInPeriod = 1; // 签到周期
     int64 startTimestamp = 2; // 本轮用户签到开始时间
@@ -1278,7 +1278,7 @@ message GetAvailableSignInPromotionResponse {
     string timezone = 8; // 公司时区
 }
 
-// 请求 - 获取签到奖励
+// 请求 - C端获取签到奖励
 message GetSignInPromotionRewardRequest {
     int64 userId    = 1;
     int64 companyId = 2;
@@ -1286,17 +1286,19 @@ message GetSignInPromotionRewardRequest {
 
 // 签到奖励
 message SignInAward {
-    string currency                   = 1; // 奖励币种
-    string amount                     = 2; // 奖励金额
-    string awardAmountFlowMultiplier  = 3; // 流水倍数
+    int64 id                          = 1;
+    string currency                   = 2; // 奖励币种
+    string amount                     = 3; // 奖励金额
+    string awardAmountFlowMultiplier  = 4; // 流水倍数
+    SignInAwardStatus AwardStatus     = 5; // 领取状态1已领取 2已取消 3待领取 4已过期
 }
 
-// 响应 - 获取签到奖励
+// 响应 - C端获取签到奖励
 message GetSignInPromotionRewardResponse {
     repeated SignInAward awards = 1;
 }
 
-// 请求 - 获取签到奖励列表
+// 请求 - C端获取签到奖励列表
 message GetSignInPromotionRewardListRequest {
     int32 type = 1; // 1：待领取 2:领取记录
 }
@@ -1305,19 +1307,19 @@ message GetSignInPromotionRewardListRequest {
 message SignInMultiReward {
     int64 key              = 1; // 活动类型
     int64 promotionId      = 2; // 活动Id
-    repeated SignInAward awards = 3; // 奖励列表
+    SignInAward award = 3; // 奖励列表
     string transactionIds  = 4; // 订单号
     int64 deadline         = 5; // 领取截至时间
     string timezone        = 6; // 时区
 }
 
-// 响应 - 获取签到奖励列表
+// 响应 - C端获取签到奖励列表
 message GetSignInPromotionRewardListResponse {
-    Pagination pagination              = 1; // 分页信息
+    BaseResponse baseResp = 1;
     repeated SignInMultiReward rewards = 2; // 奖励列表
 }
 
-// 请求 - 获取活动奖励列表
+// 请求 - B端获取活动奖励列表
 message GetPromotionRewardListRequest {
     string userAccount     = 1;  // 用户账号
     string userType        = 2;  // 用户类型
@@ -1337,8 +1339,8 @@ message GetPromotionRewardListRequest {
     string remark          = 16; // 备注
 }
 
-// 响应 - 获取活动奖励列表
-message GetPromotionRewardListResponse {
+//实体 - B端活动奖励列表Item
+message PromotionReward {
     int64 id                        = 1;  // 主键ID
     string transactionId            = 2;  // 交易ID
     string userAccount              = 3;  // 用户账号
@@ -1363,21 +1365,44 @@ message GetPromotionRewardListResponse {
     int64 processTime               = 22; // 处理时间
 }
 
-// 请求 - 取消签到奖励
+// 响应 - B端获取活动奖励列表
+message GetPromotionRewardListResponse {
+    Pagination pagination = 1;
+    BaseResponse baseResp = 2;
+    repeated PromotionReward rewards = 3;
+}
+
+// 请求 - B端取消签到奖励
 message CancelSignInRewardRequest {
-    int64 userId = 1;
+    int64 id = 1;// 数据ID
     int64 companyId = 2;
     int64 updaterId = 3;  // 操作人ID
 }
 
-// 请求 - 修改签到奖励
+// 请求 - B端修改签到奖励
 message ModifySignInRewardRequest {
-    int64 userId        = 1;  // 用户ID
-    int64 promotionId   = 2;  // 活动ID
+    int64 id            = 1;  // 数据ID
+    int64 companyId     = 2;  // 公司ID
+    SignInAward awards = 3; // 奖励列表
+    string remark       = 4;  // 备注
+    int64 updaterId     = 5;  // 操作人ID
+}
+
+// 请求 - C端领取签到送奖励
+message ReceiveUserSignInRewardRequest {
+    int64 id            = 1;  // 数据ID
+    int64 userId        = 2;  // 用户ID
     int64 companyId     = 3;  // 公司ID
-    repeated SignInAward awards = 4; // 奖励列表
-    string remark       = 5;  // 备注
-    int64 updaterId     = 6;  // 操作人ID
+}
+
+// 请求 - RPC获取签到奖励详情
+message GetUserSignInRewardItemRequest {
+    int64 id            = 1;  // 数据ID
+}
+
+message GetUserSignInRewardItemResponse {
+    BaseResponse baseResp  = 1;
+    PromotionReward reward = 2;
 }
 
 service promotion {
@@ -1425,8 +1450,10 @@ service promotion {
     rpc UpdateSignInPromotion(UpdateSignInPromotionRequest) returns (UpdateSignInPromotionResponse);
     rpc SignIn(SignInRequest) returns (BaseResponse);
     rpc GetAvailableSignInPromotion(GetAvailableSignInPromotionRequest) returns (GetAvailableSignInPromotionResponse);
-    rpc GetSignInPromotionReward(CreateSignInPromotionRequest) returns (GetSignInPromotionRewardResponse);
+    rpc GetSignInPromotionReward(GetSignInPromotionRewardRequest) returns (GetSignInPromotionRewardResponse);
     rpc GetSignInPromotionRewardList(GetSignInPromotionRewardListRequest) returns (GetSignInPromotionRewardListResponse);
+    rpc ReceiveUserSignInReward(ReceiveUserSignInRewardRequest) returns (BaseResponse);
+    rpc GetUserSignInRewardItem(GetUserSignInRewardItemRequest) returns (GetUserSignInRewardItemResponse);
     rpc GetPromotionRewardList(GetPromotionRewardListRequest) returns (GetPromotionRewardListResponse);
     rpc CancelSignInReward(CancelSignInRewardRequest) returns (BaseResponse);
     rpc ModifySignInReward(ModifySignInRewardRequest) returns (BaseResponse);

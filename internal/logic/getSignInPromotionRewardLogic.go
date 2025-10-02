@@ -23,7 +23,7 @@ func NewGetSignInPromotionRewardLogic(ctx context.Context, svcCtx *svc.ServiceCo
 	}
 }
 
-func (l *GetSignInPromotionRewardLogic) GetSignInPromotionReward(in *promotion.CreateSignInPromotionRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
+func (l *GetSignInPromotionRewardLogic) GetSignInPromotionReward(in *promotion.GetSignInPromotionRewardRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
 	// todo: add your logic here and delete this line
 
 	return &promotion.GetSignInPromotionRewardResponse{}, nil
