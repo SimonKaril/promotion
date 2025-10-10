@@ -445,6 +445,10 @@ func lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.Depo
 
 	for _, condition := range firstDepositProm.FirstDepositPromotionConditionList {
 		conditionCurrency := firstDepositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
+		logx.WithContext(ctx).Infof("lookupFirstDepositPromotionCondition order:%+v condition: %+v", condition)
+		if conditionCurrency == nil {
+			continue
+		}
 		if order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
 			return &condition, conditionCurrency
 		}
