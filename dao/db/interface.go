@@ -94,6 +94,14 @@ func (d *DaoManager) SignInPromotionDao() SignInPromotionDao {
 	return newSignInPromotionOpr(d.conn)
 }
 
+func (d *DaoManager) SignInRewardDao() UserSignInRewardDao {
+	return newSignInRewardOpr(d.conn)
+}
+
+func (d *DaoManager) SignInRecordDao() UserSignInRecordDao {
+	return newSignInRecordOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -288,4 +296,21 @@ type SignInPromotionDao interface {
 	Create(ctx context.Context, promotion *model.SignInPromotion) error
 	Update(ctx context.Context, promotion *model.SignInPromotion, disableConditionId []int64, disableCurrencyId []int64) error
 	List(ctx context.Context, scope ...Scopef) ([]model.SignInPromotion, int64, error)
+}
+
+type UserSignInRewardDao interface {
+	Get(ctx context.Context, id int64) (*model.UserSignInReward, error)
+	GetByModel(ctx context.Context, record *model.UserSignInReward, scopes ...Scopef) (*model.UserSignInReward, error)
+	List(ctx context.Context, scope ...Scopef) ([]*model.UserSignInReward, error)
+	Page(ctx context.Context, size, page int, scope ...Scopef) ([]*model.UserSignInReward, int64, error)
+	Save(ctx context.Context, record *model.UserSignInReward) error
+	BatchCreate(ctx context.Context, records []*model.UserSignInReward) error
+}
+
+type UserSignInRecordDao interface {
+	GetByModel(ctx context.Context, record *model.UserSignInRecord, scopes ...Scopef) (*model.UserSignInRecord, error)
+	Save(ctx context.Context, record *model.UserSignInRecord) error
+	GetNotGenerateData(ctx context.Context, scopes ...Scopef) ([]*model.UserSignInRecord, error)
+	BatchSave(ctx context.Context, records []*model.UserSignInRecord) error
+	Del(ctx context.Context, record *model.UserSignInRecord) error
 }

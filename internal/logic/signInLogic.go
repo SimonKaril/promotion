@@ -2,9 +2,16 @@ package logic
 
 import (
 	"context"
-
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
+	"github.com/pkg/errors"
+	"gorm.io/gorm"
+	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -24,7 +31,96 @@ func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogi
 }
 
 func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
-	// todo: add your logic here and delete this line
+	res := successResp()
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId)
+	if err != nil {
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	//拿到最近的一次签到记录
+	signInRecord, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{
+		UserID:      in.UserId,
+		PromotionID: prom.PromotionId,
+	}, db.DescOrder("id"))
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	f := func(signDays, id int64, del bool) (*promotion.BaseResponse, error) {
+		var err error
+		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
+			func() error {
+				if del {
+					err = l.svcCtx.Dao.SignInRecordDao().Del(l.ctx, &model.UserSignInRecord{ID: id})
+					return err
+				}
+				return nil
+			},
+			func() error {
+				r := model.UserSignInRecord{
+					UserID:      in.UserId,
+					PromotionID: prom.PromotionId,
+					CompanyID:   in.CompanyId,
+					SignDays:    signDays,
+				}
+				if !del {
+					r.ID = id
+				}
+				err = l.svcCtx.Dao.SignInRecordDao().Save(l.ctx, &r)
+				return err
+			},
+		})
+		if err != nil {
+			logx.WithContext(l.ctx).Errorf("signIn promotion fail, %v", err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+		}
+		return res, nil
+	}
+	//如果是空的，直接生成一个签到记录即可
+	if signInRecord.ID == 0 {
+		return f(1, 0, false)
+	}
+	//如果有签到记录
+	lastSignDaySub := utils.CalculateTimeDayDifference(signInRecord.CreateTime, time.Now().UnixMilli(), in.Timezone)
+	if prom.Extra.Data().ManualSignIn { //如果是手动签，判断是否要重启周期
+		if lastSignDaySub == 0 { //重复签到，直接返回
+			return res, nil
+		}
+		if int32(lastSignDaySub) >= 2 { //重启周期
+			return f(1, signInRecord.ID, true)
+		}
 
-	return &promotion.BaseResponse{}, nil
+		return f(signInRecord.SignDays+1, signInRecord.ID, false)
+	} else { //如果是非手动签
+		if int32(lastSignDaySub) > prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
+			return f(1, signInRecord.ID, true)
+		}
+
+		return res, nil
+	}
+}
+
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64) (*model.SignInPromotion, error) {
+	scopes := make([]db.Scopef, 0)
+	if companyId != 0 {
+		db.Where("company_id", companyId)
+	}
+	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
+	scopes = append(scopes, db.DisabledScope(false))
+	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)))
+
+	signInPromotions, _, err := svcCtx.Dao.SignInPromotionDao().List(ctx, scopes...)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SignInPromotionDao().List error: %v", err)
+		return nil, promotionStatus.MySqlError
+	}
+
+	if len(signInPromotions) > 0 {
+		return &signInPromotions[0], nil
+	}
+
+	return nil, nil
 }

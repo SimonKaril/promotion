@@ -63,15 +63,15 @@ const (
 	Promotion_GetLuckyWheelNotRewardUsers_FullMethodName         = "/promotion.promotion/GetLuckyWheelNotRewardUsers"
 	Promotion_CreateSignInPromotion_FullMethodName               = "/promotion.promotion/CreateSignInPromotion"
 	Promotion_UpdateSignInPromotion_FullMethodName               = "/promotion.promotion/UpdateSignInPromotion"
+	Promotion_GetPromotionRewardList_FullMethodName              = "/promotion.promotion/GetPromotionRewardList"
+	Promotion_CancelSignInReward_FullMethodName                  = "/promotion.promotion/CancelSignInReward"
+	Promotion_ModifySignInReward_FullMethodName                  = "/promotion.promotion/ModifySignInReward"
 	Promotion_SignIn_FullMethodName                              = "/promotion.promotion/SignIn"
 	Promotion_GetAvailableSignInPromotion_FullMethodName         = "/promotion.promotion/GetAvailableSignInPromotion"
 	Promotion_GetSignInPromotionReward_FullMethodName            = "/promotion.promotion/GetSignInPromotionReward"
 	Promotion_GetSignInPromotionRewardList_FullMethodName        = "/promotion.promotion/GetSignInPromotionRewardList"
 	Promotion_ReceiveUserSignInReward_FullMethodName             = "/promotion.promotion/ReceiveUserSignInReward"
 	Promotion_GetUserSignInRewardItem_FullMethodName             = "/promotion.promotion/GetUserSignInRewardItem"
-	Promotion_GetPromotionRewardList_FullMethodName              = "/promotion.promotion/GetPromotionRewardList"
-	Promotion_CancelSignInReward_FullMethodName                  = "/promotion.promotion/CancelSignInReward"
-	Promotion_ModifySignInReward_FullMethodName                  = "/promotion.promotion/ModifySignInReward"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -120,15 +120,15 @@ type PromotionClient interface {
 	GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error)
 	CreateSignInPromotion(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*CreateSignInPromotionResponse, error)
 	UpdateSignInPromotion(ctx context.Context, in *UpdateSignInPromotionRequest, opts ...grpc.CallOption) (*UpdateSignInPromotionResponse, error)
+	GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error)
+	CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	GetAvailableSignInPromotion(ctx context.Context, in *GetAvailableSignInPromotionRequest, opts ...grpc.CallOption) (*GetAvailableSignInPromotionResponse, error)
 	GetSignInPromotionReward(ctx context.Context, in *GetSignInPromotionRewardRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardResponse, error)
 	GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error)
 	ReceiveUserSignInReward(ctx context.Context, in *ReceiveUserSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error)
-	GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error)
-	CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
-	ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 }
 
 type promotionClient struct {
@@ -559,6 +559,36 @@ func (c *promotionClient) UpdateSignInPromotion(ctx context.Context, in *UpdateS
 	return out, nil
 }
 
+func (c *promotionClient) GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPromotionRewardListResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetPromotionRewardList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, Promotion_CancelSignInReward_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, Promotion_ModifySignInReward_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *promotionClient) SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BaseResponse)
@@ -619,36 +649,6 @@ func (c *promotionClient) GetUserSignInRewardItem(ctx context.Context, in *GetUs
 	return out, nil
 }
 
-func (c *promotionClient) GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetPromotionRewardListResponse)
-	err := c.cc.Invoke(ctx, Promotion_GetPromotionRewardList_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *promotionClient) CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BaseResponse)
-	err := c.cc.Invoke(ctx, Promotion_CancelSignInReward_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *promotionClient) ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BaseResponse)
-	err := c.cc.Invoke(ctx, Promotion_ModifySignInReward_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility.
@@ -695,15 +695,15 @@ type PromotionServer interface {
 	GetLuckyWheelNotRewardUsers(context.Context, *GetLuckyWheelNotRewardUsersRequest) (*GetLuckyWheelNotRewardUsersResponse, error)
 	CreateSignInPromotion(context.Context, *CreateSignInPromotionRequest) (*CreateSignInPromotionResponse, error)
 	UpdateSignInPromotion(context.Context, *UpdateSignInPromotionRequest) (*UpdateSignInPromotionResponse, error)
+	GetPromotionRewardList(context.Context, *GetPromotionRewardListRequest) (*GetPromotionRewardListResponse, error)
+	CancelSignInReward(context.Context, *CancelSignInRewardRequest) (*BaseResponse, error)
+	ModifySignInReward(context.Context, *ModifySignInRewardRequest) (*BaseResponse, error)
 	SignIn(context.Context, *SignInRequest) (*BaseResponse, error)
 	GetAvailableSignInPromotion(context.Context, *GetAvailableSignInPromotionRequest) (*GetAvailableSignInPromotionResponse, error)
 	GetSignInPromotionReward(context.Context, *GetSignInPromotionRewardRequest) (*GetSignInPromotionRewardResponse, error)
 	GetSignInPromotionRewardList(context.Context, *GetSignInPromotionRewardListRequest) (*GetSignInPromotionRewardListResponse, error)
 	ReceiveUserSignInReward(context.Context, *ReceiveUserSignInRewardRequest) (*BaseResponse, error)
 	GetUserSignInRewardItem(context.Context, *GetUserSignInRewardItemRequest) (*GetUserSignInRewardItemResponse, error)
-	GetPromotionRewardList(context.Context, *GetPromotionRewardListRequest) (*GetPromotionRewardListResponse, error)
-	CancelSignInReward(context.Context, *CancelSignInRewardRequest) (*BaseResponse, error)
-	ModifySignInReward(context.Context, *ModifySignInRewardRequest) (*BaseResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -840,6 +840,15 @@ func (UnimplementedPromotionServer) CreateSignInPromotion(context.Context, *Crea
 func (UnimplementedPromotionServer) UpdateSignInPromotion(context.Context, *UpdateSignInPromotionRequest) (*UpdateSignInPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateSignInPromotion not implemented")
 }
+func (UnimplementedPromotionServer) GetPromotionRewardList(context.Context, *GetPromotionRewardListRequest) (*GetPromotionRewardListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionRewardList not implemented")
+}
+func (UnimplementedPromotionServer) CancelSignInReward(context.Context, *CancelSignInRewardRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelSignInReward not implemented")
+}
+func (UnimplementedPromotionServer) ModifySignInReward(context.Context, *ModifySignInRewardRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ModifySignInReward not implemented")
+}
 func (UnimplementedPromotionServer) SignIn(context.Context, *SignInRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SignIn not implemented")
 }
@@ -857,15 +866,6 @@ func (UnimplementedPromotionServer) ReceiveUserSignInReward(context.Context, *Re
 }
 func (UnimplementedPromotionServer) GetUserSignInRewardItem(context.Context, *GetUserSignInRewardItemRequest) (*GetUserSignInRewardItemResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserSignInRewardItem not implemented")
-}
-func (UnimplementedPromotionServer) GetPromotionRewardList(context.Context, *GetPromotionRewardListRequest) (*GetPromotionRewardListResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetPromotionRewardList not implemented")
-}
-func (UnimplementedPromotionServer) CancelSignInReward(context.Context, *CancelSignInRewardRequest) (*BaseResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CancelSignInReward not implemented")
-}
-func (UnimplementedPromotionServer) ModifySignInReward(context.Context, *ModifySignInRewardRequest) (*BaseResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ModifySignInReward not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 func (UnimplementedPromotionServer) testEmbeddedByValue()                   {}
@@ -1644,6 +1644,60 @@ func _Promotion_UpdateSignInPromotion_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetPromotionRewardList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPromotionRewardListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetPromotionRewardList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetPromotionRewardList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetPromotionRewardList(ctx, req.(*GetPromotionRewardListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_CancelSignInReward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelSignInRewardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).CancelSignInReward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_CancelSignInReward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).CancelSignInReward(ctx, req.(*CancelSignInRewardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_ModifySignInReward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifySignInRewardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).ModifySignInReward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_ModifySignInReward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).ModifySignInReward(ctx, req.(*ModifySignInRewardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Promotion_SignIn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SignInRequest)
 	if err := dec(in); err != nil {
@@ -1748,60 +1802,6 @@ func _Promotion_GetUserSignInRewardItem_Handler(srv interface{}, ctx context.Con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PromotionServer).GetUserSignInRewardItem(ctx, req.(*GetUserSignInRewardItemRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Promotion_GetPromotionRewardList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetPromotionRewardListRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PromotionServer).GetPromotionRewardList(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Promotion_GetPromotionRewardList_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PromotionServer).GetPromotionRewardList(ctx, req.(*GetPromotionRewardListRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Promotion_CancelSignInReward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CancelSignInRewardRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PromotionServer).CancelSignInReward(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Promotion_CancelSignInReward_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PromotionServer).CancelSignInReward(ctx, req.(*CancelSignInRewardRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Promotion_ModifySignInReward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ModifySignInRewardRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PromotionServer).ModifySignInReward(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Promotion_ModifySignInReward_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PromotionServer).ModifySignInReward(ctx, req.(*ModifySignInRewardRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1982,6 +1982,18 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Promotion_UpdateSignInPromotion_Handler,
 		},
 		{
+			MethodName: "GetPromotionRewardList",
+			Handler:    _Promotion_GetPromotionRewardList_Handler,
+		},
+		{
+			MethodName: "CancelSignInReward",
+			Handler:    _Promotion_CancelSignInReward_Handler,
+		},
+		{
+			MethodName: "ModifySignInReward",
+			Handler:    _Promotion_ModifySignInReward_Handler,
+		},
+		{
 			MethodName: "SignIn",
 			Handler:    _Promotion_SignIn_Handler,
 		},
@@ -2004,18 +2016,6 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserSignInRewardItem",
 			Handler:    _Promotion_GetUserSignInRewardItem_Handler,
-		},
-		{
-			MethodName: "GetPromotionRewardList",
-			Handler:    _Promotion_GetPromotionRewardList_Handler,
-		},
-		{
-			MethodName: "CancelSignInReward",
-			Handler:    _Promotion_CancelSignInReward_Handler,
-		},
-		{
-			MethodName: "ModifySignInReward",
-			Handler:    _Promotion_ModifySignInReward_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

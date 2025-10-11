@@ -10,7 +10,7 @@ CREATE TABLE `user_sign_in_reward` (
   `wait_collect_time` BIGINT NOT NULL COMMENT '等待领取时间',
   `expire_time` BIGINT NOT NULL COMMENT '过期时间',
   `collected_time` BIGINT NOT NULL COMMENT '领取时间',
-  `award_status` TINYINT NOT NULL COMMENT '领取状态',
+  `award_status` TINYINT NOT NULL COMMENT '领取状态1已领取 2已取消 3待领取 4已过期',
   `remark` VARCHAR(128) DEFAULT NULL COMMENT '备注',
   `creator_id` BIGINT NOT NULL COMMENT '创建人',
   `updater_id` BIGINT NOT NULL COMMENT '操作人',
@@ -37,10 +37,11 @@ CREATE TABLE `user_sign_in_record` (
    `user_id` BIGINT NOT NULL DEFAULT 0 comment '用户id',
    `company_id` BIGINT NOT NULL COMMENT '公司ID',
    `promotion_id` BIGINT NOT NULL COMMENT '活动ID',
-   `days` BIGINT NOT NULL COMMENT '代表哪几天签到了，通过位运算来获取',
+   `sign_days` BIGINT NOT NULL COMMENT '一共签到了几天',
+   `award_generated` TINYINT NOT NULL DEFAULT FALSE COMMENT '该周期奖励是否经过定时任务检测，0未经过 1已生成奖励 2不可生成奖励 3有机会生成',
    `extra` JSON NULL COMMENT '扩展字段',
    `create_time` BIGINT NOT NULL COMMENT '创建时间',
    `update_time` BIGINT NOT NULL COMMENT '创建时间',
    PRIMARY KEY (`id`),
-   KEY `idx_promotion_user` (`user_id`, `promotion_id`)
+   KEY `idx_user_promotion` (`user_id`, `promotion_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户签到记录';

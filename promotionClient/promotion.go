@@ -225,15 +225,15 @@ type (
 		GetLuckyWheelNotRewardUsers(ctx context.Context, in *GetLuckyWheelNotRewardUsersRequest, opts ...grpc.CallOption) (*GetLuckyWheelNotRewardUsersResponse, error)
 		CreateSignInPromotion(ctx context.Context, in *CreateSignInPromotionRequest, opts ...grpc.CallOption) (*CreateSignInPromotionResponse, error)
 		UpdateSignInPromotion(ctx context.Context, in *UpdateSignInPromotionRequest, opts ...grpc.CallOption) (*UpdateSignInPromotionResponse, error)
+		GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error)
+		CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		GetAvailableSignInPromotion(ctx context.Context, in *GetAvailableSignInPromotionRequest, opts ...grpc.CallOption) (*GetAvailableSignInPromotionResponse, error)
 		GetSignInPromotionReward(ctx context.Context, in *GetSignInPromotionRewardRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardResponse, error)
 		GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error)
 		ReceiveUserSignInReward(ctx context.Context, in *ReceiveUserSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error)
-		GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error)
-		CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
-		ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -457,6 +457,21 @@ func (m *defaultPromotionZrpcClient) UpdateSignInPromotion(ctx context.Context, 
 	return client.UpdateSignInPromotion(ctx, in, opts...)
 }
 
+func (m *defaultPromotionZrpcClient) GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetPromotionRewardList(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.CancelSignInReward(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ModifySignInReward(ctx, in, opts...)
+}
+
 func (m *defaultPromotionZrpcClient) SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.SignIn(ctx, in, opts...)
@@ -485,19 +500,4 @@ func (m *defaultPromotionZrpcClient) ReceiveUserSignInReward(ctx context.Context
 func (m *defaultPromotionZrpcClient) GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetUserSignInRewardItem(ctx, in, opts...)
-}
-
-func (m *defaultPromotionZrpcClient) GetPromotionRewardList(ctx context.Context, in *GetPromotionRewardListRequest, opts ...grpc.CallOption) (*GetPromotionRewardListResponse, error) {
-	client := promotion.NewPromotionClient(m.cli.Conn())
-	return client.GetPromotionRewardList(ctx, in, opts...)
-}
-
-func (m *defaultPromotionZrpcClient) CancelSignInReward(ctx context.Context, in *CancelSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
-	client := promotion.NewPromotionClient(m.cli.Conn())
-	return client.CancelSignInReward(ctx, in, opts...)
-}
-
-func (m *defaultPromotionZrpcClient) ModifySignInReward(ctx context.Context, in *ModifySignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
-	client := promotion.NewPromotionClient(m.cli.Conn())
-	return client.ModifySignInReward(ctx, in, opts...)
 }

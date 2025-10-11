@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/svcErr"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -24,7 +25,24 @@ func NewCancelSignInRewardLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 }
 
 func (l *CancelSignInRewardLogic) CancelSignInReward(in *promotion.CancelSignInRewardRequest) (*promotion.BaseResponse, error) {
-	// todo: add your logic here and delete this line
+	res := successResp()
+	reward, err := l.svcCtx.Dao.SignInRewardDao().Get(l.ctx, in.Id)
+	if err != nil {
+		l.Errorf("SignInRewardDao().Get error: %s", err.Error())
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	reward.UpdaterID = in.UpdaterId
+	reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCancel)
 
-	return &promotion.BaseResponse{}, nil
+	err = l.svcCtx.Dao.SignInRewardDao().Save(l.ctx, reward)
+	if err != nil {
+		l.Errorf("SignInRewardDao().Save error: %s", err.Error())
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+
+	return res, nil
 }

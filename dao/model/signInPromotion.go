@@ -34,12 +34,11 @@ func (d *SignInPromotion) TableName() string {
 type SignInPromotionConditionExtra struct{}
 
 type SignInPromotionCondition struct {
-	Id                                   int64                     `gorm:"primary_key"`
-	PromotionReferId                     int64                     `gorm:"<-:create"`
-	TotalAmountRequireDateRangeLimit     int32                     // 完成条件天数限制
-	PromotionRequireAmountFlowMultiplier decimal.Decimal           // 优惠金额流水倍数
-	CurrencyAmountInfoList               []SignInConditionCurrency `gorm:"foreignkey:ConditionId;constraint:OnUpdate:CASCADE"`
-	Extra                                datatypes.JSONType[SignInPromotionConditionExtra]
+	Id                               int64                     `gorm:"primary_key"`
+	PromotionReferId                 int64                     `gorm:"<-:create"`
+	TotalAmountRequireDateRangeLimit int32                     // 完成条件天数限制
+	CurrencyAmountInfoList           []SignInConditionCurrency `gorm:"foreignkey:ConditionId;constraint:OnUpdate:CASCADE"`
+	Extra                            datatypes.JSONType[SignInPromotionConditionExtra]
 
 	AutoTimeStamp
 }

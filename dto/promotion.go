@@ -2,7 +2,6 @@ package dto
 
 import (
 	"encoding/json"
-
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 )
@@ -441,7 +440,7 @@ func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*pro
 				AmountRequire:                        c.AmountRequire.String(),
 				TotalAmountRequire:                   c.TotalAmountRequire.String(),
 				TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
-				PromotionRequireAmountFlowMultiplier: m.PromotionRequireAmountFlowMultiplier.String(),
+				PromotionRequireAmountFlowMultiplier: c.Extra.Data().PromotionRequireAmountFlowMultiplier,
 				PromotionStable:                      m.CurrencyAmountInfoList[0].PromotionStable.String(),
 			})
 		}
@@ -452,4 +451,47 @@ func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*pro
 		})
 	}
 	return res
+}
+
+func SignInPromotionRewardsDto(rewards []*model.UserSignInReward) []*promotion.PromotionReward {
+	promRewards := make([]*promotion.PromotionReward, 0, len(rewards))
+	for _, reward := range rewards {
+		promRewards = append(promRewards, signInPromotionRewardDto(reward))
+	}
+
+	return promRewards
+}
+
+func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.PromotionReward {
+	c := reward.Extra.Data().ConditionCurrency
+	return &promotion.PromotionReward{
+		Id:              reward.ID,
+		TransactionId:   reward.TransactionID,
+		UserId:          reward.UserID,
+		PromotionId:     reward.PromotionID,
+		PromotionTitle:  reward.PromotionTitle,
+		Source:          int32(reward.Source),
+		Key:             int32(reward.Key),
+		WaitCollectTime: reward.WaitCollectTime,
+		ExpireTime:      reward.ExpireTime,
+		CollectedTime:   reward.CollectedTime,
+		AwardStatus:     promotion.SignInAwardStatus(reward.AwardStatus),
+		CurrencyCondition: &promotion.SignInPromotionConditionCurrency{
+			Id:                                   c.Id,
+			ConditionId:                          c.ConditionId,
+			Currency:                             c.Currency,
+			AmountRequire:                        c.AmountRequire.String(),
+			TotalAmountRequire:                   c.TotalAmountRequire.String(),
+			TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
+			PromotionStable:                      c.PromotionStable.String(),
+			PromotionRequireAmountFlowMultiplier: c.Extra.Data().PromotionRequireAmountFlowMultiplier,
+		},
+		TotalAmountRequireDateRangeLimit: reward.Extra.Data().TotalAmountRequireDateRangeLimit,
+		Remark:                           reward.Remark,
+		CompanyId:                        reward.CompanyID,
+		CreatorId:                        reward.CreatorID,
+		CreateTime:                       reward.CreateTime,
+		UpdaterId:                        reward.UpdaterID,
+		ProcessTime:                      reward.ProcessTime,
+	}
 }

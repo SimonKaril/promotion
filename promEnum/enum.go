@@ -18,3 +18,13 @@ const (
 	PromotionAwardSourceInvitee
 	PromotionAwardSourceAutoSpin
 )
+
+const (
+	SignInAwardNotProcess = iota
+	SignInAwardProcessed
+	SignInAwardGenerated
+)
+
+const (
+	RewardSourcePromotion = iota + 1
+)

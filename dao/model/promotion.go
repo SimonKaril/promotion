@@ -25,6 +25,8 @@ const (
 	TableNameUserAmountFlow                   = "user_amount_flow"
 	TableNameUserAutoSpinRecord               = "user_auto_spin_record"
 	TableNameUserMetaData                     = "user_meta_data"
+	TableNameUserSignInReward                 = "user_sign_in_reward"
+	TableNameUserSignInRecord                 = "user_sign_in_record"
 )
 
 type AutoTimeStamp struct {

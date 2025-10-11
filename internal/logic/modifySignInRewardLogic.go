@@ -2,6 +2,9 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"github.com/shopspring/decimal"
+	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -24,7 +27,25 @@ func NewModifySignInRewardLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 }
 
 func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInRewardRequest) (*promotion.BaseResponse, error) {
-	// todo: add your logic here and delete this line
+	res := successResp()
 
-	return &promotion.BaseResponse{}, nil
+	reward, err := l.svcCtx.Dao.SignInRewardDao().Get(l.ctx, in.Id)
+	if err != nil {
+		l.Errorf("SignInRewardDao().Get error: %s", err.Error())
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	reward.UpdaterID = in.UpdaterId
+	reward.Remark = in.Remark
+	extra := reward.Extra.Data()
+	if extra.ConditionCurrency.Id != 0 {
+		extra.ConditionCurrency.PromotionStable, _ = decimal.NewFromString(in.Award.Amount)
+		curCondExtra := extra.ConditionCurrency.Extra.Data()
+		curCondExtra.PromotionRequireAmountFlowMultiplier = in.Award.AwardAmountFlowMultiplier
+		extra.ConditionCurrency.Extra = datatypes.NewJSONType(curCondExtra)
+	}
+	reward.Extra = datatypes.NewJSONType(extra)
+
+	return res, nil
 }

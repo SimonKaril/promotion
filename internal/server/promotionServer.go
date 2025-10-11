@@ -232,6 +232,21 @@ func (s *PromotionServer) UpdateSignInPromotion(ctx context.Context, in *promoti
 	return l.UpdateSignInPromotion(in)
 }
 
+func (s *PromotionServer) GetPromotionRewardList(ctx context.Context, in *promotion.GetPromotionRewardListRequest) (*promotion.GetPromotionRewardListResponse, error) {
+	l := logic.NewGetPromotionRewardListLogic(ctx, s.svcCtx)
+	return l.GetPromotionRewardList(in)
+}
+
+func (s *PromotionServer) CancelSignInReward(ctx context.Context, in *promotion.CancelSignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewCancelSignInRewardLogic(ctx, s.svcCtx)
+	return l.CancelSignInReward(in)
+}
+
+func (s *PromotionServer) ModifySignInReward(ctx context.Context, in *promotion.ModifySignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewModifySignInRewardLogic(ctx, s.svcCtx)
+	return l.ModifySignInReward(in)
+}
+
 func (s *PromotionServer) SignIn(ctx context.Context, in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
 	l := logic.NewSignInLogic(ctx, s.svcCtx)
 	return l.SignIn(in)
@@ -260,19 +275,4 @@ func (s *PromotionServer) ReceiveUserSignInReward(ctx context.Context, in *promo
 func (s *PromotionServer) GetUserSignInRewardItem(ctx context.Context, in *promotion.GetUserSignInRewardItemRequest) (*promotion.GetUserSignInRewardItemResponse, error) {
 	l := logic.NewGetUserSignInRewardItemLogic(ctx, s.svcCtx)
 	return l.GetUserSignInRewardItem(in)
-}
-
-func (s *PromotionServer) GetPromotionRewardList(ctx context.Context, in *promotion.GetPromotionRewardListRequest) (*promotion.GetPromotionRewardListResponse, error) {
-	l := logic.NewGetPromotionRewardListLogic(ctx, s.svcCtx)
-	return l.GetPromotionRewardList(in)
-}
-
-func (s *PromotionServer) CancelSignInReward(ctx context.Context, in *promotion.CancelSignInRewardRequest) (*promotion.BaseResponse, error) {
-	l := logic.NewCancelSignInRewardLogic(ctx, s.svcCtx)
-	return l.CancelSignInReward(in)
-}
-
-func (s *PromotionServer) ModifySignInReward(ctx context.Context, in *promotion.ModifySignInRewardRequest) (*promotion.BaseResponse, error) {
-	l := logic.NewModifySignInRewardLogic(ctx, s.svcCtx)
-	return l.ModifySignInReward(in)
 }
