@@ -157,13 +157,10 @@ type (
 	RegisterPromotionConditionCurrencyUpdate     = promotion.RegisterPromotionConditionCurrencyUpdate
 	RegisterPromotionConditionUpdate             = promotion.RegisterPromotionConditionUpdate
 	SignInAward                                  = promotion.SignInAward
-	SignInCurrencyTaskStatus                     = promotion.SignInCurrencyTaskStatus
-	SignInMultiReward                            = promotion.SignInMultiReward
 	SignInPromotion                              = promotion.SignInPromotion
 	SignInPromotionCondition                     = promotion.SignInPromotionCondition
 	SignInPromotionConditionCurrency             = promotion.SignInPromotionConditionCurrency
 	SignInRequest                                = promotion.SignInRequest
-	SignInTaskStatus                             = promotion.SignInTaskStatus
 	UpdateDepositPromotionRequest                = promotion.UpdateDepositPromotionRequest
 	UpdateExternalPromotionRequest               = promotion.UpdateExternalPromotionRequest
 	UpdateFirstDepositPromotionRequest           = promotion.UpdateFirstDepositPromotionRequest
@@ -181,6 +178,7 @@ type (
 	UserLotteryTimesRecordDetail                 = promotion.UserLotteryTimesRecordDetail
 	UserPromotionStat                            = promotion.UserPromotionStat
 	UserResidueLotteryTimes                      = promotion.UserResidueLotteryTimes
+	UserSignInReward                             = promotion.UserSignInReward
 
 	PromotionZrpcClient interface {
 		CreateDepositPromotion(ctx context.Context, in *CreateDepositPromotionRequest, opts ...grpc.CallOption) (*CreateDepositPromotionResponse, error)

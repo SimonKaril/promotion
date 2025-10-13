@@ -64,6 +64,12 @@ enum SignInAwardStatus {
     SignInAwardStatusExpired = 4; //已过期
 }
 
+enum UserAwardListType {
+    UserAwardListTypeUnknown = 0;
+    UserAwardListTypeWaitCollect = 1; //待领取
+    UserAwardListTypeCollected = 2; //已领取
+}
+
 message BaseResponse {
     int32 code = 1;
     string message = 2;
@@ -1240,85 +1246,6 @@ message UpdateSignInPromotionResponse {
     BaseResponse baseResp     = 1; // 通用响应
     SignInPromotion signInPromotion = 2; // 签到送优惠信息
 }
-// 请求 - C端用户签到
-message SignInRequest {
-    int64 userId    = 1;
-    int64 companyId = 2;
-    string timezone = 3;
-}
-
-// 签到任务状态 - 单币种
-message SignInCurrencyTaskStatus {
-    string totalBetEffectiveAmount = 1; // 今日有效投注总额
-    string maxDepositAmount        = 2; // 今日单笔最大充值额
-    string totalDepositAmount      = 3; // 今日累计充值
-    int64 taskStatus               = 4; // 任务完成情况 1:完成
-}
-
-// 签到任务状态 - 币种维度
-message SignInTaskStatus {
-    string currency = 1; // 币种
-    repeated SignInCurrencyTaskStatus currencyTaskStatusList = 2; // 该币种任务完成情况
-}
-
-// 请求 - C端获取可用签到活动
-message GetAvailableSignInPromotionRequest {
-    int64 userId    = 1;
-    int64 companyId = 2;
-}
-
-// 响应 - C端获取可用签到活动
-message GetAvailableSignInPromotionResponse {
-    int32 signInPeriod = 1; // 签到周期
-    int64 startTimestamp = 2; // 本轮用户签到开始时间
-    int32 day = 3; // 今天是签到的第几天，从1开始
-    SignInPromotion promotion = 4; // 活动基础信息
-    repeated SignInPromotionCondition signInPromotionConditionList = 5; // 签到送优惠条件
-    repeated int64 signInDays = 6; // 签到完成天数，从1开始
-    repeated SignInTaskStatus taskStatusList = 7; // 任务完成情况
-    string timezone = 8; // 公司时区
-}
-
-// 请求 - C端获取签到奖励
-message GetSignInPromotionRewardRequest {
-    int64 userId    = 1;
-    int64 companyId = 2;
-}
-
-// 签到奖励
-message SignInAward {
-    int64 id                          = 1;
-    string currency                   = 2; // 奖励币种
-    string amount                     = 3; // 奖励金额
-    string awardAmountFlowMultiplier  = 4; // 流水倍数
-    SignInAwardStatus AwardStatus     = 5; // 领取状态1已领取 2已取消 3待领取 4已过期
-}
-
-// 响应 - C端获取签到奖励
-message GetSignInPromotionRewardResponse {
-    repeated SignInAward awards = 1;
-}
-
-// 请求 - C端获取签到奖励列表
-message GetSignInPromotionRewardListRequest {
-    int32 type = 1; // 1：待领取 2:领取记录
-}
-
-// 签到多奖励
-message SignInMultiReward {
-    int64 key              = 1; // 活动类型
-    int64 promotionId      = 2; // 活动Id
-    SignInAward award = 3; // 奖励列表
-    string transactionIds  = 4; // 订单号
-    int64 deadline         = 5; // 领取截至时间
-    string timezone        = 6; // 时区
-}
-
-// 响应 - C端获取签到奖励列表
-message GetSignInPromotionRewardListResponse {
-    BaseResponse baseResp = 1;
-    repeated SignInMultiReward rewards = 2; // 奖励列表
-}
 
 // 请求 - B端获取活动奖励列表
 message GetPromotionRewardListRequest {
@@ -1379,6 +1306,15 @@ message CancelSignInRewardRequest {
     int64 updaterId = 3;  // 操作人ID
 }
 
+// 签到奖励
+message SignInAward {
+    int64 id                          = 1;
+    string currency                   = 2; // 奖励币种
+    string amount                     = 3; // 奖励金额
+    string awardAmountFlowMultiplier  = 4; // 流水倍数
+    SignInAwardStatus AwardStatus     = 5; // 领取状态1已领取 2已取消 3待领取 4已过期
+}
+
 // 请求 - B端修改签到奖励
 message ModifySignInRewardRequest {
     int64 id            = 1;  // 数据ID
@@ -1395,11 +1331,70 @@ message ReceiveUserSignInRewardRequest {
     int64 companyId     = 3;  // 公司ID
 }
 
+// 请求 - C端用户签到
+message SignInRequest {
+    int64 userId    = 1;
+    int64 companyId = 2;
+    string timezone = 3;
+}
+
+// 请求 - C端获取可用签到活动
+message GetAvailableSignInPromotionRequest {
+    int64 userId    = 1;
+    int64 companyId = 2;
+    string timezone = 3;
+}
+
+// 响应 - C端获取可用签到活动
+message GetAvailableSignInPromotionResponse {
+    int64 startTimestamp = 1; // 本轮用户签到开始时间
+    int32 day = 2; // 今天是签到的第几天，从1开始
+    int32 signInDays = 3; // 签到完成天数，从1开始
+    SignInPromotion promotion = 4; // 活动信息
+    BaseResponse baseResp = 5;
+    int32 awardGenerated = 6; // 该周期奖励是否经过定时任务检测，0未经过 1已经过 2生成奖励
+}
+
+// 请求 - C端获取签到奖励
+message GetSignInPromotionRewardRequest {
+    int64 userId    = 1;
+    int64 companyId = 2;
+}
+
+// 响应 - C端获取签到奖励
+message GetSignInPromotionRewardResponse {
+    repeated SignInAward awards = 1;
+    BaseResponse baseResp = 2;
+}
+
+// 请求 - C端获取签到奖励列表
+message GetSignInPromotionRewardListRequest {
+    UserAwardListType type = 1; // 1：待领取 2:领取记录
+    int64 userId    = 2;
+    int64 companyId = 3;
+}
+
+// 签到奖励列表实体
+message UserSignInReward {
+    int64 key              = 1; // 活动类型
+    int64 promotionId      = 2; // 活动Id
+    SignInAward award      = 3; // 奖励
+    string transactionId   = 4; // 订单号
+    int64 deadline         = 5; // 领取截至时间
+}
+
+// 响应 - C端获取签到奖励列表
+message GetSignInPromotionRewardListResponse {
+    BaseResponse baseResp = 1;
+    repeated UserSignInReward rewards = 2; // 奖励列表
+}
+
 // 请求 - RPC获取签到奖励详情
 message GetUserSignInRewardItemRequest {
     int64 id            = 1;  // 数据ID
 }
 
+// 响应 - 签到奖励详情
 message GetUserSignInRewardItemResponse {
     BaseResponse baseResp  = 1;
     PromotionReward reward = 2;

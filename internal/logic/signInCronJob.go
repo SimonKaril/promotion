@@ -540,7 +540,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 			cond := cond
 			conditionIds = append(conditionIds, cond.ConditionId)
 			currencyConditionIds = append(currencyConditionIds, cond.Id)
-			userRewards = append(userRewards, &model.UserSignInReward{
+			userReward := &model.UserSignInReward{
 				TransactionID:       signInPromotionRewardTransactionKey(rew.UserID, rew.PromotionID),
 				UserID:              rew.UserID,
 				CompanyID:           rew.CompanyID,
@@ -559,7 +559,12 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 				}),
 				CreateTime: time.Now().UnixMilli(),
 				UpdateTime: time.Now().UnixMilli(),
-			})
+			}
+			if promExtra.AvailableReceiptDayLimit == 0 {
+				userReward.ExpireTime = 0
+			}
+			userRewards = append(userRewards)
+
 		}
 		conditionIds = utils.UniqueSlice(conditionIds)
 

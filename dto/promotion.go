@@ -495,3 +495,42 @@ func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.Promoti
 		ProcessTime:                      reward.ProcessTime,
 	}
 }
+
+func SignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.SignInAward {
+	awards := make([]*promotion.SignInAward, 0, len(rewards))
+	for _, reward := range rewards {
+		awards = append(awards, SignInRewardDto(reward))
+	}
+
+	return awards
+}
+
+func SignInRewardDto(reward *model.UserSignInReward) *promotion.SignInAward {
+	data := reward.Extra.Data()
+	return &promotion.SignInAward{
+		Id:                        reward.ID,
+		Currency:                  data.ConditionCurrency.Currency,
+		Amount:                    data.ConditionCurrency.PromotionStable.String(),
+		AwardAmountFlowMultiplier: data.ConditionCurrency.TotalFlowAmountRequire.String(),
+		AwardStatus:               promotion.SignInAwardStatus(reward.AwardStatus),
+	}
+}
+
+func UserSignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.UserSignInReward {
+	awards := make([]*promotion.UserSignInReward, 0, len(rewards))
+	for _, reward := range rewards {
+		awards = append(awards, UserSignInRewardDto(reward))
+	}
+
+	return awards
+}
+
+func UserSignInRewardDto(reward *model.UserSignInReward) *promotion.UserSignInReward {
+	return &promotion.UserSignInReward{
+		Key:           int64(promotion.PromotionType_PromotionTypeSignIn),
+		PromotionId:   reward.PromotionID,
+		Award:         SignInRewardDto(reward),
+		TransactionId: reward.TransactionID,
+		Deadline:      reward.ExpireTime,
+	}
+}

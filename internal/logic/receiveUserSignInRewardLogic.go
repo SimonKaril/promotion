@@ -2,10 +2,12 @@ package logic
 
 import (
 	"context"
-
+	"encoding/json"
+	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/types/promotion"
-
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -24,7 +26,28 @@ func NewReceiveUserSignInRewardLogic(ctx context.Context, svcCtx *svc.ServiceCon
 }
 
 func (l *ReceiveUserSignInRewardLogic) ReceiveUserSignInReward(in *promotion.ReceiveUserSignInRewardRequest) (*promotion.BaseResponse, error) {
-	// todo: add your logic here and delete this line
+	res := successResp()
+	reward, err := l.svcCtx.Dao.SignInRewardDao().Get(l.ctx, in.Id)
+	if err != nil {
+		res = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+	if reward.UserID != in.UserId || reward.CompanyID != in.CompanyId || reward.AwardStatus != int8(promotion.SignInAwardStatus_SignInAwardStatusWaitCollect) {
+		res = packageBaseResponse(svcErr.SvcErrorPermission, svcErr.ErrorPermissionTxt)
+		return res, nil
+	}
 
-	return &promotion.BaseResponse{}, nil
+	// 通过kafka通知发放奖励金
+	msg := mq.SignInDisbursementSync{
+		Reward: reward,
+	}
+	data, _ := json.Marshal(msg)
+	err = l.svcCtx.Kafka.Publish(mq.TopicSignInDisbursement, &broker.Message{
+		Body: data,
+	})
+	if err != nil {
+		l.Errorf("publish mq publish err(%+v)", err)
+	}
+
+	return res, nil
 }

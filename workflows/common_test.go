@@ -3,6 +3,7 @@ package workflows
 import (
 	"fmt"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"reflect"
 	"testing"
 )
 
@@ -59,5 +60,12 @@ func TestCommonFunc(t *testing.T) {
 	tProms = getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
 	if len(tProms) > 0 {
 		t.Fatalf("当活动银行类型不同时获取到了promotion")
+	}
+}
+
+func TestCommonFunc2(t *testing.T) {
+	rf := reflect.ValueOf(nil)
+	if rf.Type().Kind() != reflect.Ptr {
+		t.Fatalf("valuePtr parameter is not a pointer")
 	}
 }

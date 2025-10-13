@@ -2,7 +2,9 @@ package logic
 
 import (
 	"context"
-
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 
@@ -24,7 +26,18 @@ func NewGetSignInPromotionRewardLogic(ctx context.Context, svcCtx *svc.ServiceCo
 }
 
 func (l *GetSignInPromotionRewardLogic) GetSignInPromotionReward(in *promotion.GetSignInPromotionRewardRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
-	// todo: add your logic here and delete this line
+	res := &promotion.GetSignInPromotionRewardResponse{BaseResp: successResp()}
+	rewards, err := l.svcCtx.Dao.SignInRewardDao().List(l.ctx,
+		db.Where("user_id = ?", in.UserId),
+		db.Where("company_id = ?", in.CompanyId),
+		db.Where("`key` = ?", promotion.PromotionType_PromotionTypeSignIn),
+		db.Where("award_status = ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect),
+	)
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+	res.Awards = dto.SignInRewardsDto(rewards)
 
-	return &promotion.GetSignInPromotionRewardResponse{}, nil
+	return res, nil
 }

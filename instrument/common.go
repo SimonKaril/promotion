@@ -73,7 +73,7 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 	return Spin(prizes)
 }
 
-func GetLuckWheelTransactionId(userId, promotionId, prizeId int64) string {
+func GetLuckyWheelPromotionTransactionId(userId, promotionId, prizeId int64) string {
 	microSec := time.Now().UnixNano() / 1e3
 	// 生成唯一的transactionId
 	// 格式 currentTime[userId-promotionId-prizeId]

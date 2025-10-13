@@ -2,6 +2,13 @@ package logic
 
 import (
 	"context"
+	"errors"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/utils"
+	"gorm.io/gorm"
+	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -24,7 +31,28 @@ func NewGetAvailableSignInPromotionLogic(ctx context.Context, svcCtx *svc.Servic
 }
 
 func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promotion.GetAvailableSignInPromotionRequest) (*promotion.GetAvailableSignInPromotionResponse, error) {
-	// todo: add your logic here and delete this line
+	res := &promotion.GetAvailableSignInPromotionResponse{BaseResp: successResp()}
+	signInProm, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId)
+	if err != nil {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+	if signInProm == nil {
+		return res, nil
+	}
+	res.Promotion = dto.SignInPromotionDto(signInProm)
 
-	return &promotion.GetAvailableSignInPromotionResponse{}, nil
+	record, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{UserID: in.UserId, PromotionID: signInProm.PromotionId})
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	res.SignInDays = int32(record.SignDays)
+	res.StartTimestamp = record.CreateTime
+	res.Day = int32(utils.CalculateTimeDayDifference(res.StartTimestamp, time.Now().UnixMilli(), in.Timezone)) + 1
+	res.AwardGenerated = int32(record.AwardGenerated)
+	//todo: gateway要加上时区
+
+	return res, nil
 }

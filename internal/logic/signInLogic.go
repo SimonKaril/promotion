@@ -38,6 +38,11 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
+	if prom == nil {
+		res.Code = svcErr.SvcErrorNoAvailablePromotion
+		res.Message = svcErr.ErrorNoAvailablePromotionTxt
+		return res, nil
+	}
 	//拿到最近的一次签到记录
 	signInRecord, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{
 		UserID:      in.UserId,

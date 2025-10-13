@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/worker"
@@ -412,6 +413,10 @@ func GetInvitePromotionRegisterWorkflowId(userId int64) string {
 	return fmt.Sprintf(InvitePromotionWorkflowID, userId)
 }
 
+func GetSignInPromotionDisbursementWorkflowId(userId, id int64) string {
+	return fmt.Sprintf(SignInPromotionDisbursementWorkflowID, userId, id)
+}
+
 func GetDepositPromotionTraceId(userId, createTime int64, currency string) string {
 	return fmt.Sprintf(DepositPromotionTraceID, userId, currency, createTime)
 }
@@ -422,4 +427,14 @@ func GetLuckyWheelPromotionTraceId(userId, createTime int64, currency string) st
 
 func GetTraceCtxFromTraceId(traceId string) context.Context {
 	return logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: traceId})
+}
+
+func GetPromotion(ctx context.Context, promotionId int64) (*model.Promotion, error) {
+	prom, err := svcCtx.Dao.PromotionDao().GetByModel(ctx, &model.Promotion{Id: promotionId}, db.UnScoped())
+	if err != nil {
+		logx.WithContext(ctx).Errorf("get prom err(%+v)", err)
+		return nil, err
+	}
+
+	return prom, nil
 }

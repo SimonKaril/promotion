@@ -17,6 +17,7 @@ const (
 	PromotionAwardSourceInviter = iota + 1
 	PromotionAwardSourceInvitee
 	PromotionAwardSourceAutoSpin
+	PromotionAwardSourceSignIn = 4
 )
 
 const (
