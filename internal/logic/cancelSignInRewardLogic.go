@@ -33,6 +33,12 @@ func (l *CancelSignInRewardLogic) CancelSignInReward(in *promotion.CancelSignInR
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
+	if reward.CompanyID != in.CompanyId {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
+
 	reward.UpdaterID = in.UpdaterId
 	reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCancel)
 

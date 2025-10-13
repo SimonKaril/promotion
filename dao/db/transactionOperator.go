@@ -30,6 +30,10 @@ func (t *transactionOperator) TransactionWithSessionForward(ctx context.Context,
 	})
 }
 
+func (t *transactionOperator) Execute(ctx context.Context, sql string) error {
+	return t.GetSessionContext(ctx).Exec(sql).Error
+}
+
 func newTransactionOperator(conn gorm.DB) *transactionOperator {
 	opr := transactionOperator{}
 	opr.SetConnection(conn)

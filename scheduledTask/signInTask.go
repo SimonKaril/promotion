@@ -26,5 +26,5 @@ func (l *signInPromotionTask) run() {
 		logx.WithContext(ctx).Infof("signInPromotionTask GetNotGenerateData error: %v", err)
 		return
 	}
-	logic.NewSignInCronJob(l.svcCtx).Execute(ctx, records)
+	logic.NewSignInCronJob(l.svcCtx).Execute(ctx, records, false)
 }

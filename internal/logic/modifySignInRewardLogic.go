@@ -36,6 +36,13 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
+
+	if reward.CompanyID != in.CompanyId {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
+
 	reward.UpdaterID = in.UpdaterId
 	reward.Remark = in.Remark
 	extra := reward.Extra.Data()

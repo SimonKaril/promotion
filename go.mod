@@ -7,7 +7,7 @@ go 1.22.3
 //)
 
 require (
-	git.168tzi.com/cash/common v1.1.150-0.20251002130834-0d002cf08d63
+	git.168tzi.com/cash/common v1.1.172-0.20251013023227-2a0322b6aaa7
 	github.com/jinzhu/copier v0.4.0
 	github.com/pkg/errors v0.9.1
 	github.com/r3labs/diff/v3 v3.0.1

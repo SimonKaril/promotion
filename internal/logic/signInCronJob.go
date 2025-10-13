@@ -76,7 +76,7 @@ func NewSignInCronJob(svcCtx *svc.ServiceContext) *SignInCronJob {
 	}
 }
 
-func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignInRecord) {
+func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignInRecord, debug bool) {
 	logx.WithContext(ctx).Infof("SignInTask execute begin")
 	userIdToPromId := make(map[int64]int64)
 	promIdSet := make(map[int64]struct{})
@@ -97,24 +97,29 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 		promIdToProm[prom.PromotionId] = &prom
 	}
 	//获取公司时区
-	userClient := users.NewUsersClient(l.svcCtx.UsersCli.Conn())
-	userList, err := userClient.ListUserWithExtra(ctx, &users.ListUserWithExtraRequest{
-		UserId: utils.SetToSlice(companyIdSet),
-	})
-	if err != nil || userList.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("SignInTask list user error: %v resp: %v", err, userList.BaseResp)
-		return
-	}
 	companyIdToTimezone := make(map[int64]*time.Location)
-	for _, u := range userList.UserList {
-		if _, ok := companyIdToTimezone[u.User.CompanyId]; !ok {
-			loc := time.UTC
-			if l, err := time.LoadLocation(u.CompanyExtra.Timezone); err == nil {
-				loc = l
-			}
-			companyIdToTimezone[u.User.CompanyId] = loc
+	if !debug {
+		userClient := users.NewUsersClient(l.svcCtx.UsersCli.Conn())
+		userList, err := userClient.ListUserWithExtra(ctx, &users.ListUserWithExtraRequest{
+			UserId: utils.SetToSlice(companyIdSet),
+		})
+		if err != nil || userList.BaseResp.Code != svcErr.Success {
+			logx.WithContext(ctx).Errorf("SignInTask list user error: %v resp: %v", err, userList.BaseResp)
+			return
 		}
+		for _, u := range userList.UserList {
+			if _, ok := companyIdToTimezone[u.User.CompanyId]; !ok {
+				loc := time.UTC
+				if l, err := time.LoadLocation(u.CompanyExtra.Timezone); err == nil {
+					loc = l
+				}
+				companyIdToTimezone[u.User.CompanyId] = loc
+			}
+		}
+	} else {
+		companyIdToTimezone[10] = time.UTC
 	}
+
 	// 生成 记录列表 和 待查询任务列表
 	queryTasks, generateRewards, err := getGenerateRewardAndQueryTasks(ctx, records, companyIdToTimezone, promIdToProm)
 	if err != nil {
@@ -123,8 +128,15 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 	}
 	// 分类查询任务
 	queryTaskDepositMap, queryTaskBetMap := GroupByDepositAndBet(ctx, queryTasks, companyIdToTimezone)
-	depositDailyStat := l.getUserDailyDepositStat(ctx, queryTaskDepositMap)
-	betDailyStat := l.getUserDailyBetStat(ctx, queryTaskBetMap)
+	var depositDailyStat map[int64]*cashFlow.UserDailyDepositStat
+	var betDailyStat map[int64]*games.UserDailyBetStat
+	if !debug {
+		depositDailyStat = l.getUserDailyDepositStat(ctx, queryTaskDepositMap)
+		betDailyStat = l.getUserDailyBetStat(ctx, queryTaskBetMap)
+	} else {
+		depositDailyStat = testGetUserDeposit()
+		betDailyStat = testGetUserGameBet()
+	}
 	// 计算每个用户任务的完成情况
 	for _, rec := range records {
 		if depositDailyStat[rec.UserID] == nil || betDailyStat[rec.UserID] == nil {
@@ -588,4 +600,323 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 
 func signInPromotionRewardTransactionKey(userId, promotionId int64) string {
 	return fmt.Sprintf("%d-%d-%d-%s", userId, promotionId, time.Now().UnixMilli(), instrument.RandString(6))
+}
+
+func testGetUserDeposit() map[int64]*cashFlow.UserDailyDepositStat {
+	dailyDates := make([]string, 0, 4)
+	for i := 1; i <= 4; i++ {
+		dailyDates = append(dailyDates, time.Now().AddDate(0, 0, -i).Format("2006-01-02"))
+	}
+
+	return map[int64]*cashFlow.UserDailyDepositStat{
+		1: {
+			UserId: 1,
+			List: map[string]*cashFlow.DailyCurrencyDepositStat{
+				"CNY": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:          dailyDates[0],
+							Currency:           "CNY",
+							MaxDepositAmount:   "100",
+							TotalDepositAmount: "1000",
+						},
+					},
+				},
+			},
+		},
+		2: {
+			UserId: 2,
+			List: map[string]*cashFlow.DailyCurrencyDepositStat{
+				"CNY": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:        dailyDates[1],
+							Currency:         "CNY",
+							MaxDepositAmount: "100",
+						},
+						{
+							DailyDate:        dailyDates[2],
+							Currency:         "CNY",
+							MaxDepositAmount: "100",
+						},
+					},
+				},
+				"USDT": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:          dailyDates[1],
+							Currency:           "USDT",
+							TotalDepositAmount: "1000",
+						},
+						{
+							DailyDate:          dailyDates[2],
+							Currency:           "USDT",
+							TotalDepositAmount: "1000",
+						},
+					},
+				},
+			},
+		},
+		3: {
+			UserId: 3,
+			List: map[string]*cashFlow.DailyCurrencyDepositStat{
+				"USDT": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:          dailyDates[0],
+							Currency:           "USDT",
+							MaxDepositAmount:   "101",
+							TotalDepositAmount: "1001",
+						},
+						{
+							DailyDate:          dailyDates[1],
+							Currency:           "USDT",
+							MaxDepositAmount:   "101",
+							TotalDepositAmount: "1001",
+						},
+						{
+							DailyDate:          dailyDates[2],
+							Currency:           "USDT",
+							MaxDepositAmount:   "101",
+							TotalDepositAmount: "1001",
+						},
+						{
+							DailyDate:          dailyDates[3],
+							Currency:           "USDT",
+							MaxDepositAmount:   "101",
+							TotalDepositAmount: "1001",
+						},
+					},
+				},
+				"CNY": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:          dailyDates[0],
+							Currency:           "CNY",
+							TotalDepositAmount: "1001",
+							MaxDepositAmount:   "101",
+						},
+						{
+							DailyDate:          dailyDates[1],
+							Currency:           "CNY",
+							TotalDepositAmount: "1001",
+							MaxDepositAmount:   "101",
+						},
+						{
+							DailyDate:          dailyDates[2],
+							Currency:           "CNY",
+							TotalDepositAmount: "1001",
+							MaxDepositAmount:   "101",
+						},
+						{
+							DailyDate:          dailyDates[3],
+							Currency:           "CNY",
+							TotalDepositAmount: "1001",
+							MaxDepositAmount:   "101",
+						},
+					},
+				},
+			},
+		},
+		4: {
+			UserId: 4,
+			List: map[string]*cashFlow.DailyCurrencyDepositStat{
+				"CNY": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:        dailyDates[1],
+							Currency:         "CNY",
+							MaxDepositAmount: "100",
+						},
+						{
+							DailyDate:        dailyDates[2],
+							Currency:         "CNY",
+							MaxDepositAmount: "100",
+						},
+					},
+				},
+			},
+		},
+		5: {
+			UserId: 5,
+			List: map[string]*cashFlow.DailyCurrencyDepositStat{
+				"USDT": {
+					List: []*cashFlow.DailyDepositStat{
+						{
+							DailyDate:        dailyDates[0],
+							Currency:         "USDT",
+							MaxDepositAmount: "101",
+						},
+						{
+							DailyDate:        dailyDates[1],
+							Currency:         "USDT",
+							MaxDepositAmount: "101",
+						},
+						{
+							DailyDate:        dailyDates[2],
+							Currency:         "USDT",
+							MaxDepositAmount: "101",
+						},
+						{
+							DailyDate:        dailyDates[3],
+							Currency:         "USDT",
+							MaxDepositAmount: "101",
+						},
+					},
+				},
+			},
+		},
+	}
+}
+
+func testGetUserGameBet() map[int64]*games.UserDailyBetStat {
+	dailyDates := make([]string, 0, 4)
+	for i := 1; i <= 4; i++ {
+		dailyDates = append(dailyDates, time.Now().AddDate(0, 0, -i).Format("2006-01-02"))
+	}
+	return map[int64]*games.UserDailyBetStat{
+		1: {
+			List: map[string]*games.UserDailyCurrencyBetStat{
+				"USDT": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "1000",
+						},
+					},
+				},
+			},
+		},
+		2: {
+			List: map[string]*games.UserDailyCurrencyBetStat{
+				"USDT": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2000",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2000",
+						},
+					},
+				},
+				"CNY": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2000",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2000",
+						},
+					},
+				},
+			},
+		},
+		3: {
+			List: map[string]*games.UserDailyCurrencyBetStat{
+				"CNY": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+					},
+				},
+				"USDT": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+					},
+				},
+			},
+		},
+		4: {
+			List: map[string]*games.UserDailyCurrencyBetStat{
+				"CNY": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "CNY",
+							TotalBetEffectiveAmount: "2001",
+						},
+					},
+				},
+			},
+		},
+		5: {
+			List: map[string]*games.UserDailyCurrencyBetStat{
+				"USDT": {
+					List: []*games.DailyBetStat{
+						{
+							DailyDate:               dailyDates[0],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[1],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[2],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+						{
+							DailyDate:               dailyDates[3],
+							Currency:                "USDT",
+							TotalBetEffectiveAmount: "2001",
+						},
+					},
+				},
+			},
+		},
+	}
 }
