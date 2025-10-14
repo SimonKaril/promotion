@@ -56,11 +56,6 @@ func TestSignTaskJob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 清除数据
-	err = svcCtx.Dao.TransactionDao().Execute(ctx, "truncate table user_sign_in_record")
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.UserSignInRecord, error) {
@@ -142,14 +137,17 @@ func checkRecords(records []*model.UserSignInRecord, t *testing.T) error {
 		t.Errorf("award:%d %v extra process error", rec3.UserID, rec3.Extra.Data())
 	}
 	t.Logf("4 checkRecords %v", rec4)
-	if rec4.AwardGenerated != promEnum.SignInAwardProcessed {
+	if rec4.AwardGenerated != promEnum.SignInAwardGenerated {
 		t.Errorf("award:%d generated not processed", rec4.UserID)
 	}
 	if len(rec4.Extra.Data().CurrencyConditionIds) != 1 || rec4.Extra.Data().CurrencyConditionIds[0] != 101 {
 		t.Errorf("award:%d %v extra process error", rec4.UserID, rec4.Extra.Data())
 	}
 	t.Logf("5 checkRecords %v", rec5)
-	if len(rec5.Extra.Data().CurrencyConditionIds) != 2 {
+	if rec5.AwardGenerated != promEnum.SignInAwardGenerated {
+		t.Errorf("award:%d generated not processed", rec5.UserID)
+	}
+	if len(rec5.Extra.Data().CurrencyConditionIds) != 1 {
 		t.Errorf("award:%d %v extra process error", rec5.UserID, rec5.Extra.Data())
 	}
 	return nil

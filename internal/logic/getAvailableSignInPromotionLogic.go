@@ -50,7 +50,9 @@ func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promo
 
 	res.SignInDays = int32(record.SignDays)
 	res.StartTimestamp = record.CreateTime
-	res.Day = int32(utils.CalculateTimeDayDifference(res.StartTimestamp, time.Now().UnixMilli(), in.Timezone)) + 1
+	if res.StartTimestamp != 0 {
+		res.Day = int32(utils.CalculateTimeDayDifference(res.StartTimestamp, time.Now().UnixMilli(), in.Timezone)) + 1
+	}
 	res.AwardGenerated = int32(record.AwardGenerated)
 
 	return res, nil

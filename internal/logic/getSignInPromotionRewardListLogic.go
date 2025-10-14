@@ -47,6 +47,6 @@ func (l *GetSignInPromotionRewardListLogic) GetSignInPromotionRewardList(in *pro
 		return res, nil
 	}
 	res.Rewards = dto.UserSignInRewardsDto(rewards)
-	//todo: gateway要加上时区
+
 	return res, nil
 }

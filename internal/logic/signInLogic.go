@@ -99,7 +99,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 
 		return f(signInRecord.SignDays+1, signInRecord.ID, false)
 	} else { //如果是非手动签
-		if int32(lastSignDaySub) > prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
+		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
 			return f(1, signInRecord.ID, true)
 		}
 

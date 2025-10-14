@@ -478,7 +478,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 		curMeet := make(map[string]ConditionMeet)
 		for _, curCond := range cond.CurrencyAmountInfoList {
 			if v, ok := recIdToCurCondIdMap[rec.ID]; ok { //如果已经有了该奖励就直接跳过
-				if _, ok := v[curCond.Id]; ok {
+				if _, ok := v[curCond.Id]; !ok {
 					continue
 				}
 			}
@@ -592,17 +592,16 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 			if promExtra.AvailableReceiptDayLimit == 0 {
 				userReward.ExpireTime = 0
 			}
-			userRewards = append(userRewards)
-
+			userRewards = append(userRewards, userReward)
 		}
 		conditionIds = utils.UniqueSlice(conditionIds)
 
-		extra = reward.Record.Extra.Data()
+		extra = rew.Extra.Data()
 		if extra.CurrencyConditionIds == nil {
 			extra.CurrencyConditionIds = make([]int64, 0, len(reward.CurrencyConditions))
 		}
 		extra.CurrencyConditionIds = append(extra.CurrencyConditionIds, append([]int64(nil), currencyConditionIds...)...)
-		reward.Record.Extra = datatypes.NewJSONType(extra)
+		rew.Extra = datatypes.NewJSONType(extra)
 
 		conditionIds = conditionIds[:0]
 		currencyConditionIds = currencyConditionIds[:0]
