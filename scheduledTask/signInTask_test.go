@@ -34,6 +34,11 @@ func TestSignTaskJob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 清除数据
+	err = svcCtx.Dao.TransactionDao().Execute(ctx, "truncate table user_sign_in_record")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	//生成测试记录
 	if _, err := insertTestSQL(ctx, svcCtx); err != nil {
@@ -68,7 +73,7 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
 		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
 	}
-
+	//97 两天 1000 2000 100
 	rec2 := model.UserSignInRecord{ //97 cond 双币完成
 		UserID:      2,
 		CompanyID:   1,

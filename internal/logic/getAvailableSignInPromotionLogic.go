@@ -52,7 +52,6 @@ func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promo
 	res.StartTimestamp = record.CreateTime
 	res.Day = int32(utils.CalculateTimeDayDifference(res.StartTimestamp, time.Now().UnixMilli(), in.Timezone)) + 1
 	res.AwardGenerated = int32(record.AwardGenerated)
-	//todo: gateway要加上时区
 
 	return res, nil
 }

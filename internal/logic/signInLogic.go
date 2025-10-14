@@ -5,7 +5,6 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/internal/logic/promotionStatus"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
@@ -117,10 +116,19 @@ func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext
 	scopes = append(scopes, db.DisabledScope(false))
 	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)))
 
-	signInPromotions, _, err := svcCtx.Dao.SignInPromotionDao().List(ctx, scopes...)
+	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx, scopes...)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInPromotionDao().List error: %v", err)
-		return nil, promotionStatus.MySqlError
+		return nil, err
+	}
+	promIds := make([]int64, 0)
+	for _, prom := range promotions {
+		promIds = append(promIds, prom.Id)
+	}
+	signInPromotions, _, err := svcCtx.Dao.SignInPromotionDao().List(ctx, db.Where("promotion_id IN (?)", promIds))
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SignInPromotionDao.List err: %v", err)
+		return nil, err
 	}
 
 	if len(signInPromotions) > 0 {

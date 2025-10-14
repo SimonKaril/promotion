@@ -117,11 +117,12 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 			}
 		}
 	} else {
-		companyIdToTimezone[10] = time.UTC
+		companyIdToTimezone[1] = time.UTC
 	}
 
+	recIdToCurCondIdMap := getNotAwardCurCondIdMap(ctx, records, promIdToProm)
 	// 生成 记录列表 和 待查询任务列表
-	queryTasks, generateRewards, err := getGenerateRewardAndQueryTasks(ctx, records, companyIdToTimezone, promIdToProm)
+	queryTasks, generateRewards, needUpdateRecord, err := getGenerateRewardAndQueryTasks(ctx, records, companyIdToTimezone, promIdToProm, recIdToCurCondIdMap)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInTask get generate reward and query error: %v", err)
 		return
@@ -144,13 +145,13 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 		}
 		// 只要有这个用户的 充值/投注 stat，就可以判断该用户此周期已结束运算并且活动需要完成任务，可以把record移除 待处理 队列 && 同时生成 待领取奖励列表
 		rec.AwardGenerated = promEnum.SignInAwardProcessed
-		reward := validUserDepositTaskStatus(ctx, rec, promIdToProm[rec.PromotionID], depositDailyStat[rec.UserID], betDailyStat[rec.UserID])
+		reward := validUserDepositTaskStatus(ctx, rec, promIdToProm[rec.PromotionID], depositDailyStat[rec.UserID], betDailyStat[rec.UserID], recIdToCurCondIdMap)
 		if reward != nil {
 			generateRewards = append(generateRewards, reward)
 		}
 	}
 	// 生成记录 && 更新reward
-	_ = l.batchInsertRecord(ctx, generateRewards, promIdToProm)
+	_ = l.batchInsertRecord(ctx, generateRewards, promIdToProm, needUpdateRecord)
 }
 
 func startOfDayInLocation(ms int64, loc *time.Location) time.Time {
@@ -158,15 +159,15 @@ func startOfDayInLocation(ms int64, loc *time.Location) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc)
 }
 
-func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSignInRecord, companyIdToTimezone map[int64]*time.Location, promIdToProm map[int64]*model.SignInPromotion) ([]*QueryTask, []*GenerateReward, error) {
-	needGenerateRewards := make([]*GenerateReward, 0)
-	needQueryTasks := make([]*QueryTask, 0)
-
+func getNotAwardCurCondIdMap(ctx context.Context, records []*model.UserSignInRecord, promIdToProm map[int64]*model.SignInPromotion) map[int64]map[int64]struct{} {
+	// 找到目前还未 生成过奖励 的currencyConditionId
+	recIdToCurCondIdMap := make(map[int64]map[int64]struct{})
 	for _, rec := range records {
-		rec := rec
-		prom := promIdToProm[rec.PromotionID]
-		// 找到目前还未 生成过奖励 的currencyConditionId
 		currencyConditionIds := make([]int64, 0)
+		prom, ok := promIdToProm[rec.PromotionID]
+		if !ok {
+			continue
+		}
 		for _, cond := range prom.SignInPromotionConditionList {
 			for _, cur := range cond.CurrencyAmountInfoList {
 				currencyConditionIds = append(currencyConditionIds, cur.Id)
@@ -174,9 +175,32 @@ func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSi
 		}
 		currencyConditionIds = utils.Difference(currencyConditionIds, rec.Extra.Data().CurrencyConditionIds)
 		curConditionIdMap := utils.UniqueSet(currencyConditionIds)
+		recIdToCurCondIdMap[rec.ID] = curConditionIdMap
+	}
+
+	return recIdToCurCondIdMap
+}
+
+func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSignInRecord, companyIdToTimezone map[int64]*time.Location, promIdToProm map[int64]*model.SignInPromotion, recIdToCurCondIdMap map[int64]map[int64]struct{}) ([]*QueryTask, []*GenerateReward, []*model.UserSignInRecord, error) {
+	needGenerateRewards := make([]*GenerateReward, 0)
+	needQueryTasks := make([]*QueryTask, 0)
+	needUpdateRecord := make([]*model.UserSignInRecord, 0)
+
+	for _, rec := range records {
+		rec := rec
+		prom := promIdToProm[rec.PromotionID]
+
 		// 如果是手动签到只要签到任务完成所有的condition都可能已完成
-		if prom.Extra.Data().ManualSignIn && int64(prom.Extra.Data().SignInPeriod) <= rec.SignDays {
-			reward, task := getManualSignInQueryAndGenerateData(ctx, rec, prom, curConditionIdMap, companyIdToTimezone[rec.CompanyID])
+		if prom.Extra.Data().ManualSignIn {
+			if int64(prom.Extra.Data().SignInPeriod) > rec.SignDays { //如果没满足签到条件并且无法在满足，则直接置为已完成
+				subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
+				if subDay+1-int(rec.SignDays) >= 2 { //subDay+1表示是签到第几天了，如果subDay+1比rec.SignDays大2及以上，则此周期不可能在完成此签到了
+					rec.AwardGenerated = promEnum.SignInAwardProcessed
+					needUpdateRecord = append(needUpdateRecord, rec)
+				}
+				continue
+			}
+			reward, task := getManualSignInQueryAndGenerateData(ctx, rec, prom, recIdToCurCondIdMap[rec.ID], companyIdToTimezone[rec.CompanyID])
 			if reward != nil {
 				rec.AwardGenerated = promEnum.SignInAwardGenerated
 				needGenerateRewards = append(needGenerateRewards, reward)
@@ -191,7 +215,7 @@ func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSi
 			}
 		}
 	}
-	return needQueryTasks, needGenerateRewards, nil
+	return needQueryTasks, needGenerateRewards, needUpdateRecord, nil
 }
 
 func getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, curConditionIdMap map[int64]struct{}, timezone *time.Location) (*GenerateReward, *QueryTask) {
@@ -209,7 +233,7 @@ func getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSig
 		cond := cond
 		for _, cur := range cond.CurrencyAmountInfoList {
 			cur := cur
-			if _, ok := curConditionIdMap[cur.Id]; ok { //如果已经生成过奖励则不需要再次生成
+			if _, ok := curConditionIdMap[cur.Id]; !ok { //如果已经生成过奖励则不需要再次生成
 				continue
 			}
 			//只要有一个需要query，所有的cond都需要query，这里只需要query最大的，因为是否query是根据活动来的，如果不需要query则不要完成 充值/下注任务可以直接生成奖励
@@ -442,12 +466,7 @@ func (l *SignInCronJob) getUserDailyBetStat(ctx context.Context, queryTaskDeposi
 	return result.BetTaskData
 }
 
-func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, userDailyDepositStat *cashFlow.UserDailyDepositStat, userDailyBetStat *games.UserDailyBetStat) *GenerateReward {
-	currencyCondition := prom.SignInPromotionConditionList[0].CurrencyAmountInfoList[0]
-	depositTotal := !currencyCondition.TotalAmountRequire.Equal(decimal.Zero)
-	depositMax := !currencyCondition.AmountRequire.Equal(decimal.Zero)
-	bet := !currencyCondition.TotalFlowAmountRequire.Equal(decimal.Zero)
-
+func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, userDailyDepositStat *cashFlow.UserDailyDepositStat, userDailyBetStat *games.UserDailyBetStat, recIdToCurCondIdMap map[int64]map[int64]struct{}) *GenerateReward {
 	generateReward := &GenerateReward{
 		Record:             rec,
 		CurrencyConditions: make([]*model.SignInConditionCurrency, 0),
@@ -458,6 +477,16 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 		days := cond.TotalAmountRequireDateRangeLimit
 		curMeet := make(map[string]ConditionMeet)
 		for _, curCond := range cond.CurrencyAmountInfoList {
+			if v, ok := recIdToCurCondIdMap[rec.ID]; ok { //如果已经有了该奖励就直接跳过
+				if _, ok := v[curCond.Id]; ok {
+					continue
+				}
+			}
+
+			depositTotal := !curCond.TotalAmountRequire.Equal(decimal.Zero)
+			depositMax := !curCond.AmountRequire.Equal(decimal.Zero)
+			bet := !curCond.TotalFlowAmountRequire.Equal(decimal.Zero)
+
 			currencyDailyDepositStat, ok := userDailyDepositStat.List[curCond.Currency]
 			if !ok {
 				continue
@@ -470,7 +499,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			if bet {
 				for _, v := range currencyDailyBetStat.List {
 					totalBetAmount, _ := decimal.NewFromString(v.TotalBetEffectiveAmount)
-					if totalBetAmount.GreaterThan(curCond.TotalFlowAmountRequire) {
+					if totalBetAmount.GreaterThanOrEqual(curCond.TotalFlowAmountRequire) {
 						meet := curMeet[curCond.Currency]
 						meet.BetCount += 1
 						curMeet[curCond.Currency] = meet
@@ -484,7 +513,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			if depositTotal {
 				for _, v := range currencyDailyDepositStat.List {
 					totalDepositAmount, _ := decimal.NewFromString(v.TotalDepositAmount)
-					if totalDepositAmount.GreaterThan(curCond.TotalAmountRequire) {
+					if totalDepositAmount.GreaterThanOrEqual(curCond.TotalAmountRequire) {
 						meet := curMeet[curCond.Currency]
 						meet.DepositCount += 1
 						curMeet[curCond.Currency] = meet
@@ -497,7 +526,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			if depositMax {
 				for _, v := range currencyDailyDepositStat.List {
 					maxDepositAmount, _ := decimal.NewFromString(v.MaxDepositAmount)
-					if maxDepositAmount.GreaterThan(curCond.AmountRequire) {
+					if maxDepositAmount.GreaterThanOrEqual(curCond.AmountRequire) {
 						meet := curMeet[curCond.Currency]
 						meet.DepositCount += 1
 						curMeet[curCond.Currency] = meet
@@ -520,7 +549,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 	return generateReward
 }
 
-func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*GenerateReward, promIdToProm map[int64]*model.SignInPromotion) error {
+func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*GenerateReward, promIdToProm map[int64]*model.SignInPromotion, needUpdateRecord []*model.UserSignInRecord) error {
 	userRewards := make([]*model.UserSignInReward, 0, len(rewards))
 	userRecords := make([]*model.UserSignInRecord, 0, len(rewards))
 	var extra model.UserSignInRecordExtra
@@ -573,6 +602,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 			extra.CurrencyConditionIds = make([]int64, 0, len(reward.CurrencyConditions))
 		}
 		extra.CurrencyConditionIds = append(extra.CurrencyConditionIds, append([]int64(nil), currencyConditionIds...)...)
+		reward.Record.Extra = datatypes.NewJSONType(extra)
 
 		conditionIds = conditionIds[:0]
 		currencyConditionIds = currencyConditionIds[:0]
@@ -582,6 +612,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 
 	err := l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
+			userRecords = append(userRecords, needUpdateRecord...)
 			err := l.svcCtx.Dao.SignInRecordDao().BatchSave(ctx, userRecords)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("Batch save user records failed: %v", err)
