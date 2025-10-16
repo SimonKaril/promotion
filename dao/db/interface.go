@@ -303,7 +303,7 @@ type UserSignInRewardDao interface {
 	Get(ctx context.Context, id int64) (*model.UserSignInReward, error)
 	GetByModel(ctx context.Context, record *model.UserSignInReward, scopes ...Scopef) (*model.UserSignInReward, error)
 	List(ctx context.Context, scope ...Scopef) ([]*model.UserSignInReward, error)
-	Page(ctx context.Context, size, page int, scope ...Scopef) ([]*model.UserSignInReward, int64, error)
+	Page(ctx context.Context, size, page int, bankType string, scope ...Scopef) ([]*model.UserSignInReward, int64, error)
 	Save(ctx context.Context, record *model.UserSignInReward) error
 	BatchCreate(ctx context.Context, records []*model.UserSignInReward) error
 }

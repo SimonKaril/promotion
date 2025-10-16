@@ -26,10 +26,24 @@ func (s *SignInRewardOperator) List(ctx context.Context, scope ...Scopef) ([]*mo
 	return list, s.GetSessionContext(ctx).Scopes(scope...).Order("id desc").Find(&list).Error
 }
 
-func (s *SignInRewardOperator) Page(ctx context.Context, size, page int, scope ...Scopef) ([]*model.UserSignInReward, int64, error) {
+func (s *SignInRewardOperator) Page(ctx context.Context, size, page int, bankType string, scope ...Scopef) ([]*model.UserSignInReward, int64, error) {
 	list := make([]*model.UserSignInReward, 0)
 	var total int64
-	return list, total, s.GetSessionContext(ctx).Scopes(scope...).Order("id desc").Offset((page - 1) * size).Limit(size).Find(&list).Limit(-1).Offset(-1).Count(&total).Error
+	var query *gorm.DB
+	if bankType != "" {
+		query = s.GetSessionContext(ctx).Scopes(scope...).
+			Order("id desc").
+			Offset((page-1)*size).
+			Limit(size).
+			Joins("JOIN member_bank_type ON member_bank_type.user_id = user_sign_in_reward.user_id").
+			Where("member_bank_type.current_type = ?", bankType)
+	} else {
+		query = s.GetSessionContext(ctx).Scopes(scope...).
+			Order("id desc").
+			Offset((page - 1) * size).
+			Limit(size)
+	}
+	return list, total, query.Find(&list).Limit(-1).Offset(-1).Count(&total).Error
 }
 
 func (s *SignInRewardOperator) Save(ctx context.Context, reward *model.UserSignInReward) error {

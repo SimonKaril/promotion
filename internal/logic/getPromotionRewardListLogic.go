@@ -40,7 +40,7 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 		scopes = append(scopes, db.Where("promotion_id", in.PromotionId))
 	}
 	if len(in.PromotionTitle) != 0 {
-		scopes = append(scopes, db.Where("promotion_title", in.PromotionTitle))
+		scopes = append(scopes, db.Where("promotion_title LIKE (?)", in.PromotionTitle+"%"))
 	}
 	if in.Key != 0 {
 		scopes = append(scopes, db.Where("key", in.Key))
@@ -71,7 +71,7 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 		scopes = append(scopes, db.Where("award_status", in.AwardStatus))
 	}
 	if len(in.Remark) != 0 {
-		scopes = append(scopes, db.Where("remark", in.Remark))
+		scopes = append(scopes, db.Where("remark LIKE (?)", in.Remark+"%"))
 	}
 	if len(in.CreatorIds) != 0 {
 		scopes = append(scopes, db.Where("creator_id IN (?)", in.CreatorIds))
@@ -81,7 +81,7 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	}
 
 	in.Pagination = paginationCheck(in.Pagination)
-	rewards, total, err := l.svcCtx.Dao.SignInRewardDao().Page(l.ctx, int(in.Pagination.PageSize), int(in.Pagination.Page), scopes...)
+	rewards, total, err := l.svcCtx.Dao.SignInRewardDao().Page(l.ctx, int(in.Pagination.PageSize), int(in.Pagination.Page), in.BankType, scopes...)
 	if err != nil {
 		return nil, err
 	}
