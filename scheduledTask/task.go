@@ -51,3 +51,14 @@ func LuckyWheelPromotionTask(svcCtx *svc.ServiceContext) {
 	elapsedTime := time.Since(time.Now())
 	logx.Infof("luckyWheel promotion task completed within duration %v", elapsedTime.String())
 }
+
+func SignInPromotionTask(svcCtx *svc.ServiceContext) {
+	signIn := signInPromotionTask{
+		svcCtx: svcCtx,
+	}
+
+	logx.Infof("sign in promotion task start at %v", time.Now().String())
+	signIn.run()
+	elapsedTime := time.Since(time.Now())
+	logx.Infof("sign in promotion task completed within duration %v", elapsedTime.String())
+}

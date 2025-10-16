@@ -50,6 +50,9 @@ func main() {
 	_, _ = cronJob.AddFunc(c.Cronjob.LuckyWheelAutoSpin, func() {
 		scheduledTask.LuckyWheelPromotionTask(ctx)
 	})
+	_, _ = cronJob.AddFunc(c.Cronjob.SignInAutoGenerate, func() {
+		scheduledTask.SignInPromotionTask(ctx)
+	})
 
 	cronJob.Start()
 
