@@ -47,11 +47,22 @@ func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promo
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
 	}
+	//如果上次签到至今过去两天则直接开启新周期
+	lastSignTime := time.UnixMilli(record.CreateTime).AddDate(0, 0, int(record.SignDays-1))
+	subDay := utils.CalculateTimeDayDifference(lastSignTime.UnixMilli(), time.Now().UnixMilli(), in.Timezone)
+	if subDay >= 2 {
+		return res, nil
+	}
+	//如果上一个周期已结束则直接开启新周期
+	subDay = utils.CalculateTimeDayDifference(record.CreateTime, time.Now().UnixMilli(), in.Timezone)
+	if int32(subDay) >= signInProm.Extra.Data().SignInPeriod {
+		return res, nil
+	}
 
 	res.SignInDays = int32(record.SignDays)
 	res.StartTimestamp = record.CreateTime
 	if res.StartTimestamp != 0 {
-		res.Day = int32(utils.CalculateTimeDayDifference(res.StartTimestamp, time.Now().UnixMilli(), in.Timezone)) + 1
+		res.Day = int32(subDay) + 1
 	}
 	res.AwardGenerated = int32(record.AwardGenerated)
 
