@@ -36,7 +36,7 @@ func (d *FirstDepositPromotionOperator) Create(ctx context.Context, promotion *m
 
 func (o *FirstDepositPromotionOperator) Update(ctx context.Context, promotion *model.FirstDepositPromotion, disableGameTypeIds []int64, disableConditionId []int64, disableCurrencyId []int64) error {
 	return o.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(promotion).Error; err != nil {
+		if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(promotion).Error; err != nil {
 			return err
 		}
 

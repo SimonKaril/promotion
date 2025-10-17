@@ -20,6 +20,7 @@ import (
 	"github.com/zeromicro/go-zero/core/mr"
 	"gorm.io/datatypes"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -335,6 +336,7 @@ func GroupByDepositAndBet(ctx context.Context, tasks []*QueryTask, companyIdToTi
 	f := func(groupA map[string][]*QueryTask) map[string][]*RpcQueryTask {
 		group := make(map[string][]*RpcQueryTask)
 		for k, t := range groupA {
+			splits := strings.Split(k, "-")
 			tasks := make([]*RpcQueryTask, 0, len(t))
 			userIds := make([]int64, 0, len(t))
 			for _, q := range t {
@@ -344,7 +346,7 @@ func GroupByDepositAndBet(ctx context.Context, tasks []*QueryTask, companyIdToTi
 						UserIds:   append([]int64(nil), userIds...),
 						StartDate: t[0].StartDate,
 						EndDate:   t[0].EndDate,
-						Currency:  []string{k},
+						Currency:  []string{splits[2]},
 						Timezone:  companyIdToTimezone[t[0].CompanyId].String(),
 					})
 					userIds = userIds[:0]
@@ -355,7 +357,7 @@ func GroupByDepositAndBet(ctx context.Context, tasks []*QueryTask, companyIdToTi
 					UserIds:   userIds,
 					StartDate: t[0].StartDate,
 					EndDate:   t[0].EndDate,
-					Currency:  []string{k},
+					Currency:  []string{splits[2]},
 					Timezone:  companyIdToTimezone[t[0].CompanyId].String(),
 				})
 			}
