@@ -120,9 +120,12 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 		companyIdToTimezone[1] = time.UTC
 	}
 
+	logx.WithContext(ctx).Infof("getNotAwardCurCondIdMap start, records:%+v", records)
+	logx.WithContext(ctx).Infof("getNotAwardCurCondIdMap start, companyIdToTimezone:%+v", companyIdToTimezone)
+	logx.WithContext(ctx).Infof("getNotAwardCurCondIdMap start, promIdToProm:%+v", promIdToProm)
 	recIdToCurCondIdMap := getNotAwardCurCondIdMap(ctx, records, promIdToProm)
 	// 生成 记录列表 和 待查询任务列表
-	queryTasks, generateRewards, needUpdateRecord, err := getGenerateRewardAndQueryTasks(ctx, records, companyIdToTimezone, promIdToProm, recIdToCurCondIdMap)
+	queryTasks, generateRewards, needUpdateRecord, err := l.getGenerateRewardAndQueryTasks(ctx, records, companyIdToTimezone, promIdToProm, recIdToCurCondIdMap)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInTask get generate reward and query error: %v", err)
 		return
@@ -178,10 +181,11 @@ func getNotAwardCurCondIdMap(ctx context.Context, records []*model.UserSignInRec
 		recIdToCurCondIdMap[rec.ID] = curConditionIdMap
 	}
 
+	logx.WithContext(ctx).Infof("getNotAwardCurCondIdMap end, recIdToCurCondIdMap: %+v", recIdToCurCondIdMap)
 	return recIdToCurCondIdMap
 }
 
-func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSignInRecord, companyIdToTimezone map[int64]*time.Location, promIdToProm map[int64]*model.SignInPromotion, recIdToCurCondIdMap map[int64]map[int64]struct{}) ([]*QueryTask, []*GenerateReward, []*model.UserSignInRecord, error) {
+func (l *SignInCronJob) getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSignInRecord, companyIdToTimezone map[int64]*time.Location, promIdToProm map[int64]*model.SignInPromotion, recIdToCurCondIdMap map[int64]map[int64]struct{}) ([]*QueryTask, []*GenerateReward, []*model.UserSignInRecord, error) {
 	needGenerateRewards := make([]*GenerateReward, 0)
 	needQueryTasks := make([]*QueryTask, 0)
 	needUpdateRecord := make([]*model.UserSignInRecord, 0)
@@ -194,13 +198,13 @@ func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSi
 		if prom.Extra.Data().ManualSignIn {
 			if int64(prom.Extra.Data().SignInPeriod) > rec.SignDays { //如果没满足签到条件并且无法在满足，则直接置为已完成
 				subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
-				if subDay+1-int(rec.SignDays) >= 2 { //subDay+1表示是签到第几天了，如果subDay+1比rec.SignDays大2及以上，则此周期不可能在完成此签到了
+				if subDay+1-int(rec.SignDays) >= 2 { //subDay+1表示是签到第几天了，rec.SignDays表示已签到了几天，相减表示跨天了，如果跨两天表示周期断了不是连续签到了
 					rec.AwardGenerated = promEnum.SignInAwardProcessed
 					needUpdateRecord = append(needUpdateRecord, rec)
 				}
 				continue
 			}
-			reward, task := getManualSignInQueryAndGenerateData(ctx, rec, prom, recIdToCurCondIdMap[rec.ID], companyIdToTimezone[rec.CompanyID])
+			reward, task := l.getManualSignInQueryAndGenerateData(ctx, rec, prom, recIdToCurCondIdMap[rec.ID], companyIdToTimezone[rec.CompanyID])
 			if reward != nil {
 				rec.AwardGenerated = promEnum.SignInAwardGenerated
 				needGenerateRewards = append(needGenerateRewards, reward)
@@ -209,16 +213,17 @@ func getGenerateRewardAndQueryTasks(ctx context.Context, records []*model.UserSi
 				needQueryTasks = append(needQueryTasks, task)
 			}
 		} else if !prom.Extra.Data().ManualSignIn { // 如果是非手动签到，只需要统计周期结束时的condition
-			task := getNotManualSignInQueryAndGenerateData(ctx, rec, prom, companyIdToTimezone[rec.CompanyID])
+			task := l.getNotManualSignInQueryAndGenerateData(ctx, rec, prom, companyIdToTimezone[rec.CompanyID])
 			if task != nil {
 				needQueryTasks = append(needQueryTasks, task)
 			}
 		}
 	}
+	logx.WithContext(ctx).Infof("getGenerateRewardAndQueryTasks end, needQueryTasks:%+v, needGenerateRewards: %+v, needUpdateRecord: %+v", needQueryTasks, needGenerateRewards, needUpdateRecord)
 	return needQueryTasks, needGenerateRewards, needUpdateRecord, nil
 }
 
-func getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, curConditionIdMap map[int64]struct{}, timezone *time.Location) (*GenerateReward, *QueryTask) {
+func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, curConditionIdMap map[int64]struct{}, timezone *time.Location) (*GenerateReward, *QueryTask) {
 	start := startOfDayInLocation(rec.CreateTime, timezone)
 
 	generateReward := &GenerateReward{
@@ -255,7 +260,7 @@ func getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSig
 			return prom.SignInPromotionConditionList[i].TotalAmountRequireDateRangeLimit > prom.SignInPromotionConditionList[j].TotalAmountRequireDateRangeLimit
 		})
 		end := start.AddDate(0, 0, int(prom.Extra.Data().SignInPeriod-1))
-		if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() {
+		if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
 			//不统计今天的
 			end = end.AddDate(0, 0, -1)
 		}
@@ -270,16 +275,16 @@ func getManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSig
 			Deposit:   !currencyCondition.TotalAmountRequire.Equal(decimal.Zero) || !currencyCondition.AmountRequire.Equal(decimal.Zero),
 			Bet:       !currencyCondition.TotalFlowAmountRequire.Equal(decimal.Zero),
 		}
-
+		logx.WithContext(ctx).Infof("getManualSignInQueryAndGenerateData end, rec:%+v, queryTask:%+v", rec, queryTask)
 		return nil, queryTask
 	}
-
+	logx.WithContext(ctx).Infof("getManualSignInQueryAndGenerateData end, rec:%+v, generateReward:%+v", rec, generateReward)
 	return generateReward, nil
 }
 
-func getNotManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, timezone *time.Location) *QueryTask {
+func (l *SignInCronJob) getNotManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, timezone *time.Location) *QueryTask {
 	start := startOfDayInLocation(rec.CreateTime, timezone)
-	subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), timezone.String())
+	subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), timezone.String()) + 1
 	queryTask := &QueryTask{}
 	if int32(subDay) >= prom.Extra.Data().SignInPeriod {
 		// 一个周期内只需要统计一个用户的最大 任务天数 的数据，其他的可以从这些数据里取
@@ -287,7 +292,7 @@ func getNotManualSignInQueryAndGenerateData(ctx context.Context, rec *model.User
 			return prom.SignInPromotionConditionList[i].TotalAmountRequireDateRangeLimit > prom.SignInPromotionConditionList[j].TotalAmountRequireDateRangeLimit
 		})
 		end := start.AddDate(0, 0, int(prom.Extra.Data().SignInPeriod-1))
-		if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() {
+		if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
 			//不统计今天的
 			end = end.AddDate(0, 0, -1)
 		}
@@ -302,8 +307,8 @@ func getNotManualSignInQueryAndGenerateData(ctx context.Context, rec *model.User
 			Deposit:   !currencyCondition.TotalAmountRequire.Equal(decimal.Zero) || !currencyCondition.AmountRequire.Equal(decimal.Zero),
 			Bet:       !currencyCondition.TotalFlowAmountRequire.Equal(decimal.Zero),
 		}
+		logx.WithContext(ctx).Infof("getNotManualSignInQueryAndGenerateData end, rec:%+v, queryTask:%+v", rec, queryTask)
 	}
-
 	return queryTask
 }
 
@@ -410,12 +415,13 @@ func (l *SignInCronJob) getUserDailyDepositStat(ctx context.Context, queryTaskDe
 		writer.Write(result)
 	}
 	result, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(signInTaskConcurrentWorkerSize))
+	logx.WithContext(ctx).Infof("getUserDailyDepositStat end, queryTaskDepositMap:%+v, result.DepositTaskData:%+v", queryTaskDepositMap, result.DepositTaskData)
 	return result.DepositTaskData
 }
 
-func (l *SignInCronJob) getUserDailyBetStat(ctx context.Context, queryTaskDepositMap map[string][]*RpcQueryTask) map[int64]*games.UserDailyBetStat {
+func (l *SignInCronJob) getUserDailyBetStat(ctx context.Context, queryTaskBetMap map[string][]*RpcQueryTask) map[int64]*games.UserDailyBetStat {
 	generateFunc := func(source chan<- *RpcQueryTask) {
-		for _, tasks := range queryTaskDepositMap {
+		for _, tasks := range queryTaskBetMap {
 			for _, t := range tasks {
 				source <- t
 			}
@@ -463,6 +469,7 @@ func (l *SignInCronJob) getUserDailyBetStat(ctx context.Context, queryTaskDeposi
 		writer.Write(result)
 	}
 	result, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(signInTaskConcurrentWorkerSize))
+	logx.WithContext(ctx).Infof("getUserDailyDepositStat end, queryTaskBetMap:%+v, result.BetTaskData:%+v", queryTaskBetMap, result.BetTaskData)
 	return result.BetTaskData
 }
 
@@ -542,14 +549,16 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 		}
 	}
 	if len(generateReward.CurrencyConditions) == 0 {
+		logx.WithContext(ctx).Infof("validUserDepositTaskStatus end, rec:%+v, generateReward:nil", rec)
 		return nil
 	}
 	rec.AwardGenerated = promEnum.SignInAwardGenerated
-
+	logx.WithContext(ctx).Infof("validUserDepositTaskStatus end, rec:%+v, generateReward:%+v", rec, generateReward)
 	return generateReward
 }
 
 func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*GenerateReward, promIdToProm map[int64]*model.SignInPromotion, needUpdateRecord []*model.UserSignInRecord) error {
+	logx.WithContext(ctx).Infof("batchInsertRecord start, rewards:%+v, needUpdateRecord:%+v", rewards, needUpdateRecord)
 	userRewards := make([]*model.UserSignInReward, 0, len(rewards))
 	userRecords := make([]*model.UserSignInRecord, 0, len(rewards))
 	var extra model.UserSignInRecordExtra
@@ -630,6 +639,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 	if err != nil {
 		logx.WithContext(ctx).Errorf("batchInsertRecord failed: %v", err)
 	}
+	logx.WithContext(ctx).Infof("batchInsertRecord end, rewards:%+v, userRecords:%+v", userRewards, userRecords)
 	return err
 }
 

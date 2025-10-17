@@ -30,4 +30,5 @@ type Temporal struct {
 type Cronjob struct {
 	LuckyWheelAutoSpin string
 	SignInAutoGenerate string
+	SignInFastGenerate bool
 }
