@@ -131,7 +131,7 @@ func (l *UpdateSignInPromotionLogic) UpdateSignInPromotion(in *promotion.UpdateS
 		}),
 	}
 
-	err = l.svcCtx.Dao.SignInPromotionDao().Update(l.ctx, m, disableConditionIds, disableConditionIds)
+	err = l.svcCtx.Dao.SignInPromotionDao().Update(l.ctx, m, disableConditionIds, disableCurrencyIds)
 	if err != nil {
 		l.Errorf("Update SignIn promotion err: %+v", err)
 		return &promotion.UpdateSignInPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
