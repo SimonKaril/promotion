@@ -77,7 +77,7 @@ func NewSignInCronJob(svcCtx *svc.ServiceContext) *SignInCronJob {
 }
 
 func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignInRecord, debug bool) {
-	logx.WithContext(ctx).Infof("SignInTask execute begin")
+	logx.WithContext(ctx).Infof("SignInTask execute begin: %+v", records)
 	userIdToPromId := make(map[int64]int64)
 	promIdSet := make(map[int64]struct{})
 	companyIdSet := make(map[int64]struct{})
@@ -87,8 +87,12 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 		companyIdSet[record.CompanyID] = struct{}{}
 	}
 	promIds := utils.SetToSlice(promIdSet)
-	proms, _, err := l.svcCtx.Dao.SignInPromotionDao().List(ctx, db.Where("promotion_id in (?)", promIds))
+	proms, _, err := l.svcCtx.Dao.SignInPromotionDao().List(ctx, db.Where("promotion_id IN (?)", promIds), db.UnScoped())
 	if err != nil {
+		return
+	}
+	if len(proms) == 0 {
+		logx.WithContext(ctx).Infof("SignInTask no promotion found %+v", promIds)
 		return
 	}
 	promIdToProm := make(map[int64]*model.SignInPromotion)

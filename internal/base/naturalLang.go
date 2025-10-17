@@ -6,8 +6,8 @@ import (
 )
 
 var (
-	keyFile      = "../etc/lang/naturalLangKey.yaml"
-	valueFile    = "../etc/lang/naturalLangValue.yaml"
+	keyFile      = "./etc/lang/naturalLangKey.yaml"
+	valueFile    = "./etc/lang/naturalLangValue.yaml"
 	NaturalKey   = make(utils.FieldNamesMap)
 	NaturalValue = make(utils.FieldValuesMap)
 )
