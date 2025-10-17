@@ -1,5 +1,3 @@
-
-
 drop table if exists `promotion`;
 create table `promotion`
 (
