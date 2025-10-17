@@ -40,15 +40,15 @@ func (o *FirstDepositPromotionOperator) Update(ctx context.Context, promotion *m
 			return err
 		}
 
-		if err := tx.Where("id IN (?)", disableGameTypeIds).Delete(&model.GameType{}).Error; err != nil {
+		if err := tx.Table(model.TableNameGameType).Where("id IN (?)", disableGameTypeIds).Delete(nil).Error; err != nil {
 			return err
 		}
 
-		if err := tx.Where("id IN (?)", disableConditionId).Delete(&model.DepositPromotionCondition{}).Error; err != nil {
+		if err := tx.Table(model.TableNamePromotionCondition).Where("id IN (?)", disableConditionId).Delete(nil).Error; err != nil {
 			return err
 		}
 
-		if err := tx.Where("id IN (?)", disableCurrencyId).Delete(&model.DepositConditionCurrency{}).Error; err != nil {
+		if err := tx.Table(model.TableNamePromotionConditionCurrency).Where("id IN (?)", disableCurrencyId).Delete(nil).Error; err != nil {
 			return err
 		}
 

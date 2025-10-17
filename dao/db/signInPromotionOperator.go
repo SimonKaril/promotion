@@ -40,13 +40,13 @@ func (o *SignInPromotionOperator) Update(ctx context.Context, promotion *model.S
 		}
 
 		if len(disableConditionId) > 0 {
-			if err := tx.Where("id IN (?)", disableConditionId).Delete(&model.SignInPromotionCondition{}).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionCondition).Where("id IN (?)", disableConditionId).Delete(nil).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(disableCurrencyId) > 0 {
-			if err := tx.Where("id IN (?)", disableCurrencyId).Delete(&model.SignInConditionCurrency{}).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionConditionCurrency).Where("id IN (?)", disableCurrencyId).Delete(nil).Error; err != nil {
 				return err
 			}
 		}

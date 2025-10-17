@@ -41,19 +41,19 @@ func (o *DepositPromotionOperator) Update(ctx context.Context, promotion *model.
 		}
 
 		if len(disableGameTypeIds) > 0 {
-			if err := tx.Where("id IN (?)", disableGameTypeIds).Where("promotion_id = ?", promotion.PromotionId).Delete(&model.GameType{}).Error; err != nil {
+			if err := tx.Table(model.TableNameGameType).Where("id IN (?)", disableGameTypeIds).Where("promotion_id = ?", promotion.PromotionId).Delete(nil).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(disableConditionId) > 0 {
-			if err := tx.Where("id IN (?)", disableConditionId).Delete(&model.DepositPromotionCondition{}).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionCondition).Where("id IN (?)", disableConditionId).Delete(nil).Error; err != nil {
 				return err
 			}
 		}
 
 		if len(disableCurrencyId) > 0 {
-			if err := tx.Where("id IN (?)", disableCurrencyId).Delete(&model.DepositConditionCurrency{}).Error; err != nil {
+			if err := tx.Table(model.TableNamePromotionConditionCurrency).Where("id IN (?)", disableCurrencyId).Delete(nil).Error; err != nil {
 				return err
 			}
 		}
