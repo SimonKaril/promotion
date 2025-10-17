@@ -42,6 +42,11 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		res.Message = svcErr.ErrorNoAvailablePromotionTxt
 		return res, nil
 	}
+	if in.UserCreateTime < prom.Promotion.MemberCreateStart || in.UserCreateTime > prom.Promotion.MemberCreateEnd {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
 	//拿到最近的一次签到记录
 	signInRecord, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{
 		UserID:      in.UserId,
