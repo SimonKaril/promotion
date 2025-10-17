@@ -1,7 +1,8 @@
 CREATE TABLE `user_sign_in_reward` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   `transaction_id` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '订单号',
-  `user_id` BIGINT NOT NULL DEFAULT 0 comment '用户id',
+  `user_id` BIGINT NOT NULL DEFAULT 0 COMMENT '用户id',
+  `currency` VARCHAR(16) NOT NULL DEFAULT '' COMMENT '币种',
   `company_id` BIGINT NOT NULL DEFAULT 0 COMMENT '公司ID',
   `promotion_id` BIGINT NOT NULL DEFAULT 0 COMMENT '活动ID',
   `promotion_title` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '活动标题',

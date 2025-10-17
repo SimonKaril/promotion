@@ -323,7 +323,7 @@ func GroupByDepositAndBet(ctx context.Context, tasks []*QueryTask, companyIdToTi
 
 	for _, t := range tasks {
 		for _, c := range t.Currency {
-			key := fmt.Sprintf("%s-%s-%s-%s", t.StartDate, t.EndDate, c, companyIdToTimezone[t.CompanyId].String())
+			key := fmt.Sprintf("%s|%s|%s|%s", t.StartDate, t.EndDate, c, companyIdToTimezone[t.CompanyId].String())
 			if t.Deposit {
 				groupA[key] = append(groupA[key], t)
 			}
@@ -336,7 +336,7 @@ func GroupByDepositAndBet(ctx context.Context, tasks []*QueryTask, companyIdToTi
 	f := func(groupA map[string][]*QueryTask) map[string][]*RpcQueryTask {
 		group := make(map[string][]*RpcQueryTask)
 		for k, t := range groupA {
-			splits := strings.Split(k, "-")
+			splits := strings.Split(k, "|")
 			tasks := make([]*RpcQueryTask, 0, len(t))
 			userIds := make([]int64, 0, len(t))
 			for _, q := range t {
@@ -587,6 +587,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 			userReward := &model.UserSignInReward{
 				TransactionID:       signInPromotionRewardTransactionKey(rew.UserID, rew.PromotionID),
 				UserID:              rew.UserID,
+				Currency:            cond.Currency,
 				CompanyID:           rew.CompanyID,
 				PromotionID:         rew.PromotionID,
 				PromotionTitle:      prom.Promotion.Title,

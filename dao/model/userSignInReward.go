@@ -10,6 +10,7 @@ type UserSignInReward struct {
 	ID                  int64                                     `gorm:"column:id;primaryKey;autoIncrement:true" json:"id"`                // 主键
 	TransactionID       string                                    `gorm:"column:transaction_id;size:128;not null" json:"transactionId"`     // 订单号
 	UserID              int64                                     `gorm:"column:user_id;not null;default:0" json:"userId"`                  // 用户id
+	Currency            string                                    `gorm:"column:currency;size:16;not null" json:"currency"`                 // 币种
 	CompanyID           int64                                     `gorm:"column:company_id;not null" json:"companyId"`                      // 公司ID
 	PromotionID         int64                                     `gorm:"column:promotion_id;not null" json:"promotionId"`                  // 活动ID
 	PromotionTitle      string                                    `gorm:"column:promotion_title;size:128;not null" json:"promotionTitle"`   // 活动标题
