@@ -2,7 +2,10 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -45,6 +48,9 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	if in.Key != 0 {
 		scopes = append(scopes, db.Where("key", in.Key))
 	}
+	if in.CompanyId != 0 {
+		scopes = append(scopes, db.Where("company_id", in.CompanyId))
+	}
 	var filterKey string
 	switch in.FilterTimeType {
 	case promotion.FilterTimeType_FilterTimeTypeCreate:
@@ -83,12 +89,39 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	in.Pagination = paginationCheck(in.Pagination)
 	rewards, total, err := l.svcCtx.Dao.SignInRewardDao().Page(l.ctx, int(in.Pagination.PageSize), int(in.Pagination.Page), in.BankType, scopes...)
 	if err != nil {
-		return nil, err
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	promIdSet := make(map[int64]struct{})
+	for _, reward := range rewards {
+		promIdSet[reward.PromotionID] = struct{}{}
+	}
+	promIds := utils.SetToSlice(promIdSet)
+	promIdToProm := make(map[int64]*model.Promotion)
+	if len(promIds) != 0 {
+		promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.Where("id IN (?)", promIds))
+		if err != nil {
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		}
+		for _, prom := range promotions {
+			promIdToProm[prom.Id] = &prom
+		}
 	}
 
 	in.Pagination.Total = total
 	res.Pagination = in.Pagination
 	res.Rewards = dto.SignInPromotionRewardsDto(rewards)
+	for _, reward := range res.Rewards {
+		prom, ok := promIdToProm[reward.PromotionId]
+		if !ok {
+			continue
+		}
+		if content, ok := prom.Extra.Data().Contents[in.Language]; ok {
+			reward.PromotionTitle = content.Title
+		}
+	}
 
 	return res, nil
 }

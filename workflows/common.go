@@ -93,6 +93,14 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
 	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
 
+	signInDisW := worker.New(svc.TemporalCli, SignInPromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, signInDisW)
+
+	signInDisW.RegisterWorkflow(SignInPromotionDisbursementWorkflow)
+	signInDisW.RegisterActivity(GetPromotion)
+	signInDisW.RegisterActivity(GrantPromotionBonusActivity)
+	signInDisW.RegisterActivity(saveTxnAndUserReward)
+
 	return workers
 }
 

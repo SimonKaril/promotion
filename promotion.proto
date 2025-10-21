@@ -1267,6 +1267,7 @@ message GetPromotionRewardListRequest {
     string remark          = 16; // 备注
     string transactionId   = 17; // 银行类型
     Pagination pagination  = 18;
+    string language = 19;
 }
 
 //实体 - B端活动奖励列表Item

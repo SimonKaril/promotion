@@ -43,6 +43,12 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 		return res, nil
 	}
 
+	if reward.AwardStatus != int8(promotion.SignInAwardStatus_SignInAwardStatusWaitCollect) {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
+
 	reward.UpdaterID = in.UpdaterId
 	reward.Remark = in.Remark
 	extra := reward.Extra.Data()
@@ -53,6 +59,13 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 		extra.ConditionCurrency.Extra = datatypes.NewJSONType(curCondExtra)
 	}
 	reward.Extra = datatypes.NewJSONType(extra)
+
+	err = l.svcCtx.Dao.SignInRewardDao().Save(l.ctx, reward)
+	if err != nil {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
 
 	return res, nil
 }
