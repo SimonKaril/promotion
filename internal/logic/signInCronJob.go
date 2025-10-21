@@ -507,61 +507,54 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			bet := !curCond.TotalFlowAmountRequire.Equal(decimal.Zero)
 			var currencyDailyDepositStat *cashFlow.DailyCurrencyDepositStat
 			var ok bool
+			curMeet[curCond.Currency] = ConditionMeet{}
 			if userDailyDepositStat != nil {
 				currencyDailyDepositStat, ok = userDailyDepositStat.List[curCond.Currency]
-				if !ok {
-					continue
+				if depositTotal && ok {
+					for _, v := range currencyDailyDepositStat.List {
+						totalDepositAmount, _ := decimal.NewFromString(v.TotalDepositAmount)
+						if totalDepositAmount.GreaterThanOrEqual(curCond.TotalAmountRequire) {
+							meet := curMeet[curCond.Currency]
+							meet.DepositCount += 1
+							curMeet[curCond.Currency] = meet
+						}
+					}
+					if curMeet[curCond.Currency].DepositCount < days {
+						continue
+					}
+				}
+				if depositMax && ok {
+					for _, v := range currencyDailyDepositStat.List {
+						maxDepositAmount, _ := decimal.NewFromString(v.MaxDepositAmount)
+						if maxDepositAmount.GreaterThanOrEqual(curCond.AmountRequire) {
+							meet := curMeet[curCond.Currency]
+							meet.DepositCount += 1
+							curMeet[curCond.Currency] = meet
+						}
+					}
+					if curMeet[curCond.Currency].DepositCount < days {
+						continue
+					}
 				}
 			}
 			var currencyDailyBetStat *games.UserDailyCurrencyBetStat
-			if userDailyBetStat != nil {
+			if userDailyBetStat != nil && bet {
 				currencyDailyBetStat, ok = userDailyBetStat.List[curCond.Currency]
-				if !ok {
-					continue
+				if ok {
+					for _, v := range currencyDailyBetStat.List {
+						totalBetAmount, _ := decimal.NewFromString(v.TotalBetEffectiveAmount)
+						if totalBetAmount.GreaterThanOrEqual(curCond.TotalFlowAmountRequire) {
+							meet := curMeet[curCond.Currency]
+							meet.BetCount += 1
+							curMeet[curCond.Currency] = meet
+						}
+					}
+					if curMeet[curCond.Currency].BetCount < days {
+						continue
+					}
 				}
 			}
 
-			curMeet[curCond.Currency] = ConditionMeet{}
-			if bet && currencyDailyBetStat != nil {
-				for _, v := range currencyDailyBetStat.List {
-					totalBetAmount, _ := decimal.NewFromString(v.TotalBetEffectiveAmount)
-					if totalBetAmount.GreaterThanOrEqual(curCond.TotalFlowAmountRequire) {
-						meet := curMeet[curCond.Currency]
-						meet.BetCount += 1
-						curMeet[curCond.Currency] = meet
-					}
-				}
-				if curMeet[curCond.Currency].BetCount < days {
-					continue
-				}
-			}
-
-			if depositTotal && currencyDailyDepositStat != nil {
-				for _, v := range currencyDailyDepositStat.List {
-					totalDepositAmount, _ := decimal.NewFromString(v.TotalDepositAmount)
-					if totalDepositAmount.GreaterThanOrEqual(curCond.TotalAmountRequire) {
-						meet := curMeet[curCond.Currency]
-						meet.DepositCount += 1
-						curMeet[curCond.Currency] = meet
-					}
-				}
-				if curMeet[curCond.Currency].DepositCount < days {
-					continue
-				}
-			}
-			if depositMax && currencyDailyDepositStat != nil {
-				for _, v := range currencyDailyDepositStat.List {
-					maxDepositAmount, _ := decimal.NewFromString(v.MaxDepositAmount)
-					if maxDepositAmount.GreaterThanOrEqual(curCond.AmountRequire) {
-						meet := curMeet[curCond.Currency]
-						meet.DepositCount += 1
-						curMeet[curCond.Currency] = meet
-					}
-				}
-				if curMeet[curCond.Currency].DepositCount < days {
-					continue
-				}
-			}
 			curCond := curCond
 			generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &curCond)
 			generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
