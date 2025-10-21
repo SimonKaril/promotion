@@ -100,7 +100,7 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	promIds := utils.SetToSlice(promIdSet)
 	promIdToProm := make(map[int64]*model.Promotion)
 	if len(promIds) != 0 {
-		promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.Where("id IN (?)", promIds))
+		promotions, _, err := l.svcCtx.Dao.PromotionDao().List(l.ctx, db.Where("id IN (?)", promIds), db.UnScoped())
 		if err != nil {
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 			return res, nil
