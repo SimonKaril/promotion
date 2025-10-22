@@ -47,6 +47,9 @@ func (l *ReceiveUserSignInRewardLogic) ReceiveUserSignInReward(in *promotion.Rec
 	})
 	if err != nil {
 		l.Errorf("publish mq publish err(%+v)", err)
+		res.Code = svcErr.SvcErrorKafka
+		res.Message = svcErr.ErrorKafkaTxt
+		return res, nil
 	}
 
 	return res, nil
