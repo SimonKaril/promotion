@@ -15,7 +15,7 @@ type SignInRecordOperator struct {
 
 func (s *SignInRecordOperator) GetByModel(ctx context.Context, record *model.UserSignInRecord, scopes ...Scopef) (*model.UserSignInRecord, error) {
 	r := &model.UserSignInRecord{}
-	return r, s.GetSessionContext(ctx).Where(record).Scopes(scopes...).First(r).Error
+	return r, s.GetSessionContext(ctx).Where(record).Scopes(scopes...).Last(r).Error
 }
 
 func (s *SignInRecordOperator) Save(ctx context.Context, record *model.UserSignInRecord) error {

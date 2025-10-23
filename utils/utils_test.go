@@ -21,6 +21,34 @@ func TestTimeLocationName(t *testing.T) {
 	if arr2 == nil {
 		t.Log("arr2 is nil")
 	}
-	loc, _ := time.LoadLocation("Asia/Shanghai")
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Log("loadLocation err:", err)
+	}
 	t.Log(loc.String())
+}
+
+func TestTimestampToDate(t1 *testing.T) {
+	var (
+		ts       int64
+		timezone string
+		isStart  bool
+	)
+	ts = 1761149032000
+	timezone = "Asia/Shanghai"
+	isStart = true
+
+	tz := time.UTC
+	if lc, err := time.LoadLocation(timezone); err == nil {
+		tz = lc
+	}
+	t := time.UnixMilli(ts)
+	var day time.Time
+	if isStart {
+		day = time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, tz)
+	} else {
+		day = time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 1e9-1, tz)
+	}
+	date := day.Format("2006-01-02")
+	t1.Log(date)
 }

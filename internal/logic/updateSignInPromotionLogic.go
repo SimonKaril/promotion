@@ -177,11 +177,12 @@ func (l *UpdateSignInPromotionLogic) validatePromotionRequest(in *promotion.Upda
 	count, err := l.svcCtx.Dao.PromotionDao().Count(l.ctx,
 		db.PromotionEventOverlapScope(in.Promotion.EventStart, in.Promotion.EventEnd),
 		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)),
-		db.PromotionCompanyScope(in.Promotion.CompanyId))
+		db.PromotionCompanyScope(in.Promotion.CompanyId),
+		db.NotIdScope(promo.Promotion.Id))
 	if err != nil {
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 	}
-	if count > 1 {
+	if count > 0 {
 		return packageBaseResponse(svcErr.SvcErrorPromotionConflict, svcErr.SvcErrorPromotionConflictTxt)
 	}
 
