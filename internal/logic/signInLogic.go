@@ -98,10 +98,12 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		if lastSignDaySub == 0 { //重复签到，直接返回
 			return res, nil
 		}
-		if int32(lastSignDaySub) >= 2 { //重启周期
+		if int32(lastSignDaySub) >= 2 { //重启周期, 断签了
 			return f(1, signInRecord.ID, true)
 		}
-
+		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //重启周期，上一次周期结束了
+			return f(1, signInRecord.ID, true)
+		}
 		return f(signInRecord.SignDays+1, signInRecord.ID, false)
 	} else { //如果是非手动签
 		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
