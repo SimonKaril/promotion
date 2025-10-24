@@ -51,7 +51,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	signInRecord, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{
 		UserID:      in.UserId,
 		PromotionID: prom.PromotionId,
-	}, db.DescOrder("id"))
+	})
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
