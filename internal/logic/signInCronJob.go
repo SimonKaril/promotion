@@ -508,9 +508,15 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			var currencyDailyDepositStat *cashFlow.DailyCurrencyDepositStat
 			var ok bool
 			curMeet[curCond.Currency] = ConditionMeet{}
-			if userDailyDepositStat != nil {
+			if depositTotal || depositMax { //如果有要求
+				if userDailyDepositStat == nil { //但是没充值则直接continue
+					continue
+				}
 				currencyDailyDepositStat, ok = userDailyDepositStat.List[curCond.Currency]
-				if depositTotal && ok {
+				if !ok { //但是没此币种充值则直接continue
+					continue
+				}
+				if depositTotal {
 					for _, v := range currencyDailyDepositStat.List {
 						totalDepositAmount, _ := decimal.NewFromString(v.TotalDepositAmount)
 						if totalDepositAmount.GreaterThanOrEqual(curCond.TotalAmountRequire) {
@@ -523,7 +529,8 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 						continue
 					}
 				}
-				if depositMax && ok {
+
+				if depositMax {
 					for _, v := range currencyDailyDepositStat.List {
 						maxDepositAmount, _ := decimal.NewFromString(v.MaxDepositAmount)
 						if maxDepositAmount.GreaterThanOrEqual(curCond.AmountRequire) {
@@ -537,21 +544,25 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 					}
 				}
 			}
-			var currencyDailyBetStat *games.UserDailyCurrencyBetStat
-			if userDailyBetStat != nil && bet {
-				currencyDailyBetStat, ok = userDailyBetStat.List[curCond.Currency]
-				if ok {
-					for _, v := range currencyDailyBetStat.List {
-						totalBetAmount, _ := decimal.NewFromString(v.TotalBetEffectiveAmount)
-						if totalBetAmount.GreaterThanOrEqual(curCond.TotalFlowAmountRequire) {
-							meet := curMeet[curCond.Currency]
-							meet.BetCount += 1
-							curMeet[curCond.Currency] = meet
-						}
+
+			if bet { //如果有要求
+				if userDailyBetStat == nil { //但是没下注则直接continue
+					continue
+				}
+				currencyDailyBetStat, ok := userDailyBetStat.List[curCond.Currency]
+				if !ok { //但是没此币种下注则直接continue
+					continue
+				}
+				for _, v := range currencyDailyBetStat.List {
+					totalBetAmount, _ := decimal.NewFromString(v.TotalBetEffectiveAmount)
+					if totalBetAmount.GreaterThanOrEqual(curCond.TotalFlowAmountRequire) {
+						meet := curMeet[curCond.Currency]
+						meet.BetCount += 1
+						curMeet[curCond.Currency] = meet
 					}
-					if curMeet[curCond.Currency].BetCount < days {
-						continue
-					}
+				}
+				if curMeet[curCond.Currency].BetCount < days {
+					continue
 				}
 			}
 
