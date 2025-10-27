@@ -57,3 +57,8 @@ Probability: 概率
 ResidueTimes: 抽奖次数
 Remark: 备注
 PrizeId: 中奖ID
+
+ShowOnHome: 是否显示浮窗在首页
+SignInPeriod: 签到周天数
+ManualSignIn: 需要每天手动签到
+AvailableReceiptDayLimit: 优惠金有效领取天数

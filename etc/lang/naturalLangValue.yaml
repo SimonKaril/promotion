@@ -23,3 +23,11 @@ AwardedResetPeriod:
   "1": 日
   "7": 周
   "30": 月
+
+ShowOnHome:
+  "true": 是
+  "false": 否
+
+ManualSignIn:
+  "true": 是
+  "false": 否

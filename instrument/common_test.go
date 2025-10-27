@@ -26,11 +26,7 @@ func TestFetchModelDiff(t *testing.T) {
 	ori := model.LuckyWheelPromotion{
 		Promotion: model.Promotion{
 			Extra: datatypes.NewJSONType(model.PromotionExtra{
-				Contents: map[string]model.LocalizedContent{
-					"zh-cn": {
-						Title: "改之前",
-					},
-				},
+				Contents: map[string]model.LocalizedContent{},
 			}),
 		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
