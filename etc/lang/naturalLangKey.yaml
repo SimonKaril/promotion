@@ -62,3 +62,6 @@ ShowOnHome: 是否显示浮窗在首页
 SignInPeriod: 签到周天数
 ManualSignIn: 需要每天手动签到
 AvailableReceiptDayLimit: 优惠金有效领取天数
+BankType: 银行类型
+Extra: 额外条件
+SignInPromotionConditionList: 签到优惠条件

@@ -194,7 +194,7 @@ func (l *CreateSignInPromotionLogic) RecordOperationLog(updated *model.SignInPro
 	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
 		Origin:        &model.SignInPromotion{},
 		Updated:       updated,
-		Action:        opsLog.ActionType_UPDATE,
+		Action:        opsLog.ActionType_ADD,
 		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "活动设置",
 		ActionContent: "新增活动/签到送",
