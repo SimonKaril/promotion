@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"time"
 )
 
 func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion {
@@ -464,7 +465,7 @@ func SignInPromotionRewardsDto(rewards []*model.UserSignInReward) []*promotion.P
 
 func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.PromotionReward {
 	c := reward.Extra.Data().ConditionCurrency
-	return &promotion.PromotionReward{
+	r := &promotion.PromotionReward{
 		Id:              reward.ID,
 		TransactionId:   reward.TransactionID,
 		UserId:          reward.UserID,
@@ -494,6 +495,11 @@ func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.Promoti
 		UpdaterId:                        reward.UpdaterID,
 		ProcessTime:                      reward.ProcessTime,
 	}
+	if reward.ExpireTime <= time.Now().UnixMilli() {
+		r.AwardStatus = promotion.SignInAwardStatus_SignInAwardStatusExpired
+	}
+
+	return r
 }
 
 func SignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.SignInAward {
@@ -507,13 +513,17 @@ func SignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.SignInAwar
 
 func SignInRewardDto(reward *model.UserSignInReward) *promotion.SignInAward {
 	data := reward.Extra.Data()
-	return &promotion.SignInAward{
+	r := &promotion.SignInAward{
 		Id:                        reward.ID,
 		Currency:                  data.ConditionCurrency.Currency,
 		Amount:                    data.ConditionCurrency.PromotionStable.String(),
 		AwardAmountFlowMultiplier: data.ConditionCurrency.TotalFlowAmountRequire.String(),
 		AwardStatus:               promotion.SignInAwardStatus(reward.AwardStatus),
 	}
+	if reward.ExpireTime <= time.Now().UnixMilli() {
+		r.AwardStatus = promotion.SignInAwardStatus_SignInAwardStatusExpired
+	}
+	return r
 }
 
 func UserSignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.UserSignInReward {

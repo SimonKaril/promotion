@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
+	"time"
 )
 
 type ReceiveUserSignInRewardLogic struct {
@@ -34,6 +35,11 @@ func (l *ReceiveUserSignInRewardLogic) ReceiveUserSignInReward(in *promotion.Rec
 	}
 	if reward.UserID != in.UserId || reward.CompanyID != in.CompanyId || reward.AwardStatus != int8(promotion.SignInAwardStatus_SignInAwardStatusWaitCollect) {
 		res = packageBaseResponse(svcErr.SvcErrorPermission, svcErr.ErrorPermissionTxt)
+		return res, nil
+	}
+
+	if reward.ExpireTime <= time.Now().UnixMilli() {
+		res = packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt)
 		return res, nil
 	}
 

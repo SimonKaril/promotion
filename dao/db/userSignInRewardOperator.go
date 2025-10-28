@@ -54,6 +54,10 @@ func (s *SignInRewardOperator) BatchCreate(ctx context.Context, rewards []*model
 	return s.GetSessionContext(ctx).Create(rewards).Error
 }
 
+func (s *SignInRewardOperator) UpdateColumn(ctx context.Context, column string, value any, scope ...Scopef) error {
+	return s.GetSessionContext(ctx).Scopes(scope...).Update(column, value).Error
+}
+
 func newSignInRewardOpr(conn gorm.DB) *SignInRewardOperator {
 	opr := SignInRewardOperator{}
 	opr.SetTable(model.TableNameUserSignInReward)

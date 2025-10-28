@@ -306,6 +306,7 @@ type UserSignInRewardDao interface {
 	Page(ctx context.Context, size, page int, bankType string, scope ...Scopef) ([]*model.UserSignInReward, int64, error)
 	Save(ctx context.Context, record *model.UserSignInReward) error
 	BatchCreate(ctx context.Context, records []*model.UserSignInReward) error
+	UpdateColumn(ctx context.Context, column string, value any, scope ...Scopef) error
 }
 
 type UserSignInRecordDao interface {

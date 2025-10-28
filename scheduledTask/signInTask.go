@@ -20,7 +20,7 @@ func (l *signInPromotionTask) run() {
 		SpanID:  instrument.RandString(16),
 	})
 	logx.WithContext(ctx).Infof("signInPromotionTask run at %v", time.Now().String())
-	//获取record中为0或3的用户，判断最近一次周期的数据，失败的任务放到redis里定时去查
+	//获取还没处理的record
 	records, err := l.svcCtx.Dao.SignInRecordDao().GetNotGenerateData(ctx)
 	if err != nil {
 		logx.WithContext(ctx).Infof("signInPromotionTask GetNotGenerateData error: %v", err)

@@ -47,8 +47,8 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 		res.Message = svcErr.ErrorPermissionTxt
 		return res, nil
 	}
-	var origin *model.UserSignInReward
-	_ = copier.Copy(origin, reward)
+	var origin model.UserSignInReward
+	_ = copier.Copy(&origin, reward)
 	reward.UpdaterID = in.UpdaterId
 	reward.Remark = in.Remark
 	reward.ProcessTime = time.Now().UnixMilli()
