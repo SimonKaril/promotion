@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dto"
+	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -27,6 +28,12 @@ func NewGetSignInPromotionRewardListLogic(ctx context.Context, svcCtx *svc.Servi
 }
 
 func (l *GetSignInPromotionRewardListLogic) GetSignInPromotionRewardList(in *promotion.GetSignInPromotionRewardListRequest) (*promotion.GetSignInPromotionRewardListResponse, error) {
+	// 查找已存在的reward如果已超出待领取时间，则更新为已失效
+	err := l.svcCtx.Dao.SignInRewardDao().UpdateColumn(l.ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()))
+	if err != nil {
+		logx.WithContext(l.ctx).Errorf("GetPromotionRewardList SignInRewardDao().UpdateColumn error: %v", err)
+	}
+
 	res := &promotion.GetSignInPromotionRewardListResponse{BaseResp: successResp()}
 	scopes := []db.Scopef{
 		db.Where("user_id = ?", in.UserId),
@@ -36,7 +43,7 @@ func (l *GetSignInPromotionRewardListLogic) GetSignInPromotionRewardList(in *pro
 	if in.Type == promotion.UserAwardListType_UserAwardListTypeWaitCollect {
 		scopes = append(scopes, db.Where("award_status = ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	} else if in.Type == promotion.UserAwardListType_UserAwardListTypeCollected {
-		scopes = append(scopes, db.Where("award_status = ?", promotion.SignInAwardStatus_SignInAwardStatusCollected))
+		scopes = append(scopes, db.Where("award_status != ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	} else {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return res, nil
