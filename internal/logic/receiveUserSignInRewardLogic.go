@@ -38,7 +38,7 @@ func (l *ReceiveUserSignInRewardLogic) ReceiveUserSignInReward(in *promotion.Rec
 		return res, nil
 	}
 
-	if reward.ExpireTime <= time.Now().UnixMilli() {
+	if reward.ExpireTime <= time.Now().UnixMilli() && reward.ExpireTime != 0 {
 		res = packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt)
 		return res, nil
 	}

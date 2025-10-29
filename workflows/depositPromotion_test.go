@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/datatypes"
 	"testing"
 )
@@ -76,4 +77,43 @@ func TestLookupFirstDepositPromotionCondition(t *testing.T) {
 	}
 
 	lookupFirstDepositPromotionCondition(context.Background(), order, prom)
+}
+
+func TestDepositPromotionCondition(t *testing.T) {
+	condition, curCond := getCondition(t)
+	t.Logf("condition: %+v\ncurCond: %+v", condition, curCond)
+}
+
+func getCondition(t *testing.T) (*model.DepositPromotionCondition, *model.DepositConditionCurrency) {
+	conditions := []model.DepositPromotionCondition{
+		{Id: 1,
+			PromotionReferId:                 1,
+			TotalAmountRequireDateRangeLimit: 1,
+			PromotionDateRangeLimit:          0,
+			PromotionTimesLimit:              0,
+			CurrencyAmountInfoList: []model.DepositConditionCurrency{
+				{
+					AmountRequire: decimal.NewFromFloat(20),
+					Currency:      "USDT",
+				},
+				{
+					AmountRequire: decimal.NewFromFloat(20),
+					Currency:      "CNY",
+				},
+			},
+			Extra:         datatypes.JSONType[model.DepositPromotionConditionExtra]{},
+			AutoTimeStamp: model.AutoTimeStamp{},
+		},
+	}
+	for _, condition := range conditions {
+		logx.WithContext(context.Background()).Infof("lookupDepositPromotionCondition order:%+v condition: %+v", condition)
+		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo("USDT")
+		if conditionCurrency == nil {
+			t.Errorf("deposit promotion condition currency is nil")
+		}
+		t.Logf("deposit promotion condition currency is %v", conditionCurrency)
+		return &condition, conditionCurrency
+	}
+
+	return nil, nil
 }

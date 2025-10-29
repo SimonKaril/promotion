@@ -217,7 +217,7 @@ func lookupDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOr
 	depositPromCondSorter(depositProm.DepositPromotionConditionList).SortByTargetCurrency(order.Currency)
 
 	for _, condition := range depositProm.DepositPromotionConditionList {
-		logx.WithContext(ctx).Infof("lookupDepositPromotionCondition order:%+v condition: %+v", condition)
+		logx.WithContext(ctx).Infof("lookupDepositPromotionCondition order:%+v condition: %+v", order, condition)
 		conditionCurrency := depositConditionCurrencyLocator(condition.CurrencyAmountInfoList).GetCurrencyInfo(order.Currency)
 		if conditionCurrency == nil {
 			continue
