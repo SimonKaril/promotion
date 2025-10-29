@@ -200,13 +200,6 @@ func (l *UpdateSignInPromotionLogic) validatePromoteConditions(in []*promotion.S
 			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 		for _, currencyCond := range cond.SignInPromotionConditionCurrencyList {
-			totalAmountRequireDecimal, _ := decimal.NewFromString(currencyCond.TotalAmountRequire)
-			amountRequireDecimal, _ := decimal.NewFromString(currencyCond.AmountRequire)
-			isTotalAmountRequire, isAmountRequire := totalAmountRequireDecimal.GreaterThan(decimal.Zero), amountRequireDecimal.GreaterThan(decimal.Zero)
-			// 累计金额和单笔金额有且仅有一个存在
-			if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
-				return packageBaseResponse(svcErr.SvcErrorConditionIsConflict, svcErr.ErrorConditionIsConflict)
-			}
 			if _, ok := currencySeen[currencyCond.Currency]; ok {
 				continue
 			}

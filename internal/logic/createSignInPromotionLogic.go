@@ -132,7 +132,7 @@ func (l *CreateSignInPromotionLogic) validatePromotionRequest(in *promotion.Crea
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	for _, cond := range in.SignInPromotionConditionList {
-		if in.SignInPeriod < cond.TotalAmountRequireDateRangeLimit {
+		if in.SignInPeriod < cond.TotalAmountRequireDateRangeLimit && cond.TotalAmountRequireDateRangeLimit != 0 {
 			logx.WithContext(l.ctx).Errorf("param error: signInPromotionConditionList.TotalAmountRequireDateRangeLimit[%d] > in.SignInPeriod[%d", cond.TotalAmountRequireDateRangeLimit, in.SignInPeriod)
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		}
@@ -173,13 +173,6 @@ func (l *CreateSignInPromotionLogic) validatePromoteConditions(in []*promotion.S
 			return packageBaseResponse(svcErr.SvcErrorCurrencyIsNotIntact, svcErr.ErrorCurrencyIsNotIntact)
 		}
 		for _, currencyCond := range cond.SignInPromotionConditionCurrencyList {
-			totalAmountRequireDecimal, _ := decimal.NewFromString(currencyCond.TotalAmountRequire)
-			amountRequireDecimal, _ := decimal.NewFromString(currencyCond.AmountRequire)
-			isTotalAmountRequire, isAmountRequire := totalAmountRequireDecimal.GreaterThan(decimal.Zero), amountRequireDecimal.GreaterThan(decimal.Zero)
-			// 累计金额和单笔金额有且仅有一个存在
-			if (!isTotalAmountRequire && !isAmountRequire) || isTotalAmountRequire && isAmountRequire {
-				return packageBaseResponse(svcErr.SvcErrorConditionIsConflict, svcErr.ErrorConditionIsConflict)
-			}
 			if _, ok := currencySeen[currencyCond.Currency]; ok {
 				continue
 			}
