@@ -149,14 +149,7 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 			logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart started promotion event start time not updatable. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 			return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		} else {
-			//活动未开始,开始时间不可早于当前时间（容许一分钟）
-			if time.UnixMilli(start).Before(now.Add(-time.Minute)) {
-				logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart promotion event start time cannot be earlier than now. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
-				return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-			} else if time.UnixMilli(start).Before(now.Add(time.Minute)) {
-				// 容忍时间误差内替换为服务当前时间
-				start = now.UnixMilli()
-			}
+			start = promo.EventStart
 		}
 	}
 	if start > end {

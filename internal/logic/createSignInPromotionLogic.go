@@ -9,13 +9,11 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/instrument"
+	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/internal/types"
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
-	"time"
-
-	"git.168tzi.com/cash/promotion/internal/svc"
-	"git.168tzi.com/cash/promotion/types/promotion"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -112,9 +110,6 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 }
 
 func (l *CreateSignInPromotionLogic) validatePromotionRequest(in *promotion.CreateSignInPromotionRequest) *promotion.BaseResponse {
-	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
-		in.Promotion.EventStart = time.Now().UnixMilli()
-	}
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
 		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
