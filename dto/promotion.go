@@ -442,7 +442,7 @@ func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*pro
 				TotalAmountRequire:                   c.TotalAmountRequire.String(),
 				TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
 				PromotionRequireAmountFlowMultiplier: c.Extra.Data().PromotionRequireAmountFlowMultiplier,
-				PromotionStable:                      m.CurrencyAmountInfoList[0].PromotionStable.String(),
+				PromotionStable:                      c.PromotionStable.String(),
 			})
 		}
 		res = append(res, &promotion.SignInPromotionCondition{
