@@ -117,7 +117,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, bankType string) (*model.SignInPromotion, error) {
 	scopes := make([]db.Scopef, 0)
 	if companyId != 0 {
-		db.Where("company_id", companyId)
+		scopes = append(scopes, db.Where("company_id", companyId))
 	}
 	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
 	scopes = append(scopes, db.DisabledScope(false))
