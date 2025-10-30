@@ -31,7 +31,7 @@ func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogi
 
 func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
 	res := successResp()
-	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId)
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.BanType)
 	if err != nil {
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
@@ -114,7 +114,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	}
 }
 
-func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64) (*model.SignInPromotion, error) {
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, bankType string) (*model.SignInPromotion, error) {
 	scopes := make([]db.Scopef, 0)
 	if companyId != 0 {
 		db.Where("company_id", companyId)
@@ -123,7 +123,7 @@ func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext
 	scopes = append(scopes, db.DisabledScope(false))
 	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)))
 
-	promotions, _, err := svcCtx.Dao.PromotionDao().List(ctx, scopes...)
+	promotions, _, err := svcCtx.Dao.PromotionDao().ListWithBankType(ctx, []string{bankType}, scopes...)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInPromotionDao().List error: %v", err)
 		return nil, err

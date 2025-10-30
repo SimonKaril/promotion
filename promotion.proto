@@ -1338,6 +1338,7 @@ message SignInRequest {
     int64 companyId = 2;
     string timezone = 3;
     int64 userCreateTime = 4;
+    string banType = 5;
 }
 
 // 请求 - C端获取可用签到活动
@@ -1345,6 +1346,7 @@ message GetAvailableSignInPromotionRequest {
     int64 userId    = 1;
     int64 companyId = 2;
     string timezone = 3;
+    string banType = 4;
 }
 
 // 响应 - C端获取可用签到活动
