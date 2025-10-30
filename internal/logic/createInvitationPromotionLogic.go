@@ -66,6 +66,7 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		Mode:         in.Promotion.Mode,
 		Join:         in.Promotion.Join,
 		Extra:        datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:     instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 
 	for _, v := range in.Promotion.GameTypes {
@@ -108,7 +109,6 @@ func (l *CreateInvitationPromotionLogic) CreateInvitationPromotion(in *promotion
 		Promotion:                        prom,
 		InvitationPromotionConditionList: invitePromotionConditionList,
 		InvitePromotionCustom: model.InvitePromotionCustom{
-			ApplicableUserTypes:  in.InvitePromotionCustom.ApplicableUserTypes,
 			IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
 			InviteePromotionCondition: model.InviteePromotionCondition{
 				DateRangeLimit:                       in.InvitePromotionCustom.DateRangeLimit,

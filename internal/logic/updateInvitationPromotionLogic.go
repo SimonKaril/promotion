@@ -56,7 +56,6 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 
 	promoCustom := model.InvitePromotionCustom{
 		Id:                   invitePromo.InvitePromotionCustom.Id,
-		ApplicableUserTypes:  in.InvitePromotionCustom.ApplicableUserTypes,
 		IsInviteePromotionOn: in.InvitePromotionCustom.IsInviteePromotionOn,
 		InviteePromotionCondition: model.InviteePromotionCondition{
 			DateRangeLimit:                       in.InvitePromotionCustom.DateRangeLimit,
@@ -86,6 +85,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		Mode:              in.Promotion.Mode,
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:          instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,

@@ -72,6 +72,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        upsertGameTypes,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:            instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 	update := &model.LuckyWheelPromotion{
 		Id:                      wheelPromo.Id,

@@ -211,6 +211,7 @@ func (l *UpdateDepositPromotionLogic) UpdateDepositPromotion(in *promotion.Updat
 		Mode:                in.Promotion.Mode,
 		Join:                in.Promotion.Join,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:            instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 	//统计已经失效的的GameType
 	existGameTypeIds := make(map[int64]struct{})

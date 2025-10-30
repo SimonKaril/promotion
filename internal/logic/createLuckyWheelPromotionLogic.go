@@ -66,6 +66,7 @@ func (l *CreateLuckyWheelPromotionLogic) CreateLuckyWheelPromotion(in *promotion
 		DailyPromotionLimit: jsonData,
 		GameTypeList:        make([]model.GameType, 0, len(in.Promotion.GameTypes)),
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:            instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 
 	for _, v := range in.Promotion.GameTypes {

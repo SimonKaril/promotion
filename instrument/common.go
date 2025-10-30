@@ -5,8 +5,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/base"
+	"gorm.io/gorm"
 	"runtime/debug"
 	"time"
 )
@@ -149,4 +151,26 @@ func SafeRun(fn func()) {
 		}
 	}()
 	fn()
+}
+
+func TransformUserTypeToSingle(userTypes []int32) int64 {
+	if len(userTypes) == 0 {
+		return -1
+	}
+	var userType int64
+	for _, v := range userTypes {
+		userType += 1 << v
+	}
+
+	return userType
+}
+
+func WithUserTypes(types ...int32) db.Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		var mask int32
+		for _, t := range types {
+			mask += 1 << t // 注意：如果你定义类型从1开始，就用 1<<t；如果从0开始，则用 1<<(t-1)
+		}
+		return db.Where("user_type & ? = ?", mask, mask)
+	}
 }

@@ -128,6 +128,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		Mode:                 in.Promotion.Mode,
 		Join:                 in.Promotion.Join,
 		Extra:                datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		UserType:             instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
 	}
 
 	for _, v := range in.Promotion.GameTypes {

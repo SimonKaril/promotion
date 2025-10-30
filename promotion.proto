@@ -104,6 +104,7 @@ message PromotionCreate {
     int64 companyId = 13;
     map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
     bool autoLottery = 15;//转盘送专用，是否开启自动抽奖
+    repeated int32 userTypes = 17;//直属会员: 1，代理会员: 2
 }
 
 message DepositPromotionConditionCreate {//不同币种优惠条件下的时间限制、比例、流水倍数、享受优惠次数都是共用的同一个设置，所以condition只会有一个
@@ -249,6 +250,7 @@ message ListPromotionRequest {
     int64 companyId = 3;
     bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
     repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
+    int32 userType = 6; //用户类型 1直属 2代理
 }
 
 message ListPromotionResponse {
@@ -261,6 +263,7 @@ message ListValidPromotionRequest {
     int64 companyId = 1;
     repeated int64 promotionIds = 2;
     repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
+    int32 userType = 4; //用户类型 1直属 2代理
 }
 
 message ListValidPromotionResponse {
@@ -624,6 +627,7 @@ message DeletePromotionReferResponse {
 message ListInteractivePromotionsRequest {
     int64 companyId = 1;
     repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
+    int32 userType = 3; //用户类型 1直属 2代理
 }
 
 message ListInteractivePromotionResponse {
@@ -692,6 +696,7 @@ message PromotionUpdate {
     bool requireEveryCurrency = 14;
     bool autoLottery = 16;//自动抽奖
     map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
+    repeated int32 userTypes = 18; //用户类型
 }
 
 message GameTypeUpdate {
@@ -939,6 +944,7 @@ message JoinPromotionRequest {//主动参与活动
     int64 userId = 1;
     int64 promotionId = 2;
     repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
+    int32 userType = 4; //用户类型 1直属 2代理
 }
 
 message QuitPromotionRequest {//被动参与活动
@@ -1338,7 +1344,8 @@ message SignInRequest {
     int64 companyId = 2;
     string timezone = 3;
     int64 userCreateTime = 4;
-    string banType = 5;
+    string bankType = 5;
+    int32 userType = 6;
 }
 
 // 请求 - C端获取可用签到活动
@@ -1346,7 +1353,8 @@ message GetAvailableSignInPromotionRequest {
     int64 userId    = 1;
     int64 companyId = 2;
     string timezone = 3;
-    string banType = 4;
+    string bankType = 4;
+    int32 userType = 5; //用户类型 1直属 2代理
 }
 
 // 响应 - C端获取可用签到活动

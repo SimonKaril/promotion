@@ -230,7 +230,6 @@ func InvitePromotionDto(m *model.InvitePromotion) *promotion.InvitationPromotion
 		InvitePromotionCustom: &promotion.InvitePromotionCustom{
 			Id:                   m.InvitePromotionCustom.Id,
 			PromotionReferId:     m.InvitePromotionCustom.PromotionReferId,
-			ApplicableUserTypes:  m.InvitePromotionCustom.ApplicableUserTypes,
 			IsInviteePromotionOn: m.InvitePromotionCustom.IsInviteePromotionOn,
 			DateRangeLimit:       m.InvitePromotionCustom.DateRangeLimit,
 			//DepositThreshold:                     m.InvitePromotionCustom.DepositAmountThreshold.IntPart(),
