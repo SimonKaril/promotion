@@ -32,7 +32,7 @@ func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogi
 
 func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
 	res := successResp()
-	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.UserType, in.BankType)
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
 	if err != nil {
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
@@ -115,13 +115,13 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	}
 }
 
-func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, userType int32, bankType string) (*model.SignInPromotion, error) {
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, memberType int32, bankType string) (*model.SignInPromotion, error) {
 	scopes := make([]db.Scopef, 0)
 	if companyId != 0 {
 		scopes = append(scopes, db.Where("company_id", companyId))
 	}
-	if userType != 0 {
-		scopes = append(scopes, instrument.WithUserTypes(userType))
+	if memberType != 0 {
+		scopes = append(scopes, instrument.WithMemberTypes(memberType))
 	}
 	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
 	scopes = append(scopes, db.DisabledScope(false))

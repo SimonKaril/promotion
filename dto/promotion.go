@@ -3,6 +3,7 @@ package dto
 import (
 	"encoding/json"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"time"
 )
@@ -64,6 +65,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		RequireEveryCurrency: m.RequireEveryCurrency,
 		LocalizedContents:    localizedContents,
 		AutoLottery:          m.AutoLottery,
+		MemberTypes:          instrument.DecodeUserTypes(m.MemberType),
 	}
 }
 

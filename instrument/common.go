@@ -153,19 +153,19 @@ func SafeRun(fn func()) {
 	fn()
 }
 
-func TransformUserTypeToSingle(userTypes []int32) int64 {
-	if len(userTypes) == 0 {
+func TransformMemberTypeToSingle(memberTypes []int32) int64 {
+	if len(memberTypes) == 0 {
 		return -1
 	}
-	var userType int64
-	for _, v := range userTypes {
-		userType += 1 << v
+	var memberType int64
+	for _, v := range memberTypes {
+		memberType += 1 << v
 	}
 
-	return userType
+	return memberType
 }
 
-func WithUserTypes(types ...int32) db.Scopef {
+func WithMemberTypes(types ...int32) db.Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		var mask int32
 		for _, t := range types {
@@ -173,4 +173,14 @@ func WithUserTypes(types ...int32) db.Scopef {
 		}
 		return db.Where("user_type & ? = ?", mask, mask)
 	}
+}
+
+func DecodeUserTypes(mask int64) []int32 {
+	var types []int32
+	for i := 1; i <= 5; i++ { // 目前最多支持2种类型，放宽到5种
+		if mask&(1<<i) > 0 {
+			types = append(types, int32(i))
+		}
+	}
+	return types
 }

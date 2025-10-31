@@ -69,7 +69,7 @@ func (l *UpdateRegisterPromotionLogic) UpdateRegisterPromotion(in *promotion.Upd
 		Mode:                in.Promotion.Mode,
 		Join:                in.Promotion.Join,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
-		UserType:            instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
+		MemberType:          instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 	update := &model.RegisterPromotion{
 		Id:                             registerPromo.Id,

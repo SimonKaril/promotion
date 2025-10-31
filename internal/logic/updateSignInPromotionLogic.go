@@ -63,7 +63,7 @@ func (l *UpdateSignInPromotionLogic) UpdateSignInPromotion(in *promotion.UpdateS
 		Mode:              originProm.Promotion.Mode,
 		Join:              originProm.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
-		UserType:          instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
+		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 	existConditionIds := make(map[int64]struct{})
 	disableConditionIds := make([]int64, 0, 1)

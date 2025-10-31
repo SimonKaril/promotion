@@ -67,7 +67,7 @@ type Promotion struct {
 	Join                 promotion.PromotionJoinType // 参与方式 1.默认参与 2.主动参与
 	RequireEveryCurrency bool                        // 首充送的 单货币/多货币 完成条件配置
 	AutoLottery          bool                        // 转盘送的 自动抽奖
-	UserType             int64                       // 用户类型，用户类型的位掩码，直属会员是1-->1<<1，代理会员是2-->1<<2，全部则是相加
+	MemberType           int64                       // 用户类型，用户类型的位掩码，直属会员是1-->1<<1，代理会员是2-->1<<2，全部则是相加
 
 	Extra datatypes.JSONType[PromotionExtra]
 

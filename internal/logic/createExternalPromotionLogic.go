@@ -60,7 +60,7 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		Extra:        datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		Sort:         in.Promotion.Sort,
 		BankTypeList: in.Promotion.BankTypeList,
-		UserType:     instrument.TransformUserTypeToSingle(in.Promotion.UserTypes),
+		MemberType:   instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 
 	externalPromotion := &model.ExternalPromotion{

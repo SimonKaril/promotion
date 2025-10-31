@@ -37,8 +37,8 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 		db.PromotionKeyInScope(keys),
 		db.PromotionCompanyScope(in.CompanyId),
 	}
-	if in.UserType != 0 {
-		scopes = append(scopes, instrument.WithUserTypes(in.UserType))
+	if in.MemberType != 0 {
+		scopes = append(scopes, instrument.WithMemberTypes(in.MemberType))
 	}
 
 	promotions, _, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)

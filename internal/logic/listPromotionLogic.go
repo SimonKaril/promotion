@@ -38,8 +38,8 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if in.ShowNonExpired { //非过期的活动
 		scopes = append(scopes, db.EventEndTimeAfterScope(time.Now().UnixMilli()))
 	}
-	if in.UserType != 0 {
-		scopes = append(scopes, instrument.WithUserTypes(in.UserType))
+	if in.MemberType != 0 {
+		scopes = append(scopes, instrument.WithMemberTypes(in.MemberType))
 	}
 
 	list, total, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
