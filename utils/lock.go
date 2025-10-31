@@ -43,31 +43,15 @@ func Unlock(ctx context.Context, lock *redis.RedisLock) {
 	}
 }
 
-// AcquireLockIfNeeded 主动参与的活动则获取锁
-func AcquireLockForGrantLuckyLotteryTimes(h Handler, ctx context.Context, promotionId int64) (*redis.RedisLock, error) {
-	lock := h.GetSvcCtx().RDLSource.GrantLotteryTimesLock(promotionId)
+func CommonLock(h Handler, ctx context.Context, lockKey string) (*redis.RedisLock, error) {
+	lock := h.GetSvcCtx().RDLSource.CommonLock(lockKey)
 	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("apply promotion GrantLotteryTimesLock err: %+v", err)
+		logx.WithContext(ctx).Errorf("apply promotion CommonLock err: %+v", err)
 		return nil, err
 	}
 	if !ok {
-		return nil, errors.New("acquire GrantLotteryTimesLock failed")
-	}
-
-	return lock, nil
-}
-
-// 給用戶发抽奖次数时需要锁住用户
-func AcquireLockUserForGrantLuckyLotteryTimes(h Handler, ctx context.Context, promotionId, userId int64) (*redis.RedisLock, error) {
-	lock := h.GetSvcCtx().RDLSource.GrantLotteryTimesForUserLock(promotionId, userId)
-	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("apply promotion GrantLotteryTimesLock err: %+v", err)
-		return nil, err
-	}
-	if !ok {
-		return nil, errors.New("acquire GrantLotteryTimesLock failed")
+		return nil, errors.New("acquire CommonLock failed")
 	}
 
 	return lock, nil

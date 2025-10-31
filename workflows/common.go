@@ -7,10 +7,13 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/worker"
+	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
@@ -98,8 +101,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	signInDisW.RegisterWorkflow(SignInPromotionDisbursementWorkflow)
 	signInDisW.RegisterActivity(GetPromotion)
-	signInDisW.RegisterActivity(GrantPromotionBonusActivity)
-	signInDisW.RegisterActivity(saveTxnAndUserReward)
+	signInDisW.RegisterActivity(grantUserReward)
 
 	return workers
 }
@@ -445,4 +447,18 @@ func GetPromotion(ctx context.Context, promotionId int64) (*model.Promotion, err
 	}
 
 	return prom, nil
+}
+
+func CommonLock(ctx context.Context, lockKey string) (*redis.RedisLock, error) {
+	lock := svcCtx.RDLSource.CommonLock(lockKey)
+	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("apply promotion CommonLock err: %+v", err)
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("acquire CommonLock failed")
+	}
+
+	return lock, nil
 }

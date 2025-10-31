@@ -7,7 +7,9 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 	"time"
@@ -70,29 +72,51 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 	}
 
 	var grantResp *cashFlow.GrantPromotionResponse
-	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
-	if err != nil {
-		return "", err
-	}
-	var success bool
-	err = workflow.ExecuteActivity(ctx, saveTxnAndUserReward, txn, reward).Get(ctx, &success)
+	err = workflow.ExecuteActivity(ctx, grantUserReward, txn, reward, grantArgs).Get(ctx, &grantResp)
 	if err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("sign in promotion disbursement for user(%d:%d) success", reward.UserID, reward.ID), nil
 }
 
-func saveTxnAndUserReward(ctx context.Context, txn *model.PromotionTransaction, reward *model.UserSignInReward) (bool, error) {
-	return true, svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
+func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, reward *model.UserSignInReward, grantArgs grantPromotionBonusArgs) (*cashFlow.GrantPromotionResponse, error) {
+	var err error
+	// 加锁防止重复发
+	var lock *redis.RedisLock
+	defer func() {
+		pUtils.Unlock(ctx, lock)
+	}()
+	lock, err = CommonLock(ctx, getSignInDisbursementKey(reward.ID, reward.UserID))
+	if err != nil {
+		return nil, err
+	}
+	signInReward, err := svcCtx.Dao.SignInRewardDao().Get(ctx, reward.ID)
+	if err != nil {
+		return nil, err
+	}
+	if signInReward.AwardStatus == int8(promotion.SignInAwardStatus_SignInAwardStatusCollected) {
+		return nil, fmt.Errorf("reward has already disbursed: %+v", reward)
+	}
+	var resp *cashFlow.GrantPromotionResponse
+
+	return resp, svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
-			err := svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)
+			err = svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)
 			return err
 		},
 		func() error {
 			reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCollected)
 			reward.CollectedTime = time.Now().UnixMilli()
-			err := svcCtx.Dao.SignInRewardDao().Save(ctx, reward)
+			err = svcCtx.Dao.SignInRewardDao().Save(ctx, reward)
+			return err
+		},
+		func() error {
+			resp, err = GrantPromotionBonusActivity(ctx, grantArgs.ToCashFlowGrantPromotionRequest())
 			return err
 		},
 	})
+}
+
+func getSignInDisbursementKey(rewardId, userId int64) string {
+	return fmt.Sprintf("sign-in-disbursement-%d-%d", userId, rewardId)
 }
