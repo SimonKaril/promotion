@@ -171,7 +171,7 @@ func WithMemberTypes(types ...int32) db.Scopef {
 		for _, t := range types {
 			mask += 1 << t // 注意：如果你定义类型从1开始，就用 1<<t；如果从0开始，则用 1<<(t-1)
 		}
-		return db.Where("user_type & ? = ?", mask, mask)
+		return db.Where("member_type & ? = ?", mask, mask)
 	}
 }
 
