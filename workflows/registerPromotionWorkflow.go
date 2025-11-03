@@ -54,12 +54,16 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	if err != nil {
 		return "", err
 	}
-	tProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
-	proms = ToConcreteSlice[model.RegisterPromotion](tProms)
+	tProms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice(proms))
 	if len(proms) == 0 {
 		return "no promotion fit user bank type, skipping...", nil
 	}
+	tProms = validPromotionByUserMemberType(getUserMemberType(user), tProms)
+	if len(tProms) == 0 {
+		return "no promotion fit user member type, skipping...", nil
+	}
 
+	proms = ToConcreteSlice[model.RegisterPromotion](tProms)
 	for _, prom := range proms {
 		for _, condition := range prom.RegisterPromotionConditionList {
 			if !(user.CreateTime >= condition.MemberCreateStart && user.CreateTime < condition.MemberCreateEnd) {

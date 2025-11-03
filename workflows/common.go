@@ -9,7 +9,9 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/types"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/worker"
@@ -260,7 +262,7 @@ func ToConcreteSlice[T types.ParentPromotion](items []types.ParentPromotion) []T
 	return result
 }
 
-func getPromotionByUserBankType(userBank []string, promotions []types.ParentPromotion) []types.ParentPromotion {
+func validPromotionByUserBankType(userBank []string, promotions []types.ParentPromotion) []types.ParentPromotion {
 	userBankSet := utils.UniqueSet(userBank)
 
 	tempPromotions := make([]types.ParentPromotion, 0, len(promotions))
@@ -278,6 +280,25 @@ func getPromotionByUserBankType(userBank []string, promotions []types.ParentProm
 			tempPromotions = append(tempPromotions, p)
 			break
 		}
+	}
+
+	return tempPromotions
+}
+
+func validPromotionByUserMemberType(memberType int32, promotions []types.ParentPromotion) []types.ParentPromotion {
+	tempPromotions := make([]types.ParentPromotion, 0, len(promotions))
+	for _, p := range promotions {
+		memberTypes := instrument.DecodeUserTypes(p.GetPromotion().MemberType)
+		if len(memberTypes) == 0 {
+			p := p
+			tempPromotions = append(tempPromotions, p)
+			continue
+		}
+		if !utils.SliceHas(memberTypes, memberType) {
+			continue
+		}
+		p := p
+		tempPromotions = append(tempPromotions, p)
 	}
 
 	return tempPromotions
@@ -461,4 +482,12 @@ func CommonLock(ctx context.Context, lockKey string) (*redis.RedisLock, error) {
 	}
 
 	return lock, nil
+}
+
+func getUserMemberType(user *users.User) int32 {
+	if user.AgentId == user.CompanyId {
+		return promEnum.DirectMember
+	}
+
+	return promEnum.AgentMember
 }

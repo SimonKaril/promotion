@@ -47,8 +47,7 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	if err != nil {
 		return "", err
 	}
-
-	if user.UserType == int32(users.UserType_UserTypeAgent) {
+	f := func() (string, error) {
 		req := &cashFlow.GrantPromotionRequest{
 			MerchantUniqueOrderId: order.MerchantUniqueOrderId,
 			Currency:              order.Currency,
@@ -64,6 +63,12 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 			return "", err
 		}
 
+		return "", nil
+	}
+	if user.UserType == int32(users.UserType_UserTypeAgent) {
+		if _, err := f(); err != nil {
+			return "", err
+		}
 		return "agent user, skipping promotion and callback cashflow done", nil
 	}
 
@@ -76,34 +81,27 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	if err != nil {
 		return "", err
 	}
-
 	var promotions []model.Promotion
 	err = workflow.ExecuteActivity(ctx, ListAvailableDepositPromotionActivity, user, &order).Get(ctx, &promotions)
 	if err != nil {
 		return "", err
 	}
-
-	tProms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice(promotions))
-	promotions = ToConcreteSlice[model.Promotion](tProms)
-	if len(promotions) == 0 {
-		req := &cashFlow.GrantPromotionRequest{
-			MerchantUniqueOrderId: order.MerchantUniqueOrderId,
-			Currency:              order.Currency,
-			UserId:                order.UserId,
-			PromotionList:         nil, // 代理用户的充值不会触发活动奖励，但仍然需要回调cashflow去完成订单
-			CompanyId:             order.CompanyId,
-		}
-
-		var grantResp *cashFlow.GrantPromotionResponse
-
-		err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, req).Get(ctx, &grantResp)
-		if err != nil {
+	tProms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice(promotions))
+	if len(tProms) == 0 {
+		if _, err := f(); err != nil {
 			return "", err
 		}
-
 		return "no promotion fit user bank type, skipping promotion and callback cash flow done", nil
 	}
+	tProms = validPromotionByUserMemberType(getUserMemberType(user), tProms)
+	if len(tProms) == 0 {
+		if _, err := f(); err != nil {
+			return "", err
+		}
+		return "no promotion fit user member type, skipping promotion and callback cash flow done", nil
+	}
 
+	promotions = ToConcreteSlice[model.Promotion](tProms)
 	var company *users.Company
 	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -41,6 +42,25 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 		return "", err
 	}
 
+	var user *users.User
+	err = workflow.ExecuteActivity(ctx, GetUserActivity, reward.UserID).Get(ctx, &user)
+	if err != nil {
+		return "", err
+	}
+
+	var userBankType []string
+	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, reward.UserID, user.CompanyId).Get(ctx, &userBankType)
+	if err != nil {
+		return "", err
+	}
+	proms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice([]*model.Promotion{prom}))
+	if len(proms) == 0 {
+		return "no promotion fit user bank type, skipping...", nil
+	}
+	proms = validPromotionByUserMemberType(getUserMemberType(user), proms)
+	if len(proms) == 0 {
+		return "no promotion fit user member type, skipping...", nil
+	}
 	currencyCond := reward.Extra.Data().ConditionCurrency
 	amountFlowMultiplier, err := decimal.NewFromString(currencyCond.Extra.Data().PromotionRequireAmountFlowMultiplier)
 	if err != nil {
