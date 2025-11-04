@@ -79,7 +79,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	luckyWheelPromW.RegisterWorkflow(LuckyWheelPromotionWorkflow)
 	luckyWheelPromW.RegisterActivity(GetUserActivity)
-	luckyWheelPromW.RegisterActivity(GetUserBankTypeActivity)
+	//luckyWheelPromW.RegisterActivity(GetUserBankTypeActivity)
 	luckyWheelPromW.RegisterActivity(GetAvailableLuckyWheelPromotionActivity)
 	luckyWheelPromW.RegisterActivity(GetUserJoinedRecord)
 	luckyWheelPromW.RegisterActivity(ListUserWalletActivity)
@@ -103,6 +103,8 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 
 	signInDisW.RegisterWorkflow(SignInPromotionDisbursementWorkflow)
 	signInDisW.RegisterActivity(GetPromotion)
+	signInDisW.RegisterActivity(GetUserActivity)
+	signInDisW.RegisterActivity(GetUserBankTypeActivity)
 	signInDisW.RegisterActivity(grantUserReward)
 
 	return workers
