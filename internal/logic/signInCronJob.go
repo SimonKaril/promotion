@@ -18,9 +18,11 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/datatypes"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -411,25 +413,36 @@ func (l *SignInCronJob) getUserDailyDepositStat(ctx context.Context, queryTaskDe
 
 	reducerFunc := func(pipe <-chan QueryTaskResult, writer mr.Writer[QueryTaskResult], cancel func(error)) {
 		result := QueryTaskResult{DepositTaskData: make(map[int64]*cashFlow.UserDailyDepositStat)}
+		var mu sync.Mutex // 用于检测非预期并发访问
 		for r := range pipe {
-			for k, v := range r.DepositTaskData {
-				if result.DepositTaskData[k] == nil {
-					if v != nil && v.List != nil {
-						result.DepositTaskData[k] = v
-					} else if v.List == nil {
-						result.DepositTaskData[k] = &cashFlow.UserDailyDepositStat{
-							UserId: k,
-							List:   make(map[string]*cashFlow.DailyCurrencyDepositStat),
-						}
-					}
+			for userId, stat := range r.DepositTaskData {
+				if stat == nil {
 					continue
 				}
-
-				for cur, value := range v.List {
-					result.DepositTaskData[k].List[cur] = value
+				// 用锁保护整个 reducer map，避免意外的多协程写入
+				mu.Lock()
+				if result.DepositTaskData[userId] == nil {
+					result.DepositTaskData[userId] = &cashFlow.UserDailyDepositStat{
+						UserId: userId,
+						List:   make(map[string]*cashFlow.DailyCurrencyDepositStat),
+					}
 				}
+				for currency, value := range stat.List {
+					if value == nil {
+						logx.WithContext(ctx).Errorf("nil value in userId=%d, currency=%s", userId, currency)
+						continue
+					}
+					result.DepositTaskData[userId].List[currency] =
+						proto.Clone(value).(*cashFlow.DailyCurrencyDepositStat)
+				}
+				mu.Unlock()
 			}
 		}
+
+		for uid, data := range result.DepositTaskData {
+			logx.WithContext(ctx).Debugf("[DEBUG] userId=%d -> currencies=%d", uid, len(data.List))
+		}
+
 		writer.Write(result)
 	}
 	result, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(signInTaskConcurrentWorkerSize))
@@ -467,23 +480,35 @@ func (l *SignInCronJob) getUserDailyBetStat(ctx context.Context, queryTaskBetMap
 
 	reducerFunc := func(pipe <-chan QueryTaskResult, writer mr.Writer[QueryTaskResult], cancel func(error)) {
 		result := QueryTaskResult{BetTaskData: make(map[int64]*games.UserDailyBetStat)}
+		var mu sync.Mutex // 用于检测非预期并发访问
 		for r := range pipe {
-			for k, v := range r.BetTaskData {
-				if result.BetTaskData[k] == nil {
-					if v != nil && v.List != nil {
-						result.BetTaskData[k] = v
-					} else if v.List == nil {
-						result.BetTaskData[k] = &games.UserDailyBetStat{
-							List: make(map[string]*games.UserDailyCurrencyBetStat),
-						}
-					}
+			for userId, stat := range r.BetTaskData {
+				if stat == nil {
 					continue
 				}
-				for cur, value := range v.List {
-					result.BetTaskData[k].List[cur] = value
+				// 用锁保护整个 reducer map，避免意外的多协程写入
+				mu.Lock()
+				if result.BetTaskData[userId] == nil {
+					result.BetTaskData[userId] = &games.UserDailyBetStat{
+						List: make(map[string]*games.UserDailyCurrencyBetStat),
+					}
 				}
+				for currency, value := range stat.List {
+					if value == nil {
+						logx.WithContext(ctx).Errorf("nil value in userId=%d, currency=%s", userId, currency)
+						continue
+					}
+					result.BetTaskData[userId].List[currency] =
+						proto.Clone(value).(*games.UserDailyCurrencyBetStat)
+				}
+				mu.Unlock()
 			}
 		}
+
+		for uid, data := range result.BetTaskData {
+			logx.WithContext(ctx).Debugf("[DEBUG] userId=%d -> currencies=%d", uid, len(data.List))
+		}
+
 		writer.Write(result)
 	}
 	result, _ := mr.MapReduce(generateFunc, mapperFunc, reducerFunc, mr.WithContext(ctx), mr.WithWorkers(signInTaskConcurrentWorkerSize))
