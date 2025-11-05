@@ -64,8 +64,9 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 
 	err = l.svcCtx.Dao.SignInRewardDao().Save(l.ctx, reward)
 	if err != nil {
-		res.Code = svcErr.SvcErrorPermission
-		res.Message = svcErr.ErrorPermissionTxt
+		l.Errorf("SignInRewardDao().Save(%+v) error: %s", reward, err.Error())
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
 	originExtra := origin.Extra.Data()

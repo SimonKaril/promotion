@@ -43,8 +43,8 @@ func (l *CancelSignInRewardLogic) CancelSignInReward(in *promotion.CancelSignInR
 		res.Message = svcErr.ErrorPermissionTxt
 		return res, nil
 	}
-	var origin *model.UserSignInReward
-	_ = copier.Copy(origin, reward)
+	var origin model.UserSignInReward
+	_ = copier.Copy(&origin, reward)
 	reward.UpdaterID = in.UpdaterId
 	reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCancel)
 	reward.ProcessTime = time.Now().UnixMilli()
