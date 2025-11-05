@@ -66,9 +66,9 @@ func (l *CancelSignInRewardLogic) CancelSignInReward(in *promotion.CancelSignInR
 		Action:        opsLog.ActionType_UPDATE,
 		FirstModule:   opsLog.FirstModule_PAYMENT,
 		SecondModule:  "领取奖金记录",
-		ActionContent: "修改领取奖金记录",
-		RpcApi:        "promotion.ModifySignInReward",
-		TargetUserId:  in.UpdaterId,
+		ActionContent: "取消领取奖金记录",
+		RpcApi:        "promotion.CancelSignInReward",
+		TargetUserId:  reward.UserID,
 		PassFetch:     true,
 	})
 

@@ -81,7 +81,7 @@ func (l *ModifySignInRewardLogic) ModifySignInReward(in *promotion.ModifySignInR
 		SecondModule:  "领取奖金记录",
 		ActionContent: "修改领取奖金记录",
 		RpcApi:        "promotion.ModifySignInReward",
-		TargetUserId:  in.UpdaterId,
+		TargetUserId:  reward.UserID,
 		PassFetch:     true,
 	})
 
