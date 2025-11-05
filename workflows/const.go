@@ -8,6 +8,7 @@ const (
 	RegisterPromotionWorkflowID               = "register-workflow:%d-%d"
 	InvitePromotionDisbursementWorkflowID     = "invite-workflow-disbursement:%d-%s"
 	InvitePromotionWorkflowID                 = "invite-workflow:%d"
+	SignInPromotionDisbursementWorkflowID     = "sign-in-workflow-disbursement:%d-%d"
 
 	DepositPromotionTraceID    = "%d%s%d"
 	LuckyWheelPromotionTraceID = "%d%s%d"

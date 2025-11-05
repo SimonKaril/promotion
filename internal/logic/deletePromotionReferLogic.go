@@ -132,6 +132,8 @@ func getPromotionTypeString(key promotion.PromotionType) string {
 		return "转盘活动"
 	case promotion.PromotionType_PromotionTypeExternal:
 		return "活动内容"
+	case promotion.PromotionType_PromotionTypeSignIn:
+		return "签到送"
 	default:
 		return "unknown"
 	}

@@ -101,7 +101,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		}
 
 		// 4. 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金
-		transactionId = instrument.GetLuckWheelTransactionId(in.UserId, in.PromotionId, prize.Id)
+		transactionId = instrument.GetLuckyWheelPromotionTransactionId(in.UserId, in.PromotionId, prize.Id)
 		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, in.Currency, in.Timezone)
 		if err != nil {
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil

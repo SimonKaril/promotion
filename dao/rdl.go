@@ -54,6 +54,12 @@ func (r *RDLSource) PromotionParticipateDL(userId, promotionId int64) *redis.Red
 	return lock
 }
 
+func (r *RDLSource) CommonLock(lockKey string) *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, lockKey)
+	lock.SetExpire(10)
+	return lock
+}
+
 func TryAcquireRDL(ctx context.Context, lock *redis.RedisLock, wait time.Duration) (bool, error) {
 	until := time.Now().Add(wait)
 	for {

@@ -16,6 +16,8 @@ import (
 	"testing"
 )
 
+var configFile = flag.String("f", "../etc/local.yaml", "the config file")
+
 func TestGetStartAndEndOfDaysByTimezone(t *testing.T) {
 	start, end :=
 		GetStartAndEndOfTodayByTimezone("Asia/Shanghai")
@@ -26,11 +28,7 @@ func TestFetchModelDiff(t *testing.T) {
 	ori := model.LuckyWheelPromotion{
 		Promotion: model.Promotion{
 			Extra: datatypes.NewJSONType(model.PromotionExtra{
-				Contents: map[string]model.LocalizedContent{
-					"zh-cn": {
-						Title: "改之前",
-					},
-				},
+				Contents: map[string]model.LocalizedContent{},
 			}),
 		},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
@@ -82,7 +80,6 @@ func TestFetchModelDiff(t *testing.T) {
 }
 
 func TestRecordOperationLog(t *testing.T) {
-	var configFile = flag.String("f", "../etc/local.yaml", "the config file")
 
 	flag.Parse()
 
@@ -106,9 +103,7 @@ func TestRecordOperationLog(t *testing.T) {
 	//})
 
 	ori := model.LuckyWheelPromotion{
-		Promotion: model.Promotion{
-			Title: "1111",
-		},
+		Promotion: model.Promotion{},
 		LuckyWheelConditionList: []model.LuckyWheelCondition{
 			{
 				CurrencyAmountInfo: []model.LuckyWheelConditionCurrency{
@@ -151,4 +146,60 @@ func TestRecordOperationLog(t *testing.T) {
 		TargetUserId:  1,
 		OperatorID:    11,
 	})
+}
+
+func TestSignInPromotionLog(t *testing.T) {
+
+	flag.Parse()
+
+	var c config.Config
+	conf.MustLoad(*configFile, &c)
+	svcCtx := svc.NewServiceContext(c)
+	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{
+		TraceID: RandString(32),
+		SpanID:  RandString(16),
+	})
+
+	ori := model.SignInPromotion{}
+	udt := model.SignInPromotion{
+		Promotion: model.Promotion{
+			Title: "1111",
+		},
+		SignInPromotionConditionList: []model.SignInPromotionCondition{
+			{
+				Id: 2,
+				CurrencyAmountInfoList: []model.SignInConditionCurrency{
+					{
+						Currency:               "USDT",
+						AmountRequire:          decimal.NewFromInt(100),
+						TotalAmountRequire:     decimal.NewFromInt(101),
+						TotalFlowAmountRequire: decimal.NewFromInt(102),
+						Extra: datatypes.NewJSONType(model.SignInConditionCurrencyExtra{
+							PromotionRequireAmountFlowMultiplier: "1",
+						}),
+					},
+				},
+			},
+		},
+	}
+
+	RecordOperationLog(ctx, svcCtx, RecordLogContext{
+		Origin:        ori,
+		Updated:       udt,
+		Action:        opsLog.ActionType_ADD,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "会员",
+		ActionContent: "手动修改抽奖次数",
+		RpcApi:        "promotion.ChangeUserLotteryTimes",
+		TargetUserId:  1,
+	})
+
+	oriMap := StructToMapReflect(ori)
+	updMap := StructToMapReflect(udt)
+	t.Log("ori map:", oriMap)
+	t.Log("udt map:", updMap)
+	changelog, _ := diff.Diff(oriMap, updMap)
+	for _, change := range changelog {
+		fmt.Printf("%+v\n", change)
+	}
 }

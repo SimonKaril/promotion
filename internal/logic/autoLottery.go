@@ -321,7 +321,7 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 			}
 		}
 		// 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金 todo: 毫秒级，并发操作可能导致转盘抽奖这三个值构成的transactionId并不具有唯一性
-		transactionId := instrument.GetLuckWheelTransactionId(record.UserId, record.PromotionId, prize.Id)
+		transactionId := instrument.GetLuckyWheelPromotionTransactionId(record.UserId, record.PromotionId, prize.Id)
 		logx.WithContext(ctx).Infof("AutoLottery transactionId: %v", transactionId)
 		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrizeForAutoLottery(ctx, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, record, prize)
 		if err != nil {

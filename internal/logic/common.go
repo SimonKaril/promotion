@@ -149,14 +149,7 @@ func GetValidatedUpdateEventStart(ctx context.Context, start, end int64, promo *
 			logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart started promotion event start time not updatable. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
 			return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		} else {
-			//活动未开始,开始时间不可早于当前时间（容许一分钟）
-			if time.UnixMilli(start).Before(now.Add(-time.Minute)) {
-				logx.WithContext(ctx).Infof("GetValidatedUpdateEventStart promotion event start time cannot be earlier than now. invite promotion(%d) event startTime(%d) endTime(%d)", promo.Id, start, end)
-				return start, packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-			} else if time.UnixMilli(start).Before(now.Add(time.Minute)) {
-				// 容忍时间误差内替换为服务当前时间
-				start = now.UnixMilli()
-			}
+			start = promo.EventStart
 		}
 	}
 	if start > end {
@@ -380,4 +373,47 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
 		}
 	}()
+}
+
+// GetSignedDays 返回已经签到的天数列表（从1开始）
+func GetSignedDays(days int64) []int {
+	var signed []int
+	for i := 0; i < 64; i++ { // int64最多64位
+		if days&(1<<i) != 0 {
+			signed = append(signed, i+1) // 第 i 位表示第 i+1 天
+		}
+	}
+	return signed
+}
+
+// GetUnsignedDays 返回没签到的天数列表（限制最大天数，比如一个月30天）
+func GetUnsignedDays(days int64, maxDay int) []int {
+	var unsigned []int
+	for i := 0; i < maxDay; i++ {
+		if days&(1<<i) == 0 {
+			unsigned = append(unsigned, i+1)
+		}
+	}
+	return unsigned
+}
+
+// MarkSignIn 将指定的 day 签到（置 1），返回更新后的 days
+func MarkSignIn(days int64, day int) int64 {
+	if day <= 0 || day > 64 {
+		return days // 超出范围，不处理
+	}
+	return days | (1 << (day - 1))
+}
+
+func getLastSignedIndex(signDays int64) int {
+	if signDays == 0 {
+		return -1
+	}
+	var last int = -1
+	for i := 0; i < 64; i++ {
+		if signDays&(int64(1)<<uint(i)) != 0 {
+			last = i
+		}
+	}
+	return last
 }

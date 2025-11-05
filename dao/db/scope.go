@@ -294,3 +294,9 @@ func Where(key string, value interface{}) Scopef {
 		return db.Where(key, value)
 	}
 }
+
+func Join(sql string, args ...interface{}) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Joins(sql, args...)
+	}
+}

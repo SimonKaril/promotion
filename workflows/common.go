@@ -7,9 +7,13 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/promotion/dao"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/worker"
+	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
@@ -91,6 +95,13 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
 	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
+
+	signInDisW := worker.New(svc.TemporalCli, SignInPromotionDisbursementWorkflowTaskQueue, worker.Options{})
+	workers = append(workers, signInDisW)
+
+	signInDisW.RegisterWorkflow(SignInPromotionDisbursementWorkflow)
+	signInDisW.RegisterActivity(GetPromotion)
+	signInDisW.RegisterActivity(grantUserReward)
 
 	return workers
 }
@@ -412,6 +423,10 @@ func GetInvitePromotionRegisterWorkflowId(userId int64) string {
 	return fmt.Sprintf(InvitePromotionWorkflowID, userId)
 }
 
+func GetSignInPromotionDisbursementWorkflowId(userId, id int64) string {
+	return fmt.Sprintf(SignInPromotionDisbursementWorkflowID, userId, id)
+}
+
 func GetDepositPromotionTraceId(userId, createTime int64, currency string) string {
 	return fmt.Sprintf(DepositPromotionTraceID, userId, currency, createTime)
 }
@@ -422,4 +437,28 @@ func GetLuckyWheelPromotionTraceId(userId, createTime int64, currency string) st
 
 func GetTraceCtxFromTraceId(traceId string) context.Context {
 	return logx.ContextWithFields(context.Background(), logx.LogField{Key: "trace", Value: traceId})
+}
+
+func GetPromotion(ctx context.Context, promotionId int64) (*model.Promotion, error) {
+	prom, err := svcCtx.Dao.PromotionDao().GetByModel(ctx, &model.Promotion{Id: promotionId}, db.UnScoped())
+	if err != nil {
+		logx.WithContext(ctx).Errorf("get prom err(%+v)", err)
+		return nil, err
+	}
+
+	return prom, nil
+}
+
+func CommonLock(ctx context.Context, lockKey string) (*redis.RedisLock, error) {
+	lock := svcCtx.RDLSource.CommonLock(lockKey)
+	ok, err := dao.TryAcquireRDL(ctx, lock, 2*time.Second)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("apply promotion CommonLock err: %+v", err)
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("acquire CommonLock failed")
+	}
+
+	return lock, nil
 }

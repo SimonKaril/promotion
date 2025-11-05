@@ -2,9 +2,9 @@ package dto
 
 import (
 	"encoding/json"
-
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"time"
 )
 
 func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion {
@@ -410,4 +410,137 @@ func UserSpinTimesRecordDetailDto(m *model.UserSpinTimesRecordDetail) *promotion
 	}
 
 	return detail
+}
+
+func SignInPromotionDto(m *model.SignInPromotion) *promotion.SignInPromotion {
+	return &promotion.SignInPromotion{
+		Id:                           m.Id,
+		PromotionId:                  m.PromotionId,
+		Promotion:                    PromotionDto(&m.Promotion),
+		SignInPromotionConditionList: signInPromotionConditionListDto(m.SignInPromotionConditionList),
+		CreatorId:                    m.CreatorId,
+		UpdaterId:                    m.UpdaterId,
+		CreateTime:                   m.CreateTime,
+		UpdateTime:                   m.UpdateTime,
+		ShowOnHome:                   m.Extra.Data().ShowOnHome,
+		SignInPeriod:                 m.Extra.Data().SignInPeriod,
+		ManualSignIn:                 m.Extra.Data().ManualSignIn,
+		AvailableReceiptDayLimit:     m.Extra.Data().AvailableReceiptDayLimit,
+	}
+}
+
+func signInPromotionConditionListDto(ms []model.SignInPromotionCondition) []*promotion.SignInPromotionCondition {
+	res := make([]*promotion.SignInPromotionCondition, 0, len(ms))
+	for _, m := range ms {
+		ccs := make([]*promotion.SignInPromotionConditionCurrency, 0, len(m.CurrencyAmountInfoList))
+		for _, c := range m.CurrencyAmountInfoList {
+			ccs = append(ccs, &promotion.SignInPromotionConditionCurrency{
+				Id:                                   c.Id,
+				ConditionId:                          c.ConditionId,
+				Currency:                             c.Currency,
+				AmountRequire:                        c.AmountRequire.String(),
+				TotalAmountRequire:                   c.TotalAmountRequire.String(),
+				TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
+				PromotionRequireAmountFlowMultiplier: c.Extra.Data().PromotionRequireAmountFlowMultiplier,
+				PromotionStable:                      c.PromotionStable.String(),
+			})
+		}
+		res = append(res, &promotion.SignInPromotionCondition{
+			Id:                                   m.Id,
+			TotalAmountRequireDateRangeLimit:     m.TotalAmountRequireDateRangeLimit,
+			SignInPromotionConditionCurrencyList: ccs,
+		})
+	}
+	return res
+}
+
+func SignInPromotionRewardsDto(rewards []*model.UserSignInReward) []*promotion.PromotionReward {
+	promRewards := make([]*promotion.PromotionReward, 0, len(rewards))
+	for _, reward := range rewards {
+		promRewards = append(promRewards, signInPromotionRewardDto(reward))
+	}
+
+	return promRewards
+}
+
+func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.PromotionReward {
+	c := reward.Extra.Data().ConditionCurrency
+	r := &promotion.PromotionReward{
+		Id:              reward.ID,
+		TransactionId:   reward.TransactionID,
+		UserId:          reward.UserID,
+		PromotionId:     reward.PromotionID,
+		PromotionTitle:  reward.PromotionTitle,
+		Source:          int32(reward.Source),
+		Key:             int32(reward.Key),
+		WaitCollectTime: reward.WaitCollectTime,
+		ExpireTime:      reward.ExpireTime,
+		CollectedTime:   reward.CollectedTime,
+		AwardStatus:     promotion.SignInAwardStatus(reward.AwardStatus),
+		CurrencyCondition: &promotion.SignInPromotionConditionCurrency{
+			Id:                                   c.Id,
+			ConditionId:                          c.ConditionId,
+			Currency:                             c.Currency,
+			AmountRequire:                        c.AmountRequire.String(),
+			TotalAmountRequire:                   c.TotalAmountRequire.String(),
+			TotalFlowAmountRequire:               c.TotalFlowAmountRequire.String(),
+			PromotionStable:                      c.PromotionStable.String(),
+			PromotionRequireAmountFlowMultiplier: c.Extra.Data().PromotionRequireAmountFlowMultiplier,
+		},
+		TotalAmountRequireDateRangeLimit: reward.Extra.Data().TotalAmountRequireDateRangeLimit,
+		Remark:                           reward.Remark,
+		CompanyId:                        reward.CompanyID,
+		CreatorId:                        reward.CreatorID,
+		CreateTime:                       reward.CreateTime,
+		UpdaterId:                        reward.UpdaterID,
+		ProcessTime:                      reward.ProcessTime,
+	}
+	if reward.ExpireTime <= time.Now().UnixMilli() {
+		r.AwardStatus = promotion.SignInAwardStatus_SignInAwardStatusExpired
+	}
+
+	return r
+}
+
+func SignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.SignInAward {
+	awards := make([]*promotion.SignInAward, 0, len(rewards))
+	for _, reward := range rewards {
+		awards = append(awards, SignInRewardDto(reward))
+	}
+
+	return awards
+}
+
+func SignInRewardDto(reward *model.UserSignInReward) *promotion.SignInAward {
+	data := reward.Extra.Data()
+	r := &promotion.SignInAward{
+		Id:                        reward.ID,
+		Currency:                  data.ConditionCurrency.Currency,
+		Amount:                    data.ConditionCurrency.PromotionStable.String(),
+		AwardAmountFlowMultiplier: data.ConditionCurrency.TotalFlowAmountRequire.String(),
+		AwardStatus:               promotion.SignInAwardStatus(reward.AwardStatus),
+	}
+	if reward.ExpireTime <= time.Now().UnixMilli() {
+		r.AwardStatus = promotion.SignInAwardStatus_SignInAwardStatusExpired
+	}
+	return r
+}
+
+func UserSignInRewardsDto(rewards []*model.UserSignInReward) []*promotion.UserSignInReward {
+	awards := make([]*promotion.UserSignInReward, 0, len(rewards))
+	for _, reward := range rewards {
+		awards = append(awards, UserSignInRewardDto(reward))
+	}
+
+	return awards
+}
+
+func UserSignInRewardDto(reward *model.UserSignInReward) *promotion.UserSignInReward {
+	return &promotion.UserSignInReward{
+		Key:           int64(promotion.PromotionType_PromotionTypeSignIn),
+		PromotionId:   reward.PromotionID,
+		Award:         SignInRewardDto(reward),
+		TransactionId: reward.TransactionID,
+		Deadline:      reward.ExpireTime,
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/base"
+	"runtime/debug"
 	"time"
 )
 
@@ -73,7 +74,7 @@ func Spin(prizes *[]*model.LuckyWheelPrize) *model.LuckyWheelPrize {
 	return Spin(prizes)
 }
 
-func GetLuckWheelTransactionId(userId, promotionId, prizeId int64) string {
+func GetLuckyWheelPromotionTransactionId(userId, promotionId, prizeId int64) string {
 	microSec := time.Now().UnixNano() / 1e3
 	// 生成唯一的transactionId
 	// 格式 currentTime[userId-promotionId-prizeId]
@@ -138,4 +139,14 @@ func RandString(l int) string {
 	b := make([]byte, l/2)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+func SafeRun(fn func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("[PANIC] %v\n", r)
+			debug.PrintStack()
+		}
+	}()
+	fn()
 }

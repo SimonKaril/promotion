@@ -42,6 +42,10 @@ func checkPromotionValid(conditions interface{}, prom types.AbstractPromotion, k
 		if prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
 			return packageBaseResponse(svcErr.SvcErrorPromotionMustBeCash, svcErr.ErrorPromotionMustBeCash)
 		}
+	case promotion.PromotionType_PromotionTypeSignIn:
+		if prom.GetMode() != promotion.PromotionMode_PromotionModeCash {
+			return packageBaseResponse(svcErr.SvcErrorPromotionMustBeCash, svcErr.ErrorPromotionMustBeCash)
+		}
 	}
 
 	if prom.GetMode() == promotion.PromotionMode_PromotionModeCash {

@@ -1,0 +1,146 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/db"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
+	"github.com/pkg/errors"
+	"gorm.io/gorm"
+	"time"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type SignInLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogic {
+	return &SignInLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
+	res := successResp()
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.BanType)
+	if err != nil {
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	if prom == nil {
+		res.Code = svcErr.SvcErrorNoAvailablePromotion
+		res.Message = svcErr.ErrorNoAvailablePromotionTxt
+		return res, nil
+	}
+	if in.UserCreateTime < prom.Promotion.MemberCreateStart || in.UserCreateTime > prom.Promotion.MemberCreateEnd {
+		res.Code = svcErr.SvcErrorPermission
+		res.Message = svcErr.ErrorPermissionTxt
+		return res, nil
+	}
+	//拿到最近的一次签到记录
+	signInRecord, err := l.svcCtx.Dao.SignInRecordDao().GetByModel(l.ctx, &model.UserSignInRecord{
+		UserID:      in.UserId,
+		PromotionID: prom.PromotionId,
+	})
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		res.Code = svcErr.SvcErrorMysql
+		res.Message = svcErr.ErrorMysqlTxt
+		return res, nil
+	}
+	f := func(signDays, id int64, del bool) (*promotion.BaseResponse, error) {
+		var err error
+		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
+			func() error {
+				if del {
+					err = l.svcCtx.Dao.SignInRecordDao().Del(l.ctx, &model.UserSignInRecord{ID: id})
+					return err
+				}
+				return nil
+			},
+			func() error {
+				r := model.UserSignInRecord{
+					UserID:      in.UserId,
+					PromotionID: prom.PromotionId,
+					CompanyID:   in.CompanyId,
+					SignDays:    signDays,
+				}
+				if !del {
+					r.ID = id
+				}
+				err = l.svcCtx.Dao.SignInRecordDao().Save(l.ctx, &r)
+				return err
+			},
+		})
+		if err != nil {
+			logx.WithContext(l.ctx).Errorf("signIn promotion fail, %v", err)
+			res.Code = svcErr.SvcErrorMysql
+			res.Message = svcErr.ErrorMysqlTxt
+		}
+		return res, nil
+	}
+	//如果是空的，直接生成一个签到记录即可
+	if signInRecord.ID == 0 {
+		return f(1, 0, false)
+	}
+	//如果有签到记录
+	lastSignDaySub := utils.CalculateTimeDayDifference(signInRecord.CreateTime, time.Now().UnixMilli(), in.Timezone)
+	if prom.Extra.Data().ManualSignIn { //如果是手动签，判断是否要重启周期
+		if lastSignDaySub == 0 { //重复签到，直接返回
+			return res, nil
+		}
+		if int32(lastSignDaySub) >= 2 { //重启周期, 断签了
+			return f(1, signInRecord.ID, true)
+		}
+		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //重启周期，上一次周期结束了
+			return f(1, signInRecord.ID, true)
+		}
+		return f(signInRecord.SignDays+1, signInRecord.ID, false)
+	} else { //如果是非手动签
+		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
+			return f(1, signInRecord.ID, true)
+		}
+
+		return res, nil
+	}
+}
+
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, bankType string) (*model.SignInPromotion, error) {
+	scopes := make([]db.Scopef, 0)
+	if companyId != 0 {
+		scopes = append(scopes, db.Where("company_id", companyId))
+	}
+	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
+	scopes = append(scopes, db.DisabledScope(false))
+	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)))
+
+	promotions, _, err := svcCtx.Dao.PromotionDao().ListWithBankType(ctx, []string{bankType}, scopes...)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SignInPromotionDao().List error: %v", err)
+		return nil, err
+	}
+	promIds := make([]int64, 0)
+	for _, prom := range promotions {
+		promIds = append(promIds, prom.Id)
+	}
+	signInPromotions, _, err := svcCtx.Dao.SignInPromotionDao().List(ctx, db.Where("promotion_id IN (?)", promIds))
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SignInPromotionDao.List err: %v", err)
+		return nil, err
+	}
+
+	if len(signInPromotions) > 0 {
+		return &signInPromotions[0], nil
+	}
+
+	return nil, nil
+}

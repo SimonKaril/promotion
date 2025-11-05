@@ -1,0 +1,122 @@
+package workflows
+
+import (
+	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/promEnum"
+	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
+	"github.com/shopspring/decimal"
+	"github.com/zeromicro/go-zero/core/stores/redis"
+	"go.temporal.io/sdk/temporal"
+	"go.temporal.io/sdk/workflow"
+	"time"
+)
+
+const (
+	SignInPromotionDisbursementWorkflowTaskQueue = "sign-in-promotion-disbursement-workflow"
+)
+
+func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.UserSignInReward) (string, error) {
+	retryPolicy := &temporal.RetryPolicy{
+		InitialInterval:        time.Second,
+		BackoffCoefficient:     2.0,
+		MaximumInterval:        time.Minute * 10,
+		MaximumAttempts:        10,
+		NonRetryableErrorTypes: []string{},
+	}
+
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+		RetryPolicy:         retryPolicy,
+	}
+
+	ctx = workflow.WithActivityOptions(ctx, options)
+
+	var prom *model.Promotion
+	err := workflow.ExecuteActivity(ctx, GetPromotion, reward.PromotionID).Get(ctx, &prom)
+	if err != nil {
+		return "", err
+	}
+
+	currencyCond := reward.Extra.Data().ConditionCurrency
+	amountFlowMultiplier, err := decimal.NewFromString(currencyCond.Extra.Data().PromotionRequireAmountFlowMultiplier)
+	if err != nil {
+		return "", err
+	}
+
+	txn := &model.PromotionTransaction{
+		TransactionId:       reward.TransactionID,
+		PromotionId:         reward.PromotionID,
+		ConditionId:         reward.ConditionID,
+		ConditionCurrencyId: reward.ConditionCurrencyID,
+		UserId:              reward.UserID,
+		Amount:              currencyCond.PromotionStable,
+		Currency:            currencyCond.Currency,
+		Key:                 prom.Key,
+		Source:              promEnum.PromotionAwardSourceSignIn,
+		CompanyId:           reward.CompanyID,
+	}
+
+	grantArgs := grantPromotionBonusArgs{
+		PromTransaction:            txn,
+		Currency:                   currencyCond.Currency,
+		UserId:                     reward.UserID,
+		CompanyId:                  reward.CompanyID,
+		PromotionAmount:            currencyCond.PromotionStable,
+		PromotionRequireAmountFlow: currencyCond.PromotionStable.Mul(amountFlowMultiplier),
+		PromotionType:              prom.Key,
+		Promotion:                  prom,
+	}
+
+	var grantResp *cashFlow.GrantPromotionResponse
+	err = workflow.ExecuteActivity(ctx, grantUserReward, txn, reward, grantArgs).Get(ctx, &grantResp)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("sign in promotion disbursement for user(%d:%d) success", reward.UserID, reward.ID), nil
+}
+
+func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, reward *model.UserSignInReward, grantArgs grantPromotionBonusArgs) (*cashFlow.GrantPromotionResponse, error) {
+	var err error
+	// 加锁防止重复发
+	var lock *redis.RedisLock
+	defer func() {
+		pUtils.Unlock(ctx, lock)
+	}()
+	lock, err = CommonLock(ctx, getSignInDisbursementKey(reward.ID, reward.UserID))
+	if err != nil {
+		return nil, err
+	}
+	signInReward, err := svcCtx.Dao.SignInRewardDao().Get(ctx, reward.ID)
+	if err != nil {
+		return nil, err
+	}
+	if signInReward.AwardStatus == int8(promotion.SignInAwardStatus_SignInAwardStatusCollected) {
+		return nil, fmt.Errorf("reward has already disbursed: %+v", reward)
+	}
+	var resp *cashFlow.GrantPromotionResponse
+
+	return resp, svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
+		func() error {
+			err = svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)
+			return err
+		},
+		func() error {
+			reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCollected)
+			reward.CollectedTime = time.Now().UnixMilli()
+			err = svcCtx.Dao.SignInRewardDao().Save(ctx, reward)
+			return err
+		},
+		func() error {
+			resp, err = GrantPromotionBonusActivity(ctx, grantArgs.ToCashFlowGrantPromotionRequest())
+			return err
+		},
+	})
+}
+
+func getSignInDisbursementKey(rewardId, userId int64) string {
+	return fmt.Sprintf("sign-in-disbursement-%d-%d", userId, rewardId)
+}

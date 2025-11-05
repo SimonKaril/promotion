@@ -80,5 +80,7 @@ Temporal:
   Namespace: "default"
   
 Cronjob:
-  LuckyWheelAutoSpin: "*/5 * * * *"
+  LuckyWheelAutoSpin: "0 * * * *"
+  SignInAutoGenerate: "0 * * * *"
+  SignInFastGenerate: true
   LuckyWheelRewardReSendSwitch: false

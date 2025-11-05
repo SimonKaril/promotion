@@ -221,3 +221,58 @@ func (s *PromotionServer) GetLuckyWheelNotRewardUsers(ctx context.Context, in *p
 	l := logic.NewGetLuckyWheelNotRewardUsersLogic(ctx, s.svcCtx)
 	return l.GetLuckyWheelNotRewardUsers(in)
 }
+
+func (s *PromotionServer) CreateSignInPromotion(ctx context.Context, in *promotion.CreateSignInPromotionRequest) (*promotion.CreateSignInPromotionResponse, error) {
+	l := logic.NewCreateSignInPromotionLogic(ctx, s.svcCtx)
+	return l.CreateSignInPromotion(in)
+}
+
+func (s *PromotionServer) UpdateSignInPromotion(ctx context.Context, in *promotion.UpdateSignInPromotionRequest) (*promotion.UpdateSignInPromotionResponse, error) {
+	l := logic.NewUpdateSignInPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateSignInPromotion(in)
+}
+
+func (s *PromotionServer) GetPromotionRewardList(ctx context.Context, in *promotion.GetPromotionRewardListRequest) (*promotion.GetPromotionRewardListResponse, error) {
+	l := logic.NewGetPromotionRewardListLogic(ctx, s.svcCtx)
+	return l.GetPromotionRewardList(in)
+}
+
+func (s *PromotionServer) CancelSignInReward(ctx context.Context, in *promotion.CancelSignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewCancelSignInRewardLogic(ctx, s.svcCtx)
+	return l.CancelSignInReward(in)
+}
+
+func (s *PromotionServer) ModifySignInReward(ctx context.Context, in *promotion.ModifySignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewModifySignInRewardLogic(ctx, s.svcCtx)
+	return l.ModifySignInReward(in)
+}
+
+func (s *PromotionServer) SignIn(ctx context.Context, in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewSignInLogic(ctx, s.svcCtx)
+	return l.SignIn(in)
+}
+
+func (s *PromotionServer) GetAvailableSignInPromotion(ctx context.Context, in *promotion.GetAvailableSignInPromotionRequest) (*promotion.GetAvailableSignInPromotionResponse, error) {
+	l := logic.NewGetAvailableSignInPromotionLogic(ctx, s.svcCtx)
+	return l.GetAvailableSignInPromotion(in)
+}
+
+func (s *PromotionServer) GetSignInPromotionReward(ctx context.Context, in *promotion.GetSignInPromotionRewardRequest) (*promotion.GetSignInPromotionRewardResponse, error) {
+	l := logic.NewGetSignInPromotionRewardLogic(ctx, s.svcCtx)
+	return l.GetSignInPromotionReward(in)
+}
+
+func (s *PromotionServer) GetSignInPromotionRewardList(ctx context.Context, in *promotion.GetSignInPromotionRewardListRequest) (*promotion.GetSignInPromotionRewardListResponse, error) {
+	l := logic.NewGetSignInPromotionRewardListLogic(ctx, s.svcCtx)
+	return l.GetSignInPromotionRewardList(in)
+}
+
+func (s *PromotionServer) ReceiveUserSignInReward(ctx context.Context, in *promotion.ReceiveUserSignInRewardRequest) (*promotion.BaseResponse, error) {
+	l := logic.NewReceiveUserSignInRewardLogic(ctx, s.svcCtx)
+	return l.ReceiveUserSignInReward(in)
+}
+
+func (s *PromotionServer) GetUserSignInRewardItem(ctx context.Context, in *promotion.GetUserSignInRewardItemRequest) (*promotion.GetUserSignInRewardItemResponse, error) {
+	l := logic.NewGetUserSignInRewardItemLogic(ctx, s.svcCtx)
+	return l.GetUserSignInRewardItem(in)
+}

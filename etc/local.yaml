@@ -4,7 +4,7 @@ Etcd:
   Hosts:
     - localhost:2379
   Key: cash.promotion.rpc
-Timeout: 5000 # 超时时间5s
+Timeout: 50000 # 超时时间5s
 
 MysqlConfig:
   DataSource:
@@ -81,3 +81,5 @@ Temporal:
 Cronjob:
   LuckyWheelAutoSpin: "0 * * * *"
   CalAutoSpinUserSwitch: false
+  SignInAutoGenerate: "0 * * * *"
+  SignInFastGenerate: true
