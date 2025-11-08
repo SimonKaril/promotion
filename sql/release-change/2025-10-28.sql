@@ -36,7 +36,7 @@ CREATE TABLE `user_sign_in_record` (
    `company_id` BIGINT NOT NULL DEFAULT 0 COMMENT '公司ID',
    `promotion_id` BIGINT NOT NULL DEFAULT 0 COMMENT '活动ID',
    `sign_days` BIGINT NOT NULL DEFAULT 0 COMMENT '一共签到了几天',
-   `award_generated` TINYINT NOT NULL DEFAULT 0 COMMENT '该周期奖励是否经过定时任务检测，0未经过 1已生成奖励 2不可生成奖励 3有机会生成',
+   `award_generated` TINYINT NOT NULL DEFAULT 0 COMMENT '该周期奖励是否经过定时任务检测，0未经过 1已经过 2生成奖励',
    `extra` JSON NOT NULL COMMENT '扩展字段',
    `create_time` BIGINT NOT NULL DEFAULT 0 COMMENT '创建时间',
    `update_time` BIGINT NOT NULL DEFAULT 0 COMMENT '创建时间',
