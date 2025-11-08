@@ -59,7 +59,6 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 
 	SignInPromotionConditionList := make([]model.SignInPromotionCondition, 0, len(in.SignInPromotionConditionList))
 	for _, condition := range in.SignInPromotionConditionList {
-
 		conditionCurrencies := make([]model.SignInConditionCurrency, 0, len(condition.SignInPromotionConditionCurrencyList))
 		for _, currencyInfo := range condition.SignInPromotionConditionCurrencyList {
 			totalAmountRequire, _ := decimal.NewFromString(currencyInfo.TotalAmountRequire)
