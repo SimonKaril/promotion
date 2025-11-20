@@ -6,7 +6,9 @@ import (
 	"gorm.io/datatypes"
 )
 
-type FirstDepositPromotionExtra struct{}
+type FirstDepositPromotionExtra struct {
+	LimitAmountFlow bool // 最大流水限制
+}
 
 type FirstDepositPromotion struct {
 	Id int64 `gorm:"primary_key"`

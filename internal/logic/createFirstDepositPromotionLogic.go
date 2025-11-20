@@ -163,6 +163,7 @@ func (l *CreateFirstDepositPromotionLogic) CreateFirstDepositPromotion(in *promo
 		FirstDepositPromotionConditionList: conditionList,
 		DepositConfigIdList:                in.DepositConfigIdList,
 		CreatorId:                          in.CreatorId,
+		Extra:                              datatypes.NewJSONType(model.FirstDepositPromotionExtra{LimitAmountFlow: in.LimitAmountFlow}),
 	}
 
 	err := l.svcCtx.Dao.FirstDepositPromotionDao().Create(l.ctx, m)

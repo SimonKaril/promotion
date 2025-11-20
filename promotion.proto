@@ -130,6 +130,7 @@ message CreateDepositPromotionRequest {
     repeated DepositPromotionConditionCreate depositPromotionConditionList = 2;
     repeated int64 depositConfigIdList = 3;//活动限定的充值渠道，非活动限定的充值渠道不纳入计算活动优惠的金额中
     int64 creatorId = 4;
+    bool limitAmountFlow = 5;// 最大流水限制
 }
 
 message DepositPromotionConditionUpdate {//同create
@@ -160,6 +161,7 @@ message UpdateDepositPromotionRequest {//同create
     int64 updaterId = 4;
     int64 id = 5;
     int64 promotionId = 6;
+    bool limitAmountFlow = 7;// 最大流水限制
 }
 
 message GameType {//游戏类型
@@ -238,6 +240,7 @@ message DepositPromotion {
     int64 updaterId = 7;
     int64 createTime = 8;
     int64 updateTime = 9;
+    bool limitAmountFlow = 10;// 最大流水限制
 }
 
 message CreateDepositPromotionResponse {
@@ -309,6 +312,7 @@ message FirstDepositPromotion {
     int64 updaterId = 7;
     int64 createTime = 8;
     int64 updateTime = 9;
+    bool limitAmountFlow = 10;// 最大流水限制
 }
 
 message FirstDepositPromotionConditionCreate {//每个首充送只有一个condition
@@ -352,6 +356,7 @@ message CreateFirstDepositPromotionRequest {
     repeated FirstDepositPromotionConditionCreate firstDepositPromotionConditionList = 2;
     repeated int64 depositConfigIdList = 3;
     int64 creatorId = 4;
+    bool limitAmountFlow = 5;// 最大流水限制
 }
 
 message FirstDepositPromotionConditionUpdate {
@@ -378,6 +383,7 @@ message UpdateFirstDepositPromotionRequest {
     int64 updaterId = 4;
     int64 id = 5;
     int64 promotionId = 6;
+    bool limitAmountFlow = 7;// 最大流水限制
 }
 
 message CreateFirstDepositPromotionResponse {

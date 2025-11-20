@@ -215,6 +215,7 @@ func (l *UpdateFirstDepositPromotionLogic) UpdateFirstDepositPromotion(in *promo
 		Promotion:                          prom,
 		FirstDepositPromotionConditionList: conditionList,
 		DepositConfigIdList:                in.DepositConfigIdList,
+		Extra:                              datatypes.NewJSONType(model.FirstDepositPromotionExtra{LimitAmountFlow: in.LimitAmountFlow}),
 	}
 
 	err = l.svcCtx.Dao.PromotionReferDao().UpdateFirstDeposit(l.ctx, m, disableGameTypeIds, disableConditionIds, disableCurrencyIds)
