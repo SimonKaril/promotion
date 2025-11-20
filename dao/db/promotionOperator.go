@@ -24,13 +24,13 @@ func (d *PromotionOperator) Get(ctx context.Context, id int64) (*model.Promotion
 	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
 }
 
-func (d *PromotionOperator) GetWithBankType(ctx context.Context, id int64, userBank []string) (*model.Promotion, error) {
+func (d *PromotionOperator) GetWithBankType(ctx context.Context, id int64, userBank []string, scopes ...Scopef) (*model.Promotion, error) {
 	promotion := model.Promotion{Id: id}
 	if userBank == nil || len(userBank) == 0 {
 		return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).First(&promotion).Error
 	}
 	jsonBytes, _ := json.Marshal(userBank)
-	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).First(&promotion).Error
+	return &promotion, d.GetSessionContext(ctx).Scopes(PromotionScope()).Scopes(scopes...).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).First(&promotion).Error
 }
 
 func (d *PromotionOperator) List(ctx context.Context, scope ...Scopef) ([]model.Promotion, int64, error) {

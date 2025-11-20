@@ -32,7 +32,7 @@ func NewGetAvailableSignInPromotionLogic(ctx context.Context, svcCtx *svc.Servic
 
 func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promotion.GetAvailableSignInPromotionRequest) (*promotion.GetAvailableSignInPromotionResponse, error) {
 	res := &promotion.GetAvailableSignInPromotionResponse{BaseResp: successResp()}
-	signInProm, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.BanType)
+	signInProm, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil

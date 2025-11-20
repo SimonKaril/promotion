@@ -5,8 +5,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/base"
+	"gorm.io/gorm"
 	"runtime/debug"
 	"time"
 )
@@ -149,4 +151,36 @@ func SafeRun(fn func()) {
 		}
 	}()
 	fn()
+}
+
+func TransformMemberTypeToSingle(memberTypes []int32) int64 {
+	if len(memberTypes) == 0 {
+		return -1
+	}
+	var memberType int64
+	for _, v := range memberTypes {
+		memberType += 1 << v
+	}
+
+	return memberType
+}
+
+func WithMemberTypes(types ...int32) db.Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		var mask int32
+		for _, t := range types {
+			mask += 1 << t // 注意：如果你定义类型从1开始，就用 1<<t；如果从0开始，则用 1<<(t-1)
+		}
+		return db.Where("member_type & ? = ?", mask, mask)
+	}
+}
+
+func DecodeUserTypes(mask int64) []int32 {
+	var types []int32
+	for i := 1; i <= 5; i++ { // 目前最多支持2种类型，放宽到5种
+		if mask&(1<<i) > 0 {
+			types = append(types, int32(i))
+		}
+	}
+	return types
 }

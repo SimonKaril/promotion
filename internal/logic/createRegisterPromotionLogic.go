@@ -114,6 +114,7 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		Mode:              in.Promotion.Mode,
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 
 	for _, v := range in.Promotion.GameTypes {

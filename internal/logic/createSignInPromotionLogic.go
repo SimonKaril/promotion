@@ -55,6 +55,7 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 		Mode:              promotion.PromotionMode_PromotionModeCash,
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
+		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 
 	SignInPromotionConditionList := make([]model.SignInPromotionCondition, 0, len(in.SignInPromotionConditionList))

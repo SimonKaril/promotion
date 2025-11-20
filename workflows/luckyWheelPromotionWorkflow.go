@@ -48,15 +48,19 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return "", nil
 	}
 
-	var userBankType []string
-	err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
-	if err != nil {
-		return "", err
-	}
-	proms := getPromotionByUserBankType(userBankType, ToParentPromotionSlice([]*model.LuckyWheelPromotion{prom}))
-	if len(proms) == 0 {
-		return "no promotion fit user bank type, skipping...", nil
-	}
+	//var userBankType []string
+	//err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
+	//if err != nil {
+	//	return "", err
+	//}
+	//proms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice([]*model.LuckyWheelPromotion{prom}))
+	//if len(proms) == 0 {
+	//	return "no promotion fit user bank type, skipping...", nil
+	//}
+	//proms = validPromotionByUserMemberType(getUserMemberType(user), proms)
+	//if len(proms) == 0 {
+	//	return "no promotion fit user member type, skipping...", nil
+	//}
 	if user.CreateTime > prom.Promotion.MemberCreateEnd || user.CreateTime < prom.Promotion.MemberCreateStart {
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
 	}

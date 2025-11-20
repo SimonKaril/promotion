@@ -66,6 +66,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 		Extra:        datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		Id:           externalPromotion.PromotionId,
 		Sort:         in.Promotion.Sort,
+		MemberType:   instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
 	}
 
 	externalPromotion.Promotion = prom

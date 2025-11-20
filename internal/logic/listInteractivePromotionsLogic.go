@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dto"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"time"
 
@@ -36,6 +37,10 @@ func (l *ListInteractivePromotionsLogic) ListInteractivePromotions(in *promotion
 		db.PromotionKeyInScope(keys),
 		db.PromotionCompanyScope(in.CompanyId),
 	}
+	if in.MemberType != 0 {
+		scopes = append(scopes, instrument.WithMemberTypes(in.MemberType))
+	}
+
 	promotions, _, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
 	if err != nil {
 		return &promotion.ListInteractivePromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil

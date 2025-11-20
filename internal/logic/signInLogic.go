@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/utils"
@@ -31,7 +32,7 @@ func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogi
 
 func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
 	res := successResp()
-	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.BanType)
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
 	if err != nil {
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
@@ -114,10 +115,13 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	}
 }
 
-func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, bankType string) (*model.SignInPromotion, error) {
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, memberType int32, bankType string) (*model.SignInPromotion, error) {
 	scopes := make([]db.Scopef, 0)
 	if companyId != 0 {
 		scopes = append(scopes, db.Where("company_id", companyId))
+	}
+	if memberType != 0 {
+		scopes = append(scopes, instrument.WithMemberTypes(memberType))
 	}
 	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
 	scopes = append(scopes, db.DisabledScope(false))

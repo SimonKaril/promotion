@@ -8,7 +8,7 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/promEnum"
+	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"go.temporal.io/sdk/temporal"
@@ -74,21 +74,15 @@ func InvitePromotionWorkflow(ctx workflow.Context, userId int64) (string, error)
 	}
 
 	// 过滤邀请人用户类型符合的活动
-	var inviterUserType int32
-	if inviter.AgentId == inviter.CompanyId {
-		inviterUserType = promEnum.DirectMember
-	} else {
-		inviterUserType = promEnum.AgentMember
-	}
-
-	isUserTypeApplicable := false
+	inviterMemberType := getUserMemberType(inviter)
+	isMemberTypeApplicable := false
 	for _, prom := range proms {
-		if utils.SliceHas(prom.InvitePromotionCustom.ApplicableUserTypes, inviterUserType) {
-			isUserTypeApplicable = true
+		if utils.SliceHas(instrument.DecodeUserTypes(prom.Promotion.MemberType), inviterMemberType) {
+			isMemberTypeApplicable = true
 			break
 		}
 	}
-	if !isUserTypeApplicable {
+	if !isMemberTypeApplicable {
 		return "No promotion available for inviter user type", nil
 	}
 
@@ -98,7 +92,7 @@ func InvitePromotionWorkflow(ctx workflow.Context, userId int64) (string, error)
 		InviterId:           inviteResp.InvitationInfo.InviterId,
 		CompanyId:           inviteResp.UserInfo.CompanyId,
 		InviteeRegisterTime: inviteResp.UserInfo.CreateTime,
-		InviterUserType:     inviterUserType,
+		InviterUserType:     inviterMemberType,
 		Disbursed:           false,
 		AgentId:             inviteResp.UserInfo.AgentId,
 	}
