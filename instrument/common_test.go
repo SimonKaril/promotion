@@ -187,7 +187,7 @@ func TestSignInPromotionLog(t *testing.T) {
 		Origin:        ori,
 		Updated:       udt,
 		Action:        opsLog.ActionType_ADD,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
+		FirstModule:   opsLog.FirstModule_OPERATION,
 		SecondModule:  "会员",
 		ActionContent: "手动修改抽奖次数",
 		RpcApi:        "promotion.ChangeUserLotteryTimes",

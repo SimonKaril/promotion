@@ -631,6 +631,11 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 		rew = reward.Record
 		prom = promIdToProm[rew.PromotionID]
 		promExtra = prom.Extra.Data()
+		var title string
+		for _, v := range prom.Promotion.Extra.Data().Contents {
+			title += "|" + v.Title
+		}
+
 		for _, cond := range reward.CurrencyConditions {
 			cond := cond
 			conditionIds = append(conditionIds, cond.ConditionId)
@@ -641,7 +646,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 				Currency:            cond.Currency,
 				CompanyID:           rew.CompanyID,
 				PromotionID:         rew.PromotionID,
-				PromotionTitle:      prom.Promotion.Title,
+				PromotionTitle:      title,
 				Source:              promEnum.RewardSourcePromotion,
 				Key:                 int8(prom.Promotion.Key),
 				WaitCollectTime:     time.Now().UnixMilli(),

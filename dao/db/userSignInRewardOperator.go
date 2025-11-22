@@ -5,6 +5,7 @@ import (
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"gorm.io/gorm"
+	"strings"
 )
 
 type SignInRewardOperator struct {
@@ -31,12 +32,13 @@ func (s *SignInRewardOperator) Page(ctx context.Context, size, page int, bankTyp
 	var total int64
 	var query *gorm.DB
 	if bankType != "" {
+		bankTypes := strings.Split(bankType, ",")
 		query = s.GetSessionContext(ctx).Scopes(scope...).
-			Order("id desc").
+			Order("user_sign_in_reward.id desc").
 			Offset((page-1)*size).
 			Limit(size).
 			Joins("JOIN member_bank_type ON member_bank_type.user_id = user_sign_in_reward.user_id").
-			Where("member_bank_type.current_type = ?", bankType)
+			Where("member_bank_type.current_type IN (?)", bankTypes)
 	} else {
 		query = s.GetSessionContext(ctx).Scopes(scope...).
 			Order("id desc").

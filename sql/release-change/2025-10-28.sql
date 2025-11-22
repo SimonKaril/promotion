@@ -5,7 +5,7 @@ CREATE TABLE `user_sign_in_reward` (
   `currency` VARCHAR(16) NOT NULL DEFAULT '' COMMENT '币种',
   `company_id` BIGINT NOT NULL DEFAULT 0 COMMENT '公司ID',
   `promotion_id` BIGINT NOT NULL DEFAULT 0 COMMENT '活动ID',
-  `promotion_title` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '活动标题',
+  `promotion_title` VARCHAR(512) NOT NULL DEFAULT '' COMMENT '活动标题',
   `source` TINYINT NOT NULL DEFAULT 0 COMMENT '活动来源',
   `key` TINYINT NOT NULL DEFAULT 0 COMMENT '活动类型',
   `wait_collect_time` BIGINT NOT NULL DEFAULT 0 COMMENT '等待领取时间',

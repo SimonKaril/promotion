@@ -184,7 +184,7 @@ func (l *CreateSignInPromotionLogic) RecordOperationLog(updated *model.SignInPro
 		Origin:        &model.SignInPromotion{},
 		Updated:       updated,
 		Action:        opsLog.ActionType_ADD,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
+		FirstModule:   opsLog.FirstModule_OPERATION,
 		SecondModule:  "活动设置",
 		ActionContent: "新增活动/签到送",
 		RpcApi:        "promotion.CreateSignInPromotion",

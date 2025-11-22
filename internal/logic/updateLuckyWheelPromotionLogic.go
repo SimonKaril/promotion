@@ -333,7 +333,7 @@ func (l *UpdateLuckyWheelPromotionLogic) RecordOperationLog(original *model.Luck
 		Origin:        original,
 		Updated:       updated,
 		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
+		FirstModule:   opsLog.FirstModule_OPERATION,
 		SecondModule:  "活动设置",
 		ActionContent: "更新活动/转盘活动",
 		RpcApi:        "promotion.UpdateLuckyWheelPromotion",

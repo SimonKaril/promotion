@@ -38,25 +38,25 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	res := &promotion.GetPromotionRewardListResponse{BaseResp: successResp()}
 	scopes := make([]db.Scopef, 0)
 	if len(in.UserIds) != 0 {
-		scopes = append(scopes, db.UserIdsInScope(in.UserIds))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "user_id IN ?", in.UserIds))
 	}
 	if len(in.TransactionId) != 0 {
-		scopes = append(scopes, db.Where("transaction_id", in.TransactionId))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "transaction_id", in.TransactionId))
 	}
 	if len(in.Currency) != 0 {
-		scopes = append(scopes, db.Where("currency IN (?)", in.Currency))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "currency IN (?)", in.Currency))
 	}
 	if in.PromotionId != 0 {
-		scopes = append(scopes, db.Where("promotion_id", in.PromotionId))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "promotion_id", in.PromotionId))
 	}
 	if len(in.PromotionTitle) != 0 {
-		scopes = append(scopes, db.Where("promotion_title LIKE (?)", in.PromotionTitle+"%"))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "promotion_title LIKE (?)", "%"+in.PromotionTitle+"%"))
 	}
 	if in.Key != 0 {
-		scopes = append(scopes, db.Where("key", in.Key))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "key", in.Key))
 	}
 	if in.CompanyId != 0 {
-		scopes = append(scopes, db.Where("company_id", in.CompanyId))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "company_id", in.CompanyId))
 	}
 	var filterKey string
 	switch in.FilterTimeType {
@@ -74,23 +74,23 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 	}
 	if len(filterKey) != 0 {
 		if in.StartTime != 0 {
-			scopes = append(scopes, db.Where(filterKey+" >= ?", in.StartTime))
+			scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, filterKey+" >= ?", in.StartTime))
 		}
 		if in.EndTime != 0 {
-			scopes = append(scopes, db.Where(filterKey+" <= ?", in.EndTime))
+			scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, filterKey+" <= ?", in.EndTime))
 		}
 	}
 	if in.AwardStatus != promotion.SignInAwardStatus_SignInAwardStatusUnknown {
-		scopes = append(scopes, db.Where("award_status", in.AwardStatus))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "award_status", in.AwardStatus))
 	}
 	if len(in.Remark) != 0 {
-		scopes = append(scopes, db.Where("remark LIKE (?)", in.Remark+"%"))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "remark LIKE (?)", in.Remark+"%"))
 	}
 	if len(in.CreatorIds) != 0 {
-		scopes = append(scopes, db.Where("creator_id IN (?)", in.CreatorIds))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "creator_id IN (?)", in.CreatorIds))
 	}
 	if len(in.UpdaterIds) != 0 {
-		scopes = append(scopes, db.Where("updater_id IN (?)", in.UpdaterIds))
+		scopes = append(scopes, db.JoinWhere(model.TableNameUserSignInReward, "updater_id IN (?)", in.UpdaterIds))
 	}
 
 	in.Pagination = paginationCheck(in.Pagination)

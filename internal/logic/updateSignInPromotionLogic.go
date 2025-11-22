@@ -216,7 +216,7 @@ func (l *UpdateSignInPromotionLogic) RecordOperationLog(origin, updated *model.S
 		Origin:        origin,
 		Updated:       updated,
 		Action:        opsLog.ActionType_UPDATE,
-		FirstModule:   opsLog.FirstModule_PROMOTION,
+		FirstModule:   opsLog.FirstModule_OPERATION,
 		SecondModule:  "活动设置",
 		ActionContent: "更新活动/签到送",
 		RpcApi:        "promotion.UpdateSignInPromotion",
