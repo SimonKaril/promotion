@@ -34,7 +34,7 @@ func (s *SignInRewardOperator) Page(ctx context.Context, size, page int, bankTyp
 	if bankType != "" {
 		bankTypes := strings.Split(bankType, ",")
 		query = s.GetSessionContext(ctx).Scopes(scope...).
-			Order("id desc").
+			Order("user_sign_in_reward.id desc").
 			Offset((page-1)*size).
 			Limit(size).
 			Joins("JOIN member_bank_type ON member_bank_type.user_id = user_sign_in_reward.user_id").
