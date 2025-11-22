@@ -50,7 +50,7 @@ func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPr
 		scopes = append(scopes, db.Where("promotion_id", in.PromotionId))
 	}
 	if len(in.PromotionTitle) != 0 {
-		scopes = append(scopes, db.Where("promotion_title LIKE (?)", in.PromotionTitle+"%"))
+		scopes = append(scopes, db.Where("promotion_title LIKE (?)", "|"+in.PromotionTitle+"%"))
 	}
 	if in.Key != 0 {
 		scopes = append(scopes, db.Where("key", in.Key))
