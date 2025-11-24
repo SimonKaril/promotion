@@ -211,7 +211,7 @@ func (l *SignInCronJob) getGenerateRewardAndQueryTasks(ctx context.Context, reco
 		rec := rec
 		prom := promIdToProm[rec.PromotionID]
 		subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
-		if int32(subDay) != prom.Extra.Data().SignInPeriod || int32(subDay) > prom.Extra.Data().SignInPeriod {
+		if (int32(subDay) != prom.Extra.Data().SignInPeriod || int32(subDay) > prom.Extra.Data().SignInPeriod) && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
 			//当前签到周期还没结束(并且仅当当前签到周期结束的下一天内会计算）就略过
 			continue
 		}
