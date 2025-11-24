@@ -30,7 +30,7 @@ func NewGetPromotionRewardListLogic(ctx context.Context, svcCtx *svc.ServiceCont
 
 func (l *GetPromotionRewardListLogic) GetPromotionRewardList(in *promotion.GetPromotionRewardListRequest) (*promotion.GetPromotionRewardListResponse, error) {
 	// 查找已存在的reward如果已超出待领取时间，则更新为已失效
-	err := l.svcCtx.Dao.SignInRewardDao().UpdateColumn(l.ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0))
+	err := l.svcCtx.Dao.SignInRewardDao().UpdateColumn(l.ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status != ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("GetPromotionRewardList SignInRewardDao().UpdateColumn error: %v", err)
 	}

@@ -167,7 +167,7 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 	// 生成记录 && 更新reward
 	_ = l.batchInsertRecord(ctx, generateRewards, promIdToProm, needUpdateRecord)
 	// 查找已存在的reward如果已超出待领取时间，则更新为已失效
-	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0))
+	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status != ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInTask SignInRewardDao().UpdateColumn error: %v", err)
 		return
@@ -210,17 +210,21 @@ func (l *SignInCronJob) getGenerateRewardAndQueryTasks(ctx context.Context, reco
 	for _, rec := range records {
 		rec := rec
 		prom := promIdToProm[rec.PromotionID]
-
+		subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
+		if int32(subDay) != prom.Extra.Data().SignInPeriod || int32(subDay) > prom.Extra.Data().SignInPeriod {
+			//当前签到周期还没结束(并且仅当当前签到周期结束的下一天内会计算）就略过
+			continue
+		}
 		// 如果是手动签到只要签到任务完成所有的condition都可能已完成
 		if prom.Extra.Data().ManualSignIn {
 			if int64(prom.Extra.Data().SignInPeriod) > rec.SignDays { //如果没满足签到条件并且无法在满足，则直接置为已完成
-				subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
 				if subDay+1-int(rec.SignDays) >= 2 { //subDay+1表示是签到第几天了，rec.SignDays表示已签到了几天，相减表示跨天了，如果跨两天表示周期断了不是连续签到了
 					rec.AwardGenerated = promEnum.SignInAwardProcessed
 					needUpdateRecord = append(needUpdateRecord, rec)
 				}
 				continue
 			} else if int64(prom.Extra.Data().SignInPeriod) < rec.SignDays {
+				//如果 签到天数没有满足签到周期
 				continue
 			}
 			reward, task := l.getManualSignInQueryAndGenerateData(ctx, rec, prom, recIdToCurCondIdMap[rec.ID], companyIdToTimezone[rec.CompanyID])
@@ -303,31 +307,29 @@ func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context,
 
 func (l *SignInCronJob) getNotManualSignInQueryAndGenerateData(ctx context.Context, rec *model.UserSignInRecord, prom *model.SignInPromotion, timezone *time.Location) *QueryTask {
 	start := startOfDayInLocation(rec.CreateTime, timezone)
-	subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), timezone.String()) + 1
 	queryTask := &QueryTask{}
-	if int32(subDay) >= prom.Extra.Data().SignInPeriod {
-		// 一个周期内只需要统计一个用户的最大 任务天数 的数据，其他的可以从这些数据里取
-		sort.Slice(prom.SignInPromotionConditionList, func(i, j int) bool {
-			return prom.SignInPromotionConditionList[i].TotalAmountRequireDateRangeLimit > prom.SignInPromotionConditionList[j].TotalAmountRequireDateRangeLimit
-		})
-		end := start.AddDate(0, 0, int(prom.Extra.Data().SignInPeriod-1))
-		if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
-			//不统计今天的
-			end = end.AddDate(0, 0, -1)
-		}
-		currencyCondition := prom.SignInPromotionConditionList[0].CurrencyAmountInfoList[0]
-		queryTask = &QueryTask{
-			CompanyId: rec.CompanyID,
-			Prom:      prom,
-			UserId:    rec.UserID,
-			StartDate: start.Format("2006-01-02"),
-			EndDate:   end.Format("2006-01-02"),
-			Currency:  prom.Promotion.CurrencyCode,
-			Deposit:   !currencyCondition.TotalAmountRequire.Equal(decimal.Zero) || !currencyCondition.AmountRequire.Equal(decimal.Zero),
-			Bet:       !currencyCondition.TotalFlowAmountRequire.Equal(decimal.Zero),
-		}
-		logx.WithContext(ctx).Infof("getNotManualSignInQueryAndGenerateData end, rec:%+v, queryTask:%+v", rec, queryTask)
+	// 一个周期内只需要统计一个用户的最大 任务天数 的数据，其他的可以从这些数据里取
+	sort.Slice(prom.SignInPromotionConditionList, func(i, j int) bool {
+		return prom.SignInPromotionConditionList[i].TotalAmountRequireDateRangeLimit > prom.SignInPromotionConditionList[j].TotalAmountRequireDateRangeLimit
+	})
+	end := start.AddDate(0, 0, int(prom.Extra.Data().SignInPeriod-1))
+	if end.UnixMilli() == startOfDayInLocation(time.Now().UnixMilli(), timezone).UnixMilli() && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
+		//不统计今天的
+		end = end.AddDate(0, 0, -1)
 	}
+	currencyCondition := prom.SignInPromotionConditionList[0].CurrencyAmountInfoList[0]
+	queryTask = &QueryTask{
+		CompanyId: rec.CompanyID,
+		Prom:      prom,
+		UserId:    rec.UserID,
+		StartDate: start.Format("2006-01-02"),
+		EndDate:   end.Format("2006-01-02"),
+		Currency:  prom.Promotion.CurrencyCode,
+		Deposit:   !currencyCondition.TotalAmountRequire.Equal(decimal.Zero) || !currencyCondition.AmountRequire.Equal(decimal.Zero),
+		Bet:       !currencyCondition.TotalFlowAmountRequire.Equal(decimal.Zero),
+	}
+	logx.WithContext(ctx).Infof("getNotManualSignInQueryAndGenerateData end, rec:%+v, queryTask:%+v", rec, queryTask)
+
 	return queryTask
 }
 
