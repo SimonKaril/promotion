@@ -19,6 +19,7 @@ func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion 
 		UpdaterId:                     m.UpdaterId,
 		CreateTime:                    m.CreateTime,
 		UpdateTime:                    m.UpdateTime,
+		LimitAmountFlow:               m.Extra.Data().LimitAmountFlow,
 	}
 }
 
@@ -138,6 +139,7 @@ func FirstDepositPromotionDto(m *model.FirstDepositPromotion) *promotion.FirstDe
 		UpdaterId:                          m.UpdaterId,
 		CreateTime:                         m.CreateTime,
 		UpdateTime:                         m.UpdateTime,
+		LimitAmountFlow:                    m.Extra.Data().LimitAmountFlow,
 	}
 }
 
