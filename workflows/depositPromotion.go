@@ -362,7 +362,12 @@ func getDepositPromotionCashAmountForAmountFlow(condition *model.DepositPromotio
 		return order.Amount
 	}
 
-	return conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	maxAmount := conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	amount := order.Amount
+	if maxAmount.LessThanOrEqual(amount) {
+		amount = maxAmount
+	}
+	return amount
 }
 
 func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.FirstDepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string, joinRecord *model.UserJoinRecord) (*PromotionReward, error) {
@@ -471,7 +476,12 @@ func getFirstPromotionCashAmountForAmountFlow(condition *model.FirstDepositPromo
 		return order.Amount
 	}
 
-	return conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	maxAmount := conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	amount := order.Amount
+	if maxAmount.LessThanOrEqual(amount) {
+		amount = maxAmount
+	}
+	return amount
 }
 
 func lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency) {
