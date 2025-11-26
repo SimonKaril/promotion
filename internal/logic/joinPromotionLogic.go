@@ -124,7 +124,7 @@ func (l *JoinPromotionLogic) recordOperationLog(key int32, userId int64) error {
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
-		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		FirstModule:       int32(opsLog.FirstModule_PROMOTION),
 		SecondModule:      "优惠活动",
 		ActionType:        int32(opsLog.ActionType_UnKnownAction),
 		ActionContent:     "参与活动",

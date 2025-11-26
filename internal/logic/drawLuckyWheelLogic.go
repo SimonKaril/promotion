@@ -129,7 +129,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		Origin:        map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes), "奖项ID": 0},
 		Updated:       map[string]interface{}{"抽奖次数": fmt.Sprintf("%s:%d", record.Currency, record.ResidueTimes-1), "奖项": fmt.Sprintf("%d:%s-%d", prize.Id, prize.Currency, prize.AmountAwarded)},
 		Action:        opsLog.ActionType_ADD,
-		FirstModule:   opsLog.FirstModule_OPERATION,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
 		SecondModule:  "会员",
 		ActionContent: "会员转转盘",
 		RpcApi:        "promotion.DrawLuckyWheel",
