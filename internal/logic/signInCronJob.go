@@ -167,7 +167,7 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 	// 生成记录 && 更新reward
 	_ = l.batchInsertRecord(ctx, generateRewards, promIdToProm, needUpdateRecord)
 	// 查找已存在的reward如果已超出待领取时间，则更新为已失效
-	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status != ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
+	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status = ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInTask SignInRewardDao().UpdateColumn error: %v", err)
 		return
