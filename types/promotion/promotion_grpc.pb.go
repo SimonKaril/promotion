@@ -31,6 +31,7 @@ const (
 	Promotion_GetPromotion_FullMethodName                        = "/promotion.promotion/GetPromotion"
 	Promotion_DeletePromotionRefer_FullMethodName                = "/promotion.promotion/DeletePromotionRefer"
 	Promotion_ListPromotion_FullMethodName                       = "/promotion.promotion/ListPromotion"
+	Promotion_ListPromotionExternal_FullMethodName               = "/promotion.promotion/ListPromotionExternal"
 	Promotion_DrawLuckyWheel_FullMethodName                      = "/promotion.promotion/DrawLuckyWheel"
 	Promotion_ListInteractivePromotions_FullMethodName           = "/promotion.promotion/ListInteractivePromotions"
 	Promotion_GetLuckyWheelUserSpins_FullMethodName              = "/promotion.promotion/GetLuckyWheelUserSpins"
@@ -89,6 +90,7 @@ type PromotionClient interface {
 	GetPromotion(ctx context.Context, in *GetPromotionRequest, opts ...grpc.CallOption) (*GetPromotionResponse, error)
 	DeletePromotionRefer(ctx context.Context, in *DeletePromotionReferRequest, opts ...grpc.CallOption) (*DeletePromotionReferResponse, error)
 	ListPromotion(ctx context.Context, in *ListPromotionRequest, opts ...grpc.CallOption) (*ListPromotionResponse, error)
+	ListPromotionExternal(ctx context.Context, in *ListPromotionExternalRequest, opts ...grpc.CallOption) (*ListPromotionExternalResponse, error)
 	DrawLuckyWheel(ctx context.Context, in *DrawLuckyWheelRequest, opts ...grpc.CallOption) (*DrawLuckyWheelResponse, error)
 	ListInteractivePromotions(ctx context.Context, in *ListInteractivePromotionsRequest, opts ...grpc.CallOption) (*ListInteractivePromotionResponse, error)
 	GetLuckyWheelUserSpins(ctx context.Context, in *GetLuckyWheelUserSpinsRequest, opts ...grpc.CallOption) (*GetLuckyWheelUserSpinsResponse, error)
@@ -225,6 +227,16 @@ func (c *promotionClient) DeletePromotionRefer(ctx context.Context, in *DeletePr
 func (c *promotionClient) ListPromotion(ctx context.Context, in *ListPromotionRequest, opts ...grpc.CallOption) (*ListPromotionResponse, error) {
 	out := new(ListPromotionResponse)
 	err := c.cc.Invoke(ctx, Promotion_ListPromotion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) ListPromotionExternal(ctx context.Context, in *ListPromotionExternalRequest, opts ...grpc.CallOption) (*ListPromotionExternalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPromotionExternalResponse)
+	err := c.cc.Invoke(ctx, Promotion_ListPromotionExternal_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -623,6 +635,7 @@ type PromotionServer interface {
 	GetPromotion(context.Context, *GetPromotionRequest) (*GetPromotionResponse, error)
 	DeletePromotionRefer(context.Context, *DeletePromotionReferRequest) (*DeletePromotionReferResponse, error)
 	ListPromotion(context.Context, *ListPromotionRequest) (*ListPromotionResponse, error)
+	ListPromotionExternal(context.Context, *ListPromotionExternalRequest) (*ListPromotionExternalResponse, error)
 	DrawLuckyWheel(context.Context, *DrawLuckyWheelRequest) (*DrawLuckyWheelResponse, error)
 	ListInteractivePromotions(context.Context, *ListInteractivePromotionsRequest) (*ListInteractivePromotionResponse, error)
 	GetLuckyWheelUserSpins(context.Context, *GetLuckyWheelUserSpinsRequest) (*GetLuckyWheelUserSpinsResponse, error)
@@ -701,6 +714,9 @@ func (UnimplementedPromotionServer) DeletePromotionRefer(context.Context, *Delet
 }
 func (UnimplementedPromotionServer) ListPromotion(context.Context, *ListPromotionRequest) (*ListPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPromotion not implemented")
+}
+func (UnimplementedPromotionServer) ListPromotionExternal(context.Context, *ListPromotionExternalRequest) (*ListPromotionExternalResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListPromotionExternal not implemented")
 }
 func (UnimplementedPromotionServer) DrawLuckyWheel(context.Context, *DrawLuckyWheelRequest) (*DrawLuckyWheelResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DrawLuckyWheel not implemented")
@@ -1017,6 +1033,24 @@ func _Promotion_ListPromotion_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PromotionServer).ListPromotion(ctx, req.(*ListPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_ListPromotionExternal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPromotionExternalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).ListPromotionExternal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_ListPromotionExternal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).ListPromotionExternal(ctx, req.(*ListPromotionExternalRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1823,6 +1857,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPromotion",
 			Handler:    _Promotion_ListPromotion_Handler,
+		},
+		{
+			MethodName: "ListPromotionExternal",
+			Handler:    _Promotion_ListPromotionExternal_Handler,
 		},
 		{
 			MethodName: "DrawLuckyWheel",

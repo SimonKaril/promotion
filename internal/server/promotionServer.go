@@ -73,6 +73,11 @@ func (s *PromotionServer) ListPromotion(ctx context.Context, in *promotion.ListP
 	return l.ListPromotion(in)
 }
 
+func (s *PromotionServer) ListPromotionExternal(ctx context.Context, in *promotion.ListPromotionExternalRequest) (*promotion.ListPromotionExternalResponse, error) {
+	l := logic.NewListPromotionExternalLogic(ctx, s.svcCtx)
+	return l.ListPromotionExternal(in)
+}
+
 func (s *PromotionServer) DrawLuckyWheel(ctx context.Context, in *promotion.DrawLuckyWheelRequest) (*promotion.DrawLuckyWheelResponse, error) {
 	l := logic.NewDrawLuckyWheelLogic(ctx, s.svcCtx)
 	return l.DrawLuckyWheel(in)

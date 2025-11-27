@@ -263,6 +263,17 @@ message ListPromotionResponse {
     Pagination pagination = 3;
 }
 
+message ListPromotionExternalRequest {
+    bool ShowNonExpired = 1; //false全部的活动 true有效期内的活动
+    repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
+    int32 memberType = 3; //用户类型 1直属 2代理
+}
+
+message ListPromotionExternalResponse {
+    BaseResponse baseResp = 1;
+    repeated Promotion promotionList = 2;
+}
+
 message ListValidPromotionRequest {
     int64 companyId = 1;
     repeated int64 promotionIds = 2;
@@ -1439,6 +1450,7 @@ service promotion {
     rpc GetPromotion (GetPromotionRequest) returns (GetPromotionResponse);
     rpc DeletePromotionRefer (DeletePromotionReferRequest) returns (DeletePromotionReferResponse);
     rpc ListPromotion (ListPromotionRequest) returns (ListPromotionResponse);
+    rpc ListPromotionExternal (ListPromotionExternalRequest) returns (ListPromotionExternalResponse);
     rpc DrawLuckyWheel (DrawLuckyWheelRequest) returns (DrawLuckyWheelResponse);
     rpc ListInteractivePromotions (ListInteractivePromotionsRequest) returns (ListInteractivePromotionResponse);
     rpc GetLuckyWheelUserSpins (GetLuckyWheelUserSpinsRequest) returns (GetLuckyWheelUserSpinsResponse);
