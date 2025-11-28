@@ -93,7 +93,9 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		return f(1, 0, false)
 	}
 	//如果有签到记录
-	lastSignDaySub := utils.CalculateTimeDayDifference(signInRecord.CreateTime, time.Now().UnixMilli(), in.Timezone)
+	lastSignTime := time.UnixMilli(signInRecord.CreateTime).AddDate(0, 0, int(signInRecord.SignDays-1))
+	firstSignDaySub := utils.CalculateTimeDayDifference(signInRecord.CreateTime, time.Now().UnixMilli(), in.Timezone)
+	lastSignDaySub := utils.CalculateTimeDayDifference(lastSignTime.UnixMilli(), time.Now().UnixMilli(), in.Timezone)
 	if prom.Extra.Data().ManualSignIn { //如果是手动签，判断是否要重启周期
 		if lastSignDaySub == 0 { //重复签到，直接返回
 			return res, nil
@@ -101,12 +103,12 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		if int32(lastSignDaySub) >= 2 { //重启周期, 断签了
 			return f(1, signInRecord.ID, true)
 		}
-		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //重启周期，上一次周期结束了
+		if int32(firstSignDaySub) >= prom.Extra.Data().SignInPeriod { //重启周期，上一次周期结束了
 			return f(1, signInRecord.ID, true)
 		}
 		return f(signInRecord.SignDays+1, signInRecord.ID, false)
 	} else { //如果是非手动签
-		if int32(lastSignDaySub) >= prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
+		if int32(firstSignDaySub) >= prom.Extra.Data().SignInPeriod { //需要判断是否当前周期已结束，若结束重新记录
 			return f(1, signInRecord.ID, true)
 		}
 

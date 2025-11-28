@@ -56,4 +56,7 @@ func TestTimestampToDate(t1 *testing.T) {
 func TestCalculateTimeDayDifference(t *testing.T) {
 	lastSignDaySub := CalculateTimeDayDifference(1761236641790, time.Now().UnixMilli(), "Asia/Shanghai")
 	t.Log(lastSignDaySub)
+
+	lastSignDaySub = CalculateTimeDayDifference(1764116633650+(2-1)*24*3600*1000, 1764288339000, "Asia/Shanghai")
+	t.Log(lastSignDaySub)
 }
