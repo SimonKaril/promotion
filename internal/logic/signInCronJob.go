@@ -167,7 +167,7 @@ func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignIn
 	// 生成记录 && 更新reward
 	_ = l.batchInsertRecord(ctx, generateRewards, promIdToProm, needUpdateRecord)
 	// 查找已存在的reward如果已超出待领取时间，则更新为已失效
-	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status != ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
+	err = l.svcCtx.Dao.SignInRewardDao().UpdateColumn(ctx, "award_status", promotion.SignInAwardStatus_SignInAwardStatusExpired, db.Where("expire_time <= ?", time.Now().UnixMilli()), db.Where("expire_time != ?", 0), db.Where("award_status = ?", promotion.SignInAwardStatus_SignInAwardStatusWaitCollect))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SignInTask SignInRewardDao().UpdateColumn error: %v", err)
 		return
@@ -251,7 +251,7 @@ func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context,
 
 	generateReward := &GenerateReward{
 		Record:             rec,
-		CurrencyConditions: make([]*model.SignInConditionCurrency, 0),
+		CurrencyConditions: make([]*model.SignInConditionCurrency, 0, 1),
 		ConditionIdToCond:  make(map[int64]*model.SignInPromotionCondition),
 	}
 	queryTask := &QueryTask{}
@@ -270,8 +270,14 @@ func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context,
 				break
 			}
 			// 没生成过奖励的并且满足条件的需要生成
-			generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &cur)
-			generateReward.ConditionIdToCond[cur.ConditionId] = &cond
+			if len(generateReward.CurrencyConditions) > 0 && generateReward.CurrencyConditions[0].PromotionStable.LessThan(cur.PromotionStable) {
+				delete(generateReward.ConditionIdToCond, generateReward.CurrencyConditions[0].ConditionId)
+				generateReward.CurrencyConditions[0] = &cur
+				generateReward.ConditionIdToCond[cur.ConditionId] = &cond
+			} else {
+				generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &cur)
+				generateReward.ConditionIdToCond[cur.ConditionId] = &cond
+			}
 		}
 		if needQueryDeposit {
 			break
@@ -600,8 +606,15 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 			}
 
 			curCond := curCond
-			generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &curCond)
-			generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
+			// 没生成过奖励的并且满足条件的需要生成
+			if len(generateReward.CurrencyConditions) > 0 && generateReward.CurrencyConditions[0].PromotionStable.LessThan(curCond.PromotionStable) {
+				delete(generateReward.ConditionIdToCond, generateReward.CurrencyConditions[0].ConditionId)
+				generateReward.CurrencyConditions[0] = &curCond
+				generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
+			} else {
+				generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &curCond)
+				generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
+			}
 		}
 	}
 	if len(generateReward.CurrencyConditions) == 0 {
