@@ -3,6 +3,8 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
@@ -10,12 +12,12 @@ import (
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/instrument"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/worker"
-	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
@@ -115,7 +117,7 @@ func CreatePromotionTransactionActivity(ctx context.Context, promTrans *model.Pr
 	if err != nil && !utils.IsDuplicateKeyError(err) {
 		return err
 	}
-
+	logic.PromotionTransactionSync(ctx, svcCtx, *promTrans, svcCtx.Kafka)
 	return nil
 }
 

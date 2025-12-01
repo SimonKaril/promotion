@@ -7,7 +7,7 @@ go 1.22.3
 //)
 
 require (
-	git.168tzi.com/cash/common v1.1.172-0.20251017114842-b2d1e3f9016c
+	git.168tzi.com/cash/common v1.1.207-0.20251201010923-7e60feeb7705
 	github.com/jinzhu/copier v0.4.0
 	github.com/pkg/errors v0.9.1
 	github.com/r3labs/diff/v3 v3.0.1
@@ -15,7 +15,6 @@ require (
 	github.com/shopspring/decimal v1.4.0
 	github.com/stretchr/testify v1.10.0
 	github.com/zeromicro/go-zero v1.7.2
-	go.opentelemetry.io/otel/trace v1.30.0
 	go.temporal.io/sdk v1.33.0
 	google.golang.org/grpc v1.67.0
 	google.golang.org/protobuf v1.34.2
@@ -112,6 +111,7 @@ require (
 	go.opentelemetry.io/otel/exporters/zipkin v1.30.0 // indirect
 	go.opentelemetry.io/otel/metric v1.30.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.30.0 // indirect
+	go.opentelemetry.io/otel/trace v1.30.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.3.1 // indirect
 	go.temporal.io/api v1.44.1 // indirect
 	go.uber.org/atomic v1.10.0 // indirect

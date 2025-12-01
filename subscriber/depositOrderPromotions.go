@@ -3,6 +3,8 @@ package subscriber
 import (
 	"context"
 	"encoding/json"
+	"sort"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -12,6 +14,7 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
 	"git.168tzi.com/cash/promotion/workflows"
@@ -21,7 +24,6 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/client"
 	"gorm.io/gorm"
-	"sort"
 )
 
 func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err error) {
@@ -231,6 +233,9 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 	}, promotionTransactionDao, joinRecordDao)
 	if err != nil {
 		return err
+	}
+	for _, transcation := range transactions {
+		logic.PromotionTransactionSync(ctx, p.svcCtx, *transcation, p.bk)
 	}
 	return nil
 }

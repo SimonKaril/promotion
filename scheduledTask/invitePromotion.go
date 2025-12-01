@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
+	"time"
+
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
@@ -13,6 +16,7 @@ import (
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/promEnum"
@@ -22,8 +26,6 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
 	"gorm.io/datatypes"
-	"sort"
-	"time"
 )
 
 type invitePromotion struct {
@@ -323,6 +325,8 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 			return err
 		}
 	}
+
+	logic.PromotionTransactionSync(ctx, t.svcCtx, *txn, t.kafkaBroker)
 	return t.sendReward(ctx, txn.TransactionId, param.InviterId)
 }
 
