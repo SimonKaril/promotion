@@ -3,9 +3,12 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
@@ -13,7 +16,6 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"time"
 )
 
 const (
@@ -119,7 +121,7 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 	}
 	var resp *cashFlow.GrantPromotionResponse
 
-	return resp, svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
+	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
 		func() error {
 			err = svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)
 			return err
@@ -135,6 +137,10 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 			return err
 		},
 	})
+	if err == nil {
+		logic.PromotionTransactionSync(ctx, svcCtx, *txn, svcCtx.Kafka)
+	}
+	return resp, err
 }
 
 func getSignInDisbursementKey(rewardId, userId int64) string {

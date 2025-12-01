@@ -3,6 +3,9 @@ package workflows
 import (
 	"context"
 	"encoding/json"
+	"sort"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -11,14 +14,13 @@ import (
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"gorm.io/gorm"
-	"sort"
-	"time"
 )
 
 func processPromotion(ctx context.Context, promo *model.Promotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {
@@ -282,6 +284,9 @@ func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.D
 			return err
 		},
 	}, promotionTransactionDao, joinRecordDao)
+	for _, transcation := range transactions {
+		logic.PromotionTransactionSync(ctx, svcCtx, *transcation, svcCtx.Kafka)
+	}
 
 	return resp, err
 }

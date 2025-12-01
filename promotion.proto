@@ -968,6 +968,15 @@ message GetPromotionBaseInfoResponse {
     Promotion prom = 2;
 }
 
+message ListPromotionBaseInfoRequest {
+    repeated int64 promotionIds = 1;
+}
+
+message ListPromotionBaseInfoResponse {
+    BaseResponse baseResp = 1;
+    repeated Promotion proms = 2;
+}
+
 message CreateExternalPromotionRequest {//活动内容，独特的一个活动
     PromotionCreate promotion = 1;
     string redirectUrlA = 2;//弃用
@@ -1440,6 +1449,7 @@ service promotion {
     rpc JoinPromotion (JoinPromotionRequest) returns (BaseResponse);
     rpc QuitPromotion (QuitPromotionRequest) returns (QuitPromotionResponse);
     rpc GetPromotionBaseInfo (GetPromotionBaseInfoRequest) returns (GetPromotionBaseInfoResponse);
+    rpc ListPromotionBaseInfo (ListPromotionBaseInfoRequest) returns (ListPromotionBaseInfoResponse);
     rpc CreateExternalPromotion (CreateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
     rpc UpdateExternalPromotion (UpdateExternalPromotionRequest) returns (CreateExternalPromotionResponse);
     rpc ChangeUserLotteryTimes (ChangeUserLotteryTimesRequest) returns (ChangeUserLotteryTimesResponse);

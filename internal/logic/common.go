@@ -7,10 +7,14 @@ import (
 	"math/rand"
 	"time"
 
+	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/internal/types"
 
+	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/common/utils"
 	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
@@ -416,4 +420,48 @@ func getLastSignedIndex(signDays int64) int {
 		}
 	}
 	return last
+}
+
+func PromotionTransactionSync(ctx context.Context, svcCtx *svc.ServiceContext, promotionTransaction model.PromotionTransaction, bk broker.Broker) {
+	usersClient := users.NewUsersClient(svcCtx.UsersCli.Conn())
+	userInfo, err := usersClient.GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: promotionTransaction.UserId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId  error! user(%+v) err(%+v)", promotionTransaction.UserId, err)
+		return
+	}
+	if userInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId  error! user(%+v) resp(%+v)", promotionTransaction.UserId, userInfo.BaseResp)
+		return
+	}
+	cmpInfo, err := usersClient.GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userInfo.User.CompanyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId  error! user(%+v) err(%+v)", promotionTransaction.CompanyId, err)
+		return
+	}
+	if cmpInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetUserInfoByUserId  error! user(%+v) resp(%+v)", promotionTransaction.CompanyId, cmpInfo.BaseResp)
+		return
+	}
+	msg := mqMsg.PromotionTransactionSync{
+		PromotionId:   promotionTransaction.PromotionId,
+		PromotionType: int8(mqMsg.PromotionType_Promotion),
+		CompanyId:     userInfo.User.CompanyId,
+		AgentId:       userInfo.User.AgentId,
+		UserId:        promotionTransaction.UserId,
+		UserType:      int8(userInfo.User.UserType),
+		Currency:      promotionTransaction.Currency,
+		Amount:        promotionTransaction.Amount,
+		CreateTime:    utils.GetLocationFormatTime(cmpInfo.CompanyExtra.Timezone, promotionTransaction.CreateTime),
+		TransactionID: promotionTransaction.TransactionId,
+	}
+	bytes, _ := json.Marshal(msg)
+	header := map[string]string{kafka.TraceIdKey: trace.GetTraceIdFromContext(ctx)}
+	go func() {
+		if _, _, err := bk.PublishRawJson(mqMsg.TopicPromotionTransaction, &broker.Message{
+			Header: header,
+			Body:   bytes,
+		}); err != nil {
+			logx.WithContext(ctx).Errorf("logic.PromotionTransactionSync sends to kafka  error! msg(%+v) err(%+v)", msg, err)
+		}
+	}()
 }

@@ -12,6 +12,7 @@ import (
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -104,6 +105,7 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 			if err != nil {
 				return err
 			}
+			logic.PromotionTransactionSync(ctx, p.svcCtx, *promTrans, p.bk)
 		}
 	}
 	return nil
