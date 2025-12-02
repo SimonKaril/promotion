@@ -496,9 +496,6 @@ func signInPromotionRewardDto(reward *model.UserSignInReward) *promotion.Promoti
 		UpdaterId:                        reward.UpdaterID,
 		ProcessTime:                      reward.ProcessTime,
 	}
-	if reward.ExpireTime <= time.Now().UnixMilli() {
-		r.AwardStatus = promotion.SignInAwardStatus_SignInAwardStatusExpired
-	}
 
 	return r
 }
