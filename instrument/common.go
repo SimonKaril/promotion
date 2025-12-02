@@ -8,6 +8,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/base"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 	"runtime/debug"
 	"time"
@@ -146,7 +147,7 @@ func RandString(l int) string {
 func SafeRun(fn func()) {
 	defer func() {
 		if r := recover(); r != nil {
-			fmt.Printf("[PANIC] %v\n", r)
+			logx.Errorf("SafeRun [PANIC] %v\n", r)
 			debug.PrintStack()
 		}
 	}()
