@@ -211,8 +211,13 @@ func (l *SignInCronJob) getGenerateRewardAndQueryTasks(ctx context.Context, reco
 		rec := rec
 		prom := promIdToProm[rec.PromotionID]
 		subDay := putils.CalculateTimeDayDifference(rec.CreateTime, time.Now().UnixMilli(), companyIdToTimezone[rec.CompanyID].String())
-		if (int32(subDay) != prom.Extra.Data().SignInPeriod || int32(subDay) > prom.Extra.Data().SignInPeriod) && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
-			//当前签到周期还没结束(并且仅当当前签到周期结束的下一天内会计算）就略过
+		if int32(subDay) > prom.Extra.Data().SignInPeriod && !l.svcCtx.Config.Cronjob.SignInFastGenerate {
+			rec.AwardGenerated = promEnum.SignInAwardProcessed
+			needUpdateRecord = append(needUpdateRecord, rec)
+			continue
+		}
+		if int32(subDay) < prom.Extra.Data().SignInPeriod {
+			//当前签到周期还没结束就略过
 			continue
 		}
 		// 如果是手动签到只要签到任务完成所有的condition都可能已完成
@@ -254,30 +259,31 @@ func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context,
 		CurrencyConditions: make([]*model.SignInConditionCurrency, 0, 1),
 		ConditionIdToCond:  make(map[int64]*model.SignInPromotionCondition),
 	}
+	curToCurrencyConditionMap := make(map[string]*model.SignInConditionCurrency)
 	queryTask := &QueryTask{}
 
 	needQueryDeposit := false
 	for _, cond := range prom.SignInPromotionConditionList {
 		cond := cond
 		for _, cur := range cond.CurrencyAmountInfoList {
-			cur := cur
-			if _, ok := curConditionIdMap[cur.Id]; !ok { //如果已经生成过奖励则不需要再次生成
+			curCond := cur
+			if _, ok := curConditionIdMap[curCond.Id]; !ok { //如果已经生成过奖励则不需要再次生成
 				continue
 			}
 			//只要有一个需要query，所有的cond都需要query，这里只需要query最大的，因为是否query是根据活动来的，如果不需要query则不要完成 充值/下注任务可以直接生成奖励
-			if !cur.TotalAmountRequire.Equal(decimal.Zero) || !cur.AmountRequire.Equal(decimal.Zero) || !cur.TotalFlowAmountRequire.Equal(decimal.Zero) {
+			if !curCond.TotalAmountRequire.Equal(decimal.Zero) || !curCond.AmountRequire.Equal(decimal.Zero) || !curCond.TotalFlowAmountRequire.Equal(decimal.Zero) {
 				needQueryDeposit = true
 				break
 			}
 			// 没生成过奖励的并且满足条件的需要生成
-			if len(generateReward.CurrencyConditions) > 0 && generateReward.CurrencyConditions[0].PromotionStable.LessThan(cur.PromotionStable) {
-				delete(generateReward.ConditionIdToCond, generateReward.CurrencyConditions[0].ConditionId)
-				generateReward.CurrencyConditions[0] = &cur
-				generateReward.ConditionIdToCond[cur.ConditionId] = &cond
-			} else {
-				generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &cur)
-				generateReward.ConditionIdToCond[cur.ConditionId] = &cond
+			if lastCurCond, ok := curToCurrencyConditionMap[curCond.Currency]; ok {
+				if lastCurCond.PromotionStable.GreaterThanOrEqual(curCond.PromotionStable) {
+					continue
+				}
+				delete(generateReward.ConditionIdToCond, lastCurCond.ConditionId)
 			}
+			curToCurrencyConditionMap[curCond.Currency] = &curCond
+			generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
 		}
 		if needQueryDeposit {
 			break
@@ -307,6 +313,12 @@ func (l *SignInCronJob) getManualSignInQueryAndGenerateData(ctx context.Context,
 		logx.WithContext(ctx).Infof("getManualSignInQueryAndGenerateData end, rec:%+v, queryTask:%+v", rec, queryTask)
 		return nil, queryTask
 	}
+
+	for _, curCond := range curToCurrencyConditionMap {
+		curCond := curCond
+		generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, curCond)
+	}
+
 	logx.WithContext(ctx).Infof("getManualSignInQueryAndGenerateData end, rec:%+v, generateReward:%+v", rec, generateReward)
 	return generateReward, nil
 }
@@ -530,6 +542,7 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 		CurrencyConditions: make([]*model.SignInConditionCurrency, 0),
 		ConditionIdToCond:  make(map[int64]*model.SignInPromotionCondition),
 	}
+	curToCurrencyConditionMap := make(map[string]*model.SignInConditionCurrency)
 
 	for _, cond := range prom.SignInPromotionConditionList {
 		days := cond.TotalAmountRequireDateRangeLimit
@@ -607,16 +620,22 @@ func validUserDepositTaskStatus(ctx context.Context, rec *model.UserSignInRecord
 
 			curCond := curCond
 			// 没生成过奖励的并且满足条件的需要生成
-			if len(generateReward.CurrencyConditions) > 0 && generateReward.CurrencyConditions[0].PromotionStable.LessThan(curCond.PromotionStable) {
-				delete(generateReward.ConditionIdToCond, generateReward.CurrencyConditions[0].ConditionId)
-				generateReward.CurrencyConditions[0] = &curCond
-				generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
-			} else {
-				generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, &curCond)
-				generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
+			if lastCurCond, ok := curToCurrencyConditionMap[curCond.Currency]; ok {
+				if lastCurCond.PromotionStable.GreaterThanOrEqual(curCond.PromotionStable) {
+					continue
+				}
+				delete(generateReward.ConditionIdToCond, lastCurCond.ConditionId)
 			}
+			curToCurrencyConditionMap[curCond.Currency] = &curCond
+			generateReward.ConditionIdToCond[curCond.ConditionId] = &cond
 		}
 	}
+
+	for _, curCond := range curToCurrencyConditionMap {
+		curCond := curCond
+		generateReward.CurrencyConditions = append(generateReward.CurrencyConditions, curCond)
+	}
+
 	if len(generateReward.CurrencyConditions) == 0 {
 		logx.WithContext(ctx).Infof("validUserDepositTaskStatus end, rec:%+v, generateReward:nil", rec)
 		return nil

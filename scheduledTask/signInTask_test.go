@@ -19,9 +19,9 @@ import (
 
 //测试condition 97 2天 98 4天
 //总充值     总流水       单笔最大            活动奖励
-//97 CNY,0.000000,2000.000000,100.000000,200.000000
+//97 CNY,0.000000,2000.000000,100.000000,202.000000
 //97 USDT,1000.000000,2000.000000,0.000000,200.000000
-//98 USDT,0.000000,2001.000000,101.000000,200.000000
+//98 USDT,0.000000,2001.000000,101.000000,204.000000
 //98 CNY,1001.000000,2001.000000,0.000000,200.000000
 
 func TestSignTaskJob(t *testing.T) {
@@ -140,7 +140,7 @@ func checkRecords(records []*model.UserSignInRecord, t *testing.T) error {
 	if rec3.AwardGenerated != promEnum.SignInAwardGenerated {
 		t.Errorf("award:%d generated not generated", rec3.UserID)
 	}
-	if len(rec3.Extra.Data().CurrencyConditionIds) != 4 {
+	if len(rec3.Extra.Data().CurrencyConditionIds) != 2 {
 		t.Errorf("award:%d %v extra process error", rec3.UserID, rec3.Extra.Data())
 	}
 	t.Logf("4 checkRecords %v", rec4)
