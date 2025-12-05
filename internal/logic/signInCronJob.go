@@ -81,11 +81,9 @@ func NewSignInCronJob(svcCtx *svc.ServiceContext) *SignInCronJob {
 
 func (l *SignInCronJob) Execute(ctx context.Context, records []*model.UserSignInRecord, debug bool) {
 	logx.WithContext(ctx).Infof("SignInTask execute begin: %+v", records)
-	userIdToPromId := make(map[int64]int64)
 	promIdSet := make(map[int64]struct{})
 	companyIdSet := make(map[int64]struct{})
 	for _, record := range records {
-		userIdToPromId[record.ID] = record.UserID
 		promIdSet[record.PromotionID] = struct{}{}
 		companyIdSet[record.CompanyID] = struct{}{}
 	}
