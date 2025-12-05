@@ -334,6 +334,11 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 		}
 	}
 
+	orderAmount := order.Amount
+	if depositProm.Extra.Data().LimitAmountFlow {
+		orderAmount = getDepositPromotionCashAmountForAmountFlow(condition, conditionCurrency, order)
+	}
+
 	reward := &PromotionReward{
 		PromotionMode:          depositProm.Promotion.Mode,
 		Amount:                 promAmount,
@@ -341,7 +346,7 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 		BonusRequireAmountFlow: promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier),
 		GameTypeList:           depositProm.Promotion.GameTypeList,
 		MergeOrderAmount:       depositProm.Promotion.Mode == promotion.PromotionMode_PromotionModeGame,
-		ExtraRequireAmountFlow: order.Amount.Mul(condition.CashRequireAmountFlowMultiplier),
+		ExtraRequireAmountFlow: orderAmount.Mul(condition.CashRequireAmountFlowMultiplier),
 		TransactionId:          order.MerchantUniqueOrderId,
 		ConditionId:            condition.Id,
 		ConditionCurrencyId:    conditionCurrency.Id,
@@ -350,6 +355,19 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 		PromotionKey:           int32(promotion.PromotionType_PromotionTypeDeposit),
 	}
 	return reward, nil
+}
+
+func getDepositPromotionCashAmountForAmountFlow(condition *model.DepositPromotionCondition, conditionCurrency *model.DepositConditionCurrency, order *mqMsg.DepositOrder) decimal.Decimal {
+	if conditionCurrency.PromotionStable.GreaterThan(decimal.Zero) {
+		return order.Amount
+	}
+
+	maxAmount := conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	amount := order.Amount
+	if maxAmount.LessThanOrEqual(amount) {
+		amount = maxAmount
+	}
+	return amount
 }
 
 func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.FirstDepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string, joinRecord *model.UserJoinRecord) (*PromotionReward, error) {
@@ -431,13 +449,18 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 		promAmount = conditionCurrency.PromotionMaxLimit
 	}
 
+	orderAmount := order.Amount
+	if firstDepositProm.Extra.Data().LimitAmountFlow {
+		orderAmount = getFirstPromotionCashAmountForAmountFlow(condition, conditionCurrency, order)
+	}
+
 	reward.PromotionMode = firstDepositProm.Promotion.Mode
 	reward.Amount = promAmount
 	reward.PromotionId = firstDepositProm.Promotion.Id
 	reward.BonusRequireAmountFlow = promAmount.Mul(condition.PromotionRequireAmountFlowMultiplier)
 	reward.GameTypeList = firstDepositProm.Promotion.GameTypeList
 	reward.MergeOrderAmount = firstDepositProm.Promotion.Mode == promotion.PromotionMode_PromotionModeGame
-	reward.ExtraRequireAmountFlow = order.Amount.Mul(condition.CashRequireAmountFlowMultiplier)
+	reward.ExtraRequireAmountFlow = orderAmount.Mul(condition.CashRequireAmountFlowMultiplier)
 	reward.TransactionId = order.MerchantUniqueOrderId
 	reward.ConditionId = condition.Id
 	reward.ConditionCurrencyId = conditionCurrency.Id
@@ -446,6 +469,19 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 	reward.PromotionKey = int32(promotion.PromotionType_PromotionTypeFirstDeposit)
 
 	return &reward, nil
+}
+
+func getFirstPromotionCashAmountForAmountFlow(condition *model.FirstDepositPromotionCondition, conditionCurrency *model.FirstDepositConditionCurrency, order *mqMsg.DepositOrder) decimal.Decimal {
+	if conditionCurrency.PromotionStable.GreaterThan(decimal.Zero) {
+		return order.Amount
+	}
+
+	maxAmount := conditionCurrency.PromotionMaxLimit.Div(condition.PromotionPercent.Div(decimal.NewFromInt(100)))
+	amount := order.Amount
+	if maxAmount.LessThanOrEqual(amount) {
+		amount = maxAmount
+	}
+	return amount
 }
 
 func lookupFirstDepositPromotionCondition(ctx context.Context, order *mqMsg.DepositOrder, firstDepositProm *model.FirstDepositPromotion) (*model.FirstDepositPromotionCondition, *model.FirstDepositConditionCurrency) {
