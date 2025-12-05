@@ -28,7 +28,7 @@ func (s *SignInRecordOperator) BatchSave(ctx context.Context, records []*model.U
 
 func (s *SignInRecordOperator) GetNotGenerateData(ctx context.Context, scopes ...Scopef) ([]*model.UserSignInRecord, error) {
 	data := make([]*model.UserSignInRecord, 0)
-	return data, s.GetSessionContext(ctx).Where("award_generated = ?", promEnum.SignInAwardNotProcess).Find(&data).Error
+	return data, s.GetSessionContext(ctx).Scopes(UnScoped()).Where("award_generated = ?", promEnum.SignInAwardNotProcess).Find(&data).Error
 }
 
 func (s *SignInRecordOperator) Del(ctx context.Context, record *model.UserSignInRecord) error {

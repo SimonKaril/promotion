@@ -1,0 +1,1 @@
+ALTER TABLE `user_sign_in_record` ADD COLUMN `delete_time` BIGINT NOT NULL DEFAULT 0 COMMENT '创建时间';

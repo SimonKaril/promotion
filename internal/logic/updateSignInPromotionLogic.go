@@ -149,7 +149,7 @@ func (l *UpdateSignInPromotionLogic) validatePromotionRequest(in *promotion.Upda
 	if promo.Promotion.Key != int32(promotion.PromotionType_PromotionTypeSignIn) {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
-	startTime, response := GetValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
+	startTime, response := GetSignInValidatedUpdateEventStart(l.ctx, in.Promotion.EventStart, in.Promotion.EventEnd, &promo.Promotion)
 	if response != nil {
 		return response
 	}

@@ -51,7 +51,6 @@ func TestSignTaskJob(t *testing.T) {
 	if _, err := insertTestSQL(ctx, svcCtx); err != nil {
 		t.Fatal(err)
 	}
-	//获取record中为0或3的用户，判断最近一次周期的数据，失败的任务放到redis里定时去查
 	records, err := svcCtx.Dao.SignInRecordDao().GetNotGenerateData(ctx)
 	if err != nil {
 		logx.WithContext(ctx).Infof("signInPromotionTask GetNotGenerateData error: %v", err)
@@ -72,8 +71,10 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		PromotionID: 10,
 		SignDays:    1,
 		Extra:       datatypes.NewJSONType(model.UserSignInRecordExtra{CurrencyConditionIds: []int64{101}}),
-		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
-		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
+		AutoTimeStamp: model.AutoTimeStamp{
+			CreateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+			UpdateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+		},
 	}
 	//97 两天 1000 2000 100
 	rec2 := model.UserSignInRecord{ //97 cond 双币完成
@@ -82,8 +83,10 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		PromotionID: 10,
 		SignDays:    4,
 		Extra:       datatypes.NewJSONType(model.UserSignInRecordExtra{CurrencyConditionIds: []int64{101}}),
-		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
-		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
+		AutoTimeStamp: model.AutoTimeStamp{
+			CreateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+			UpdateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+		},
 	}
 
 	rec3 := model.UserSignInRecord{ //97 98 cond都完成
@@ -92,8 +95,10 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		PromotionID: 10,
 		SignDays:    4,
 		Extra:       datatypes.NewJSONType(model.UserSignInRecordExtra{}),
-		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
-		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
+		AutoTimeStamp: model.AutoTimeStamp{
+			CreateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+			UpdateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+		},
 	}
 
 	rec4 := model.UserSignInRecord{ //97 cond 完成CNY
@@ -102,8 +107,10 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		PromotionID: 10,
 		SignDays:    4,
 		Extra:       datatypes.NewJSONType(model.UserSignInRecordExtra{}),
-		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
-		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
+		AutoTimeStamp: model.AutoTimeStamp{
+			CreateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+			UpdateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+		},
 	}
 
 	rec5 := model.UserSignInRecord{ //98 cond 完成USDT
@@ -112,8 +119,10 @@ func insertTestSQL(ctx context.Context, svcCtx *svc.ServiceContext) ([]*model.Us
 		PromotionID: 10,
 		SignDays:    4,
 		Extra:       datatypes.NewJSONType(model.UserSignInRecordExtra{}),
-		CreateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
-		UpdateTime:  time.Now().AddDate(0, 0, -4).UnixMilli(),
+		AutoTimeStamp: model.AutoTimeStamp{
+			CreateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+			UpdateTime: time.Now().AddDate(0, 0, -4).UnixMilli(),
+		},
 	}
 	records := []*model.UserSignInRecord{&rec1, &rec2, &rec3, &rec4, &rec5}
 	err := svcCtx.Dao.SignInRecordDao().BatchSave(ctx, records)
