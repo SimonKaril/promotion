@@ -124,6 +124,8 @@ type (
 	ListPromotionBaseInfoResponse                = promotion.ListPromotionBaseInfoResponse
 	ListPromotionByTransactionIdsRequest         = promotion.ListPromotionByTransactionIdsRequest
 	ListPromotionByTransactionIdsResponse        = promotion.ListPromotionByTransactionIdsResponse
+	ListPromotionExternalRequest                 = promotion.ListPromotionExternalRequest
+	ListPromotionExternalResponse                = promotion.ListPromotionExternalResponse
 	ListPromotionRequest                         = promotion.ListPromotionRequest
 	ListPromotionResponse                        = promotion.ListPromotionResponse
 	ListValidPromotionRequest                    = promotion.ListValidPromotionRequest
@@ -194,6 +196,7 @@ type (
 		GetPromotion(ctx context.Context, in *GetPromotionRequest, opts ...grpc.CallOption) (*GetPromotionResponse, error)
 		DeletePromotionRefer(ctx context.Context, in *DeletePromotionReferRequest, opts ...grpc.CallOption) (*DeletePromotionReferResponse, error)
 		ListPromotion(ctx context.Context, in *ListPromotionRequest, opts ...grpc.CallOption) (*ListPromotionResponse, error)
+		ListPromotionExternal(ctx context.Context, in *ListPromotionExternalRequest, opts ...grpc.CallOption) (*ListPromotionExternalResponse, error)
 		DrawLuckyWheel(ctx context.Context, in *DrawLuckyWheelRequest, opts ...grpc.CallOption) (*DrawLuckyWheelResponse, error)
 		ListInteractivePromotions(ctx context.Context, in *ListInteractivePromotionsRequest, opts ...grpc.CallOption) (*ListInteractivePromotionResponse, error)
 		GetLuckyWheelUserSpins(ctx context.Context, in *GetLuckyWheelUserSpinsRequest, opts ...grpc.CallOption) (*GetLuckyWheelUserSpinsResponse, error)
@@ -297,6 +300,11 @@ func (m *defaultPromotionZrpcClient) DeletePromotionRefer(ctx context.Context, i
 func (m *defaultPromotionZrpcClient) ListPromotion(ctx context.Context, in *ListPromotionRequest, opts ...grpc.CallOption) (*ListPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.ListPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ListPromotionExternal(ctx context.Context, in *ListPromotionExternalRequest, opts ...grpc.CallOption) (*ListPromotionExternalResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ListPromotionExternal(ctx, in, opts...)
 }
 
 func (m *defaultPromotionZrpcClient) DrawLuckyWheel(ctx context.Context, in *DrawLuckyWheelRequest, opts ...grpc.CallOption) (*DrawLuckyWheelResponse, error) {
