@@ -65,7 +65,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		var err error
 		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
 			func() error {
-				go l.RecordOperationLog(in, manualSignIn, signDays, signInRecord.PromotionID)
+				go l.RecordOperationLog(in, manualSignIn, signDays, prom.PromotionId)
 				return nil
 			},
 			func() error {
