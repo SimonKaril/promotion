@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -58,9 +60,14 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 		res.Message = svcErr.ErrorMysqlTxt
 		return res, nil
 	}
+	manualSignIn := prom.Extra.Data().ManualSignIn
 	f := func(signDays, id int64, del bool) (*promotion.BaseResponse, error) {
 		var err error
 		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
+			func() error {
+				go l.RecordOperationLog(in, manualSignIn, signDays, prom.PromotionId)
+				return nil
+			},
 			func() error {
 				if del {
 					err = l.svcCtx.Dao.SignInRecordDao().Del(l.ctx, &model.UserSignInRecord{ID: id})
@@ -149,4 +156,25 @@ func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 
 	return nil, nil
+}
+
+func (l *SignInLogic) RecordOperationLog(in *promotion.SignInRequest, manualSignIn bool, signDays, promotionId int64) {
+	actionContent := "参加签到送"
+	if manualSignIn {
+		actionContent += fmt.Sprintf("-立即签到(%d)", signDays)
+	} else {
+		actionContent += "-立即开始签到"
+	}
+
+	go instrument.RecordOperationLog(l.ctx, l.svcCtx, instrument.RecordLogContext{
+		Origin:        map[string]interface{}{},
+		Updated:       map[string]interface{}{"活动类型": "签到送", "活动ID": promotionId},
+		Action:        opsLog.ActionType_ADD,
+		FirstModule:   opsLog.FirstModule_PROMOTION,
+		SecondModule:  "每日签到",
+		ActionContent: actionContent,
+		RpcApi:        "promotion.SignIn",
+		TargetUserId:  in.UserId,
+		PassFetch:     true,
+	})
 }
