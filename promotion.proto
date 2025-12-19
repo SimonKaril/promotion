@@ -255,6 +255,7 @@ message ListPromotionRequest {
     bool ShowNonExpired = 4; //false全部的活动 true有效期内的活动
     repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
     int32 memberType = 6; //用户类型 1直属 2代理
+    repeated int64 promotionIds = 7; // 指定查询的活动ID列表
 }
 
 message ListPromotionResponse {

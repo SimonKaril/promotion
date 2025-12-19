@@ -234,9 +234,8 @@ func (c *promotionClient) ListPromotion(ctx context.Context, in *ListPromotionRe
 }
 
 func (c *promotionClient) ListPromotionExternal(ctx context.Context, in *ListPromotionExternalRequest, opts ...grpc.CallOption) (*ListPromotionExternalResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListPromotionExternalResponse)
-	err := c.cc.Invoke(ctx, Promotion_ListPromotionExternal_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, Promotion_ListPromotionExternal_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
