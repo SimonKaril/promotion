@@ -2,11 +2,12 @@ package logic
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/instrument"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -40,6 +41,9 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	}
 	if in.MemberType != 0 {
 		scopes = append(scopes, instrument.WithMemberTypes(in.MemberType))
+	}
+	if len(in.PromotionIds) > 0 {
+		scopes = append(scopes, db.PromotionIdsScope(in.PromotionIds))
 	}
 
 	list, total, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
