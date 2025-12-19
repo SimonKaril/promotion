@@ -24,6 +24,10 @@ type SignInLogic struct {
 	logx.Logger
 }
 
+func (l *SignInLogic) GetSvcCtx() *svc.ServiceContext {
+	return l.svcCtx
+}
+
 func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogic {
 	return &SignInLogic{
 		ctx:    ctx,
@@ -34,6 +38,16 @@ func NewSignInLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SignInLogi
 
 func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseResponse, error) {
 	res := successResp()
+	// 加锁
+	redisLock, err := utils.CommonLock(l, l.ctx, getSignInKey(in.UserId))
+	if err != nil {
+		l.Errorf("try to lock user:%d, CommonLock error(%v)", in.UserId, err)
+		res.Code = svcErr.SvcErrorTryAgain
+		res.Message = svcErr.ErrorTryAgainTxt
+		return res, nil
+	}
+	defer utils.Unlock(l.ctx, redisLock)
+
 	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
 	if err != nil {
 		res.Code = svcErr.SvcErrorMysql
@@ -104,6 +118,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	lastSignTime := time.UnixMilli(signInRecord.CreateTime).AddDate(0, 0, int(signInRecord.SignDays-1))
 	firstSignDaySub := utils.CalculateTimeDayDifference(signInRecord.CreateTime, time.Now().UnixMilli(), in.Timezone)
 	lastSignDaySub := utils.CalculateTimeDayDifference(lastSignTime.UnixMilli(), time.Now().UnixMilli(), in.Timezone)
+	l.Infof("User:%d Sign in, lastSignTime: %s, firstSignDaySub: %d, lastSignDaySub: %d", in.UserId, lastSignTime, firstSignDaySub, lastSignDaySub)
 	if prom.Extra.Data().ManualSignIn { //如果是手动签，判断是否要重启周期
 		if lastSignDaySub == 0 { //重复签到，直接返回
 			return res, nil
@@ -122,6 +137,10 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 
 		return res, nil
 	}
+}
+
+func getSignInKey(userId int64) string {
+	return fmt.Sprintf("sign-in:user:%d", userId)
 }
 
 func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, memberType int32, bankType string) (*model.SignInPromotion, error) {
