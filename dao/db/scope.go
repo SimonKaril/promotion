@@ -2,6 +2,7 @@ package db
 
 import (
 	"fmt"
+
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -126,6 +127,12 @@ func PromotionKeyInScope(key []int32) Scopef {
 func PromotionCompanyScope(companyId int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("`company_id` = ?", companyId)
+	}
+}
+
+func PromotionIdsScope(ids []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`id` IN (?)", ids)
 	}
 }
 
