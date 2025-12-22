@@ -359,6 +359,12 @@ func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromot
 
 func getDepositPromotionCashAmountForAmountFlow(condition *model.DepositPromotionCondition, conditionCurrency *model.DepositConditionCurrency, order *mqMsg.DepositOrder) decimal.Decimal {
 	if conditionCurrency.PromotionStable.GreaterThan(decimal.Zero) {
+		if conditionCurrency.TotalAmountRequire.GreaterThan(decimal.Zero) {
+			return conditionCurrency.TotalAmountRequire
+		}
+		if conditionCurrency.AmountRequire.GreaterThan(decimal.Zero) && order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
+			return conditionCurrency.AmountRequire
+		}
 		return order.Amount
 	}
 
@@ -473,6 +479,9 @@ func applyFirstDepositPromotion(ctx context.Context, firstDepositProm *model.Fir
 
 func getFirstPromotionCashAmountForAmountFlow(condition *model.FirstDepositPromotionCondition, conditionCurrency *model.FirstDepositConditionCurrency, order *mqMsg.DepositOrder) decimal.Decimal {
 	if conditionCurrency.PromotionStable.GreaterThan(decimal.Zero) {
+		if conditionCurrency.AmountRequire.GreaterThan(decimal.Zero) && order.Amount.GreaterThanOrEqual(conditionCurrency.AmountRequire) {
+			return conditionCurrency.AmountRequire
+		}
 		return order.Amount
 	}
 
