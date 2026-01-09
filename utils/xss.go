@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/microcosm-cc/bluemonday"
@@ -14,7 +15,7 @@ import (
 var (
 	titlePolicy = bluemonday.StrictPolicy()
 	linkPolicy  = bluemonday.StrictPolicy()
-	descPolicy  = bluemonday.StrictPolicy()
+	descPolicy  = newDescPolicy()
 )
 
 // SanitizeLocalizedContent performs XSS-safe sanitization on the fields of
@@ -193,4 +194,15 @@ func optionEnabled(fo *descriptorpb.FieldOptions, name string) bool {
 		}
 	}
 	return false
+}
+
+func newDescPolicy() *bluemonday.Policy {
+	p := bluemonday.UGCPolicy()
+	p.AllowLists()
+	p.AllowTables()
+	p.AllowStyling()
+	p.AllowAttrs("style").OnElements("span", "p")
+	p.AllowStyles("color").Matching(regexp.MustCompile("(?i)^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$")).Globally()
+	p.AllowAttrs("class", "open", "data-tips", "xmlns", "width", "height", "viewBox", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "cx", "cy", "r", "d")
+	return p
 }
