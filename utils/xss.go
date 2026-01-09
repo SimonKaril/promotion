@@ -14,7 +14,7 @@ import (
 var (
 	titlePolicy = bluemonday.StrictPolicy()
 	linkPolicy  = bluemonday.StrictPolicy()
-	descPolicy  = bluemonday.UGCPolicy()
+	descPolicy  = bluemonday.StrictPolicy()
 )
 
 // SanitizeLocalizedContent performs XSS-safe sanitization on the fields of
