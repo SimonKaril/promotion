@@ -14,7 +14,7 @@ import (
 var (
 	titlePolicy = bluemonday.StrictPolicy()
 	linkPolicy  = bluemonday.StrictPolicy()
-	descPolicy  = bluemonday.UGCPolicy()
+	descPolicy  = bluemonday.StrictPolicy()
 )
 
 // SanitizeLocalizedContent performs XSS-safe sanitization on the fields of
@@ -25,7 +25,7 @@ func SanitizeLocalizedContent(c *promotion.LocalizedContent) {
 	}
 	//c.Title = titlePolicy.Sanitize(c.Title)
 	//c.ImageLink = linkPolicy.Sanitize(c.ImageLink)
-	c.Description = titlePolicy.Sanitize(c.Description)
+	c.Description = descPolicy.Sanitize(c.Description)
 }
 
 // SanitizeLocalizedContentsMap sanitizes every LocalizedContent value in the map.
