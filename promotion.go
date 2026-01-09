@@ -3,8 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
+
 	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/promotion/internal/config"
+	"git.168tzi.com/cash/promotion/internal/middleware"
 	"git.168tzi.com/cash/promotion/internal/server"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/scheduledTask"
@@ -67,7 +69,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
-	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor)
+	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor, middleware.NewSanitizeUnaryInterceptor())
 	defer s.Stop()
 	logx.DisableStat()
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
