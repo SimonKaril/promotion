@@ -25,7 +25,7 @@ func SanitizeLocalizedContent(c *promotion.LocalizedContent) {
 	}
 	//c.Title = titlePolicy.Sanitize(c.Title)
 	//c.ImageLink = linkPolicy.Sanitize(c.ImageLink)
-	c.Description = descPolicy.Sanitize(c.Description)
+	c.Description = titlePolicy.Sanitize(c.Description)
 }
 
 // SanitizeLocalizedContentsMap sanitizes every LocalizedContent value in the map.
