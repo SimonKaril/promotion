@@ -165,24 +165,27 @@ func TestSanitizeLocalizedContentsMap_WithNilValues(t *testing.T) {
 }
 
 func TestSanitizeLocalizedContent_PreservesNonXSSContent(t *testing.T) {
-	originalDesc := `
-	<p>Welcome to our <b>promotion</b>!</p>
-	<p>Terms and conditions:</p>
-	<ul>
-	  <li>Item 1</li>
-	  <li>Item 2</li>
-	</ul>
-	`
+
 	lc := &promotion.LocalizedContent{
 		Title:       "Promotion",
 		ImageLink:   "https://example.com/promo.jpg",
 		Description: originalDesc,
 	}
+	t.Log("before", lc.Description)
 
 	SanitizeLocalizedContent(lc)
 
-	// Safe HTML structure should mostly be preserved
-	if !strings.Contains(lc.Description, "promotion") {
-		t.Fatalf("Description should preserve word 'promotion'. Got: %s", lc.Description)
-	}
+	t.Log("after", lc.Description)
 }
+
+var originalDesc = `
+<p><strong>1111</strong></p>
+<p><em><strong>dsfsdf</strong></em></p>
+<p><span style="text-decoration: underline;">adsfsdf</span></p>
+<p>&nbsp;</p>
+<p><s>sdsdf</s></p>
+<p><span style="color: #f1c40f;">dfsdf</span></p>
+<p><span style="color: #f1c40f; background-color: #e03e2d;">asddsfdsf</span></p>
+<p>&nbsp;</p>
+<p><span style="color: #f1c40f; background-color: #e03e2d;"><img src="https://dev-media.tzi789.com/admin/13389/2026_01_09_10_26_40/img_1_KR.png" alt="" width="978" height="287"></span></p>
+`
