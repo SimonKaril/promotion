@@ -26,7 +26,7 @@ func SanitizeLocalizedContent(c *promotion.LocalizedContent) {
 	}
 	//c.Title = titlePolicy.Sanitize(c.Title)
 	//c.ImageLink = linkPolicy.Sanitize(c.ImageLink)
-	c.Description = descPolicy.Sanitize(c.Description)
+	c.Description = restoreGreater(descPolicy.Sanitize(c.Description))
 }
 
 // SanitizeLocalizedContentsMap sanitizes every LocalizedContent value in the map.
@@ -167,12 +167,21 @@ func sanitizeByFieldOptions(fd protoreflect.FieldDescriptor, in string) string {
 
 	// search uninterpreted options for our names
 	if optionEnabled(fo, "sanitize_html") {
-		return descPolicy.Sanitize(in)
+		return restoreGreater(descPolicy.Sanitize(in))
 	}
 	if optionEnabled(fo, "sanitize_text") {
-		return titlePolicy.Sanitize(in)
+		return restoreGreater(titlePolicy.Sanitize(in))
 	}
 	return in
+}
+
+// restoreGreater converts the HTML entity &gt; back to literal '>' while
+// leaving other entities (like &lt;) escaped for safety.
+func restoreGreater(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ReplaceAll(s, "&gt;", ">")
 }
 
 func optionEnabled(fo *descriptorpb.FieldOptions, name string) bool {
