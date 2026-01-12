@@ -180,6 +180,7 @@ func TestSanitizeLocalizedContent_PreservesNonXSSContent(t *testing.T) {
 
 var originalDesc = `
 <p><strong>1111</strong></p>
+<p><strong>>test</strong></p>
 <p><em><strong>dsfsdf</strong></em></p>
 <p><span style="text-decoration: underline;">adsfsdf</span></p>
 <p>&nbsp;</p>
