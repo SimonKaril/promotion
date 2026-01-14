@@ -45,6 +45,9 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if len(in.PromotionIds) > 0 {
 		scopes = append(scopes, db.PromotionIdsScope(in.PromotionIds))
 	}
+	if in.Key != 0 {
+		scopes = append(scopes, db.PromotionKeyScope(in.Key))
+	}
 
 	list, total, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)
 	if err != nil {

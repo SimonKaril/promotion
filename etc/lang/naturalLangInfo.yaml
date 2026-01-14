@@ -1,0 +1,311 @@
+PromotionTypeTitleMap:
+  PromotionTypeDeposit:
+    en-US: "Deposit Gift"
+    zh-CN: "充值送"
+    vi-VN: "Quà tặng tiền gửi"
+    ms-MY: "Isi semula"
+    ko-KR: "재충전"
+
+  PromotionTypeFirstDeposit:
+    en-US: "First Deposit Gift"
+    zh-CN: "首存送"
+    vi-VN: "Quà tặng tiền gửi đầu tiên"
+    ms-MY: "Bonus deposit pertama"
+    ko-KR: "첫 입금 보너스"
+
+  PromotionTypeRegister:
+    en-US: "Register Gift"
+    zh-CN: "注册送"
+    vi-VN: "Đăng ký quà tặng"
+    ms-MY: "Daftar dan terima"
+    ko-KR: "등록하고 받으세요"
+
+  PromotionTypeExternal:
+    en-US: "Activity Content"
+    zh-CN: "活动内容"
+    vi-VN: "Nội dung hoạt động"
+    ms-MY: "Kandungan Aktiviti"
+    ko-KR: "이벤트 내용"
+    
+  PromotionTypeInvite:
+    en-US: "Invite Gift"
+    zh-CN: "推荐好友"
+    vi-VN: "Quà tặng mời"
+    ms-MY: "Mengesyorkan rakan"
+    ko-KR: "친구에게 추천하기"
+
+  PromotionTypeLuckyWheel:
+    en-US: "Lucky Wheel Gift"
+    zh-CN: "转盘抽奖"
+    vi-VN: "Vòng quay may mắn"
+    ms-MY: "Cabutan Roda"
+    ko-KR: "휠 드로우"
+
+  PromotionTypeSignIn:
+    en-US: "Sign-in Gift"
+    zh-CN: "签到送"
+    vi-VN: "Quà đăng nhập"
+    ms-MY: "Hadiah daftar masuk"
+    ko-KR: "출석 선물"
+
+PromotionTypeMap:
+  en-US: "Promotion Type"
+  zh-CN: "活动类型"
+  vi-VN: "Loại khuyến mãi"
+  ms-MY: "Jenis Aktiviti"
+  ko-KR: "활동 유형"
+
+ActivityTypeTitleMap:
+  ActivityTypeInterestTreasure:
+    en-US: "Interest Treasure"
+    zh-CN: "利息宝"
+    vi-VN: "Ví sinh lãi"
+    ms-MY: "Interest Treasure"
+    ko-KR: "이자型 보상"
+
+  ActivityTypeNewUserTasks:
+    en-US: "New User Tasks"
+    zh-CN: "新手任务"
+    vi-VN: "Nhiệm vụ tân thủ"
+    ms-MY: "Tugasan Pengguna Baharu"
+    ko-KR: "신규 사용자 미션"
+
+  ActivityTypeDailyTasks:
+    en-US: "Daily Tasks"
+    zh-CN: "每日任务"
+    vi-VN: "Nhiệm vụ hằng ngày"
+    ms-MY: "Tugasan Harian"
+    ko-KR: "일일 미션"
+
+  ActivityTypeWeeklyTasks:
+    en-US: "Weekly Tasks"
+    zh-CN: "每周任务"
+    vi-VN: "Nhiệm vụ hàng tuần"
+    ms-MY: "Tugasan Mingguan"
+    ko-KR: "주간 미션"
+
+  ActivityTypeMysteriousCharacter:
+    en-US: "Mysterious Character"
+    zh-CN: "神秘人物"
+    vi-VN: "Nhân vật bí ẩn"
+    ms-MY: "Watak Misteri"
+    ko-KR: "미스터리 캐릭터"
+
+  ActivityTypeTreasureChestTasks:
+    en-US: "Treasure Chest Tasks"
+    zh-CN: "宝箱任务"
+    vi-VN: "Nhiệm vụ rương báu"
+    ms-MY: "Tugasan Peti Harta"
+    ko-KR: "보물 상자 미션"
+
+
+ActivityTaskTitleMap:
+  ActivityTypeRegisterAccount:
+    en-US: "Register Account"
+    zh-CN: "注册账号"
+    vi-VN: "Đăng ký tài khoản"
+    ms-MY: "Daftar Akaun"
+    ko-KR: "계정 등록"
+
+  ActivityTypeRegisterAndFirstDeposit:
+    en-US: "Register & First Deposit"
+    zh-CN: "注册首存"
+    vi-VN: "Đăng ký & Nạp tiền lần đầu"
+    ms-MY: "Daftar & Deposit Pertama"
+    ko-KR: "가입 및 첫 입금"
+
+  ActivityTypeFirstInstallAndLoginApp:
+    en-US: "First time downloading, installing and logging into the APP"
+    zh-CN: "首次下载安装并登录APP"
+    vi-VN: "Tải, Cài đặt & Đăng nhập ứng dụng lần đầu"
+    ms-MY: "Muat Turun, Pasang & Log Masuk APP Kali Pertama"
+    ko-KR: "앱 최초 다운로드·설치 및 로그인"
+
+  ActivityTypeBindBankCardFirstTime:
+    en-US: "Bind Bank Card for the First Time"
+    zh-CN: "首次绑定银行卡"
+    vi-VN: "Liên kết thẻ ngân hàng lần đầu"
+    ms-MY: "Ikat Kad Bank Kali Pertama"
+    ko-KR: "은행 카드 최초 연동"
+
+  ActivityTypeBindCryptoFirstTime:
+    en-US: "Bind Cryptocurrency for the First Time"
+    zh-CN: "首次绑定数字货币"
+    vi-VN: "Liên kết tài khoản tiền điện tử lần đầu"
+    ms-MY: "Ikat Mata Wang Kripto Kali Pertama"
+    ko-KR: "암호화폐 최초 연동"
+
+  ActivityTypeAddWithdrawalAccount:
+    en-US: "Add Withdrawal Account"
+    zh-CN: "添加提现账户"
+    vi-VN: "Thêm tài khoản rút tiền"
+    ms-MY: "Tambah Akaun Pengeluaran"
+    ko-KR: "출금 계좌 추가"
+
+  ActivityTypeSetWithdrawalPassword:
+    en-US: "Set Withdrawal Password"
+    zh-CN: "设置取款密码"
+    vi-VN: "Cài đặt mật khẩu rút tiền"
+    ms-MY: "Tetapkan Kata Laluan Pengeluaran"
+    ko-KR: "출금 비밀번호 설정"
+
+  ActivityTypeFirstWithdrawal:
+    en-US: "First Withdrawal"
+    zh-CN: "首次提现"
+    vi-VN: "Rút tiền lần đầu"
+    ms-MY: "Pengeluaran Kali Pertama"
+    ko-KR: "첫 출금"
+
+  ActivityTypeSetBirthday:
+    en-US: "Set Birthday"
+    zh-CN: "设置生日"
+    vi-VN: "Cài đặt ngày sinh"
+    ms-MY: "Tetapkan Tarikh Lahir"
+    ko-KR: "생일 설정"
+
+  ActivityTypeSetAvatar:
+    en-US: "Set Avatar"
+    zh-CN: "设置头像"
+    vi-VN: "Cài đặt ảnh đại diện"
+    ms-MY: "Tetapkan Gambar Profil"
+    ko-KR: "프로필 이미지 설정"
+
+  ActivityTypeSetSecurityQuestions:
+    en-US: "Set Security Questions"
+    zh-CN: "设置密保"
+    vi-VN: "Cài đặt câu hỏi bảo mật"
+    ms-MY: "Tetapkan Soalan Keselamatan"
+    ko-KR: "보안 질문 설정"
+
+  ActivityTypeSaveDesktopShortcut:
+    en-US: "Save Desktop Shortcut"
+    zh-CN: "保存桌面快捷方式"
+    vi-VN: "Lưu lối tắt màn hình chính"
+    ms-MY: "Simpan Pintasan Desktop"
+    ko-KR: "바탕화면 바로가기 저장"
+
+  ActivityTypeSetGoogleAuthenticator:
+    en-US: "Set Google Authenticator"
+    zh-CN: "设置Google验证器"
+    vi-VN: "Cài đặt Google Authenticator"
+    ms-MY: "Tetapkan Google Authenticator"
+    ko-KR: "Google 인증기 설정"
+
+  ActivityTypeAddSocialMediaAccount:
+    en-US: "Add Any Social Media Account"
+    zh-CN: "添加任意社交账号"
+    vi-VN: "Thêm tài khoản mạng xã hội bất kỳ"
+    ms-MY: "Tambah Akaun Media Sosial Mana-mana"
+    ko-KR: "소셜 계정 추가"
+
+  ActivityTypeSMSVerification:
+    en-US: "SMS Verification"
+    zh-CN: "短信验证"
+    vi-VN: "Xác thực SMS"
+    ms-MY: "Pengesahan SMS"
+    ko-KR: "SMS 인증"
+
+  ActivityTypeEmailVerification:
+    en-US: "Email Verification"
+    zh-CN: "邮箱验证"
+    vi-VN: "Xác thực Email"
+    ms-MY: "Pengesahan Emel"
+    ko-KR: "이메일 인증"
+
+  ActivityTypeBindThirdPartyQuickLogin:
+    en-US: "Bind Third-Party Quick Login"
+    zh-CN: "绑定第三方快捷登录"
+    vi-VN: "Liên kết đăng nhập nhanh bên thứ ba"
+    ms-MY: "Ikatan Log Masuk Pihak Ketiga"
+    ko-KR: "타사 간편 로그인 연동"
+
+  ActivityTypeBindThirdPartyWalletFirstTime:
+    en-US: "Bind Third-Party Wallet for the First Time"
+    zh-CN: "首次绑定三方钱包"
+    vi-VN: "Liên kết ví bên thứ ba lần đầu"
+    ms-MY: "Ikatan Dompet Pihak Ketiga Kali Pertama"
+    ko-KR: "타사 지갑 최초 연동"
+
+  ActivityTypeSaveWebsiteURL:
+    en-US: "Save Website URL"
+    zh-CN: "保存网址"
+    vi-VN: "Lưu địa chỉ website"
+    ms-MY: "Simpan Alamat Laman Web"
+    ko-KR: "웹사이트 주소 저장"
+
+  ActivityTypeSaveOfficialEmail:
+    en-US: "Save Official Email"
+    zh-CN: "保存官方邮箱"
+    vi-VN: "Lưu email chính thức"
+    ms-MY: "Simpan Emel Rasmi"
+    ko-KR: "공식 이메일 저장"
+
+  ActivityTypeCumulativeDeposit:
+    en-US: "Cumulative Deposit"
+    zh-CN: "累计充值"
+    vi-VN: "Tiền nạp tích lũy"
+    ms-MY: "Deposit Terkumpul"
+    ko-KR: "누적 입금"
+
+  ActivityTypeSingleDeposit:
+    en-US: "Single Deposit"
+    zh-CN: "单笔充值"
+    vi-VN: "Một lần nạp"
+    ms-MY: "Deposit Sekali"
+    ko-KR: "단일 입금"
+
+  ActivityTypeCumulativeValidBets:
+    en-US: "Cumulative Valid Bets"
+    zh-CN: "累计有效投注"
+    vi-VN: "Tổng cược hợp lệ tích lũy"
+    ms-MY: "Jumlah Pertaruhan Sah Terkumpul"
+    ko-KR: "누적 유효 베팅 금액"
+
+  ActivityTypeSingleRoundValidBet:
+    en-US: "Single-Round Valid Bet"
+    zh-CN: "单局有效投注"
+    vi-VN: "Cược hợp lệ trong một kỳ"
+    ms-MY: "Pertaruhan Sah Satu Pusingan"
+    ko-KR: "단일 라운드 유효 베팅"
+
+  ActivityTypeSingleRoundProfit:
+    en-US: "Single-Round Profit"
+    zh-CN: "单局盈利"
+    vi-VN: "Lợi nhuận một kỳ"
+    ms-MY: "Keuntungan Satu Pusingan"
+    ko-KR: "단일 라운드 수익"
+
+  ActivityTypeSingleRoundLoss:
+    en-US: "Single-Round Loss"
+    zh-CN: "单局亏损"
+    vi-VN: "Thua lỗ một kỳ"
+    ms-MY: "Kerugian Satu Pusingan"
+    ko-KR: "단일 라운드 손실"
+
+  ActivityTypeCumulativeProfit:
+    en-US: "Cumulative Profit"
+    zh-CN: "累计盈利"
+    vi-VN: "Tổng lợi nhuận tích lũy"
+    ms-MY: "Jumlah Keuntungan Terkumpul"
+    ko-KR: "누积 수익"
+
+  ActivityTypeCumulativeLoss:
+    en-US: "Cumulative Loss"
+    zh-CN: "累计亏损"
+    vi-VN: "Tổng thua lỗ tích lũy"
+    ms-MY: "Jumlah Kerugian Terkumpul"
+    ko-KR: "누적 손실"
+
+  ActivityTypeInviteFriends:
+    en-US: "Invite Friends"
+    zh-CN: "邀请好友"
+    vi-VN: "Giới thiệu bạn bè"
+    ms-MY: "Jemput Rakan"
+    ko-KR: "친구 초대"
+
+  ActivityTypeMysteryGrandPrize:
+    en-US: "Mystery Grand Prize"
+    zh-CN: "神秘大奖"
+    vi-VN: "Giải thưởng bí ẩn"
+    ms-MY: "Hadiah Misteri"
+    ko-KR: "미스터리 보상"

@@ -13,6 +13,7 @@ import (
 )
 
 type (
+	ActivityBaseInfo                             = promotion.ActivityBaseInfo
 	AutoSpinBonus                                = promotion.AutoSpinBonus
 	BaseResponse                                 = promotion.BaseResponse
 	CancelSignInRewardRequest                    = promotion.CancelSignInRewardRequest
@@ -55,8 +56,14 @@ type (
 	GameType                                     = promotion.GameType
 	GameTypeCreate                               = promotion.GameTypeCreate
 	GameTypeUpdate                               = promotion.GameTypeUpdate
+	GetActivityBaseInfoByTransactionIdsRequest   = promotion.GetActivityBaseInfoByTransactionIdsRequest
+	GetActivityBaseInfoByTransactionIdsResponse  = promotion.GetActivityBaseInfoByTransactionIdsResponse
+	GetActivityBaseInfoRequest                   = promotion.GetActivityBaseInfoRequest
+	GetActivityBaseInfoResponse                  = promotion.GetActivityBaseInfoResponse
 	GetAvailableSignInPromotionRequest           = promotion.GetAvailableSignInPromotionRequest
 	GetAvailableSignInPromotionResponse          = promotion.GetAvailableSignInPromotionResponse
+	GetCompanyActivityBaseInfoRequest            = promotion.GetCompanyActivityBaseInfoRequest
+	GetCompanyActivityBaseInfoResponse           = promotion.GetCompanyActivityBaseInfoResponse
 	GetInvitePromotionReportDetailListRequest    = promotion.GetInvitePromotionReportDetailListRequest
 	GetInvitePromotionReportListRequest          = promotion.GetInvitePromotionReportListRequest
 	GetInvitePromotionUserInfoRequest            = promotion.GetInvitePromotionUserInfoRequest
@@ -238,6 +245,10 @@ type (
 		GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error)
 		ReceiveUserSignInReward(ctx context.Context, in *ReceiveUserSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error)
+		// 新加的接口，统一活动管理中的活动和运营管理中的活动
+		GetActivityBaseInfo(ctx context.Context, in *GetActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoResponse, error)
+		GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error)
+		GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -514,4 +525,20 @@ func (m *defaultPromotionZrpcClient) ReceiveUserSignInReward(ctx context.Context
 func (m *defaultPromotionZrpcClient) GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.GetUserSignInRewardItem(ctx, in, opts...)
+}
+
+// 新加的接口，统一活动管理中的活动和运营管理中的活动
+func (m *defaultPromotionZrpcClient) GetActivityBaseInfo(ctx context.Context, in *GetActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetActivityBaseInfo(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetCompanyActivityBaseInfo(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetActivityBaseInfoByTransactionIds(ctx, in, opts...)
 }

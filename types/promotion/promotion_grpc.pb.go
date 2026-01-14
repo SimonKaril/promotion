@@ -74,6 +74,9 @@ const (
 	Promotion_GetSignInPromotionRewardList_FullMethodName        = "/promotion.promotion/GetSignInPromotionRewardList"
 	Promotion_ReceiveUserSignInReward_FullMethodName             = "/promotion.promotion/ReceiveUserSignInReward"
 	Promotion_GetUserSignInRewardItem_FullMethodName             = "/promotion.promotion/GetUserSignInRewardItem"
+	Promotion_GetActivityBaseInfo_FullMethodName                 = "/promotion.promotion/GetActivityBaseInfo"
+	Promotion_GetCompanyActivityBaseInfo_FullMethodName          = "/promotion.promotion/GetCompanyActivityBaseInfo"
+	Promotion_GetActivityBaseInfoByTransactionIds_FullMethodName = "/promotion.promotion/GetActivityBaseInfoByTransactionIds"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -133,6 +136,10 @@ type PromotionClient interface {
 	GetSignInPromotionRewardList(ctx context.Context, in *GetSignInPromotionRewardListRequest, opts ...grpc.CallOption) (*GetSignInPromotionRewardListResponse, error)
 	ReceiveUserSignInReward(ctx context.Context, in *ReceiveUserSignInRewardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	GetUserSignInRewardItem(ctx context.Context, in *GetUserSignInRewardItemRequest, opts ...grpc.CallOption) (*GetUserSignInRewardItemResponse, error)
+	// 新加的接口，统一活动管理中的活动和运营管理中的活动
+	GetActivityBaseInfo(ctx context.Context, in *GetActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoResponse, error)
+	GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error)
+	GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 }
 
 type promotionClient struct {
@@ -620,6 +627,33 @@ func (c *promotionClient) GetUserSignInRewardItem(ctx context.Context, in *GetUs
 	return out, nil
 }
 
+func (c *promotionClient) GetActivityBaseInfo(ctx context.Context, in *GetActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoResponse, error) {
+	out := new(GetActivityBaseInfoResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetActivityBaseInfo_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error) {
+	out := new(GetCompanyActivityBaseInfoResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetCompanyActivityBaseInfo_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error) {
+	out := new(GetActivityBaseInfoByTransactionIdsResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetActivityBaseInfoByTransactionIds_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility
@@ -677,6 +711,10 @@ type PromotionServer interface {
 	GetSignInPromotionRewardList(context.Context, *GetSignInPromotionRewardListRequest) (*GetSignInPromotionRewardListResponse, error)
 	ReceiveUserSignInReward(context.Context, *ReceiveUserSignInRewardRequest) (*BaseResponse, error)
 	GetUserSignInRewardItem(context.Context, *GetUserSignInRewardItemRequest) (*GetUserSignInRewardItemResponse, error)
+	// 新加的接口，统一活动管理中的活动和运营管理中的活动
+	GetActivityBaseInfo(context.Context, *GetActivityBaseInfoRequest) (*GetActivityBaseInfoResponse, error)
+	GetCompanyActivityBaseInfo(context.Context, *GetCompanyActivityBaseInfoRequest) (*GetCompanyActivityBaseInfoResponse, error)
+	GetActivityBaseInfoByTransactionIds(context.Context, *GetActivityBaseInfoByTransactionIdsRequest) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -842,6 +880,15 @@ func (UnimplementedPromotionServer) ReceiveUserSignInReward(context.Context, *Re
 }
 func (UnimplementedPromotionServer) GetUserSignInRewardItem(context.Context, *GetUserSignInRewardItemRequest) (*GetUserSignInRewardItemResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserSignInRewardItem not implemented")
+}
+func (UnimplementedPromotionServer) GetActivityBaseInfo(context.Context, *GetActivityBaseInfoRequest) (*GetActivityBaseInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetActivityBaseInfo not implemented")
+}
+func (UnimplementedPromotionServer) GetCompanyActivityBaseInfo(context.Context, *GetCompanyActivityBaseInfoRequest) (*GetCompanyActivityBaseInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCompanyActivityBaseInfo not implemented")
+}
+func (UnimplementedPromotionServer) GetActivityBaseInfoByTransactionIds(context.Context, *GetActivityBaseInfoByTransactionIdsRequest) (*GetActivityBaseInfoByTransactionIdsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetActivityBaseInfoByTransactionIds not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 
@@ -1810,6 +1857,60 @@ func _Promotion_GetUserSignInRewardItem_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_GetActivityBaseInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetActivityBaseInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetActivityBaseInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetActivityBaseInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetActivityBaseInfo(ctx, req.(*GetActivityBaseInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetCompanyActivityBaseInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCompanyActivityBaseInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetCompanyActivityBaseInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetCompanyActivityBaseInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetCompanyActivityBaseInfo(ctx, req.(*GetCompanyActivityBaseInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetActivityBaseInfoByTransactionIds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetActivityBaseInfoByTransactionIdsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetActivityBaseInfoByTransactionIds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetActivityBaseInfoByTransactionIds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetActivityBaseInfoByTransactionIds(ctx, req.(*GetActivityBaseInfoByTransactionIdsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2028,6 +2129,18 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserSignInRewardItem",
 			Handler:    _Promotion_GetUserSignInRewardItem_Handler,
+		},
+		{
+			MethodName: "GetActivityBaseInfo",
+			Handler:    _Promotion_GetActivityBaseInfo_Handler,
+		},
+		{
+			MethodName: "GetCompanyActivityBaseInfo",
+			Handler:    _Promotion_GetCompanyActivityBaseInfo_Handler,
+		},
+		{
+			MethodName: "GetActivityBaseInfoByTransactionIds",
+			Handler:    _Promotion_GetActivityBaseInfoByTransactionIds_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -24,6 +24,7 @@ type ServiceContext struct {
 	UsersCli     zrpc.Client
 	UserGroupCli zrpc.Client
 	CashFlowCli  zrpc.Client
+	ActivityCli  zrpc.Client
 	Kafka        broker.Broker
 	RDLSource    *dao.RDLSource
 	TemporalCli  client.Client
