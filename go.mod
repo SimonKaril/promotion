@@ -2,7 +2,7 @@ module git.168tzi.com/cash/promotion
 
 go 1.22.3
 
-replace git.168tzi.com/cash/common => ../common
+//replace git.168tzi.com/cash/common => ../common
 
 require (
 	git.168tzi.com/cash/common v1.1.177-0.20260114074053-d6ecdb867863
