@@ -2,12 +2,10 @@ module git.168tzi.com/cash/promotion
 
 go 1.22.3
 
-//replace (
-//	git.168tzi.com/cash/common => ../common
-//)
+replace git.168tzi.com/cash/common => ../common
 
 require (
-	git.168tzi.com/cash/common v1.1.208
+	git.168tzi.com/cash/common v1.1.177-0.20260114062638-734c2ed42b7a
 	github.com/jinzhu/copier v0.4.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/pkg/errors v0.9.1
@@ -19,6 +17,7 @@ require (
 	go.temporal.io/sdk v1.33.0
 	google.golang.org/grpc v1.67.0
 	google.golang.org/protobuf v1.34.2
+	gopkg.in/yaml.v3 v3.0.1
 	gorm.io/datatypes v1.2.6
 	gorm.io/driver/mysql v1.5.7
 	gorm.io/gorm v1.30.0
@@ -134,7 +133,6 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20240930140551-af27646dc61f // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
-	gopkg.in/yaml.v3 v3.0.1 // indirect
 	gorm.io/plugin/opentelemetry v0.1.7 // indirect
 	k8s.io/api v0.31.1 // indirect
 	k8s.io/apimachinery v0.31.1 // indirect

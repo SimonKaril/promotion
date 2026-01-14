@@ -256,6 +256,7 @@ message ListPromotionRequest {
     repeated string userBankTypeList = 5; // 调用接口的用户的银行类型列表
     int32 memberType = 6; //用户类型 1直属 2代理
     repeated int64 promotionIds = 7; // 指定查询的活动ID列表
+    int32 key = 8;//筛选指定活动类型
 }
 
 message ListPromotionResponse {
@@ -1440,6 +1441,63 @@ message GetUserSignInRewardItemResponse {
     PromotionReward reward = 2;
 }
 
+// 请求 - 根据promotionIds运营管理和活动管理中的活动
+message GetActivityBaseInfoRequest {
+    int64 companyId = 1;
+    string language = 2;
+    repeated int64 promotionIds = 3;
+}
+// 响应 - 活动基础信息
+message GetActivityBaseInfoResponse {
+    BaseResponse baseResp = 1;
+    repeated ActivityBaseInfo baseInfo = 2;
+}
+
+message ActivityBaseInfo {
+    int64 id = 2; //活动管理中的活动大类配置ID
+    int64 promotionId = 3;//活动条件Id、利息宝ID、现金的活动ID，当作活动ID用
+    // 需要返回多语言版本
+    string typeTitle = 4;// 在交易记录通过promotionTypeMap获取key的多语言，这里直接返回，活动类型名称
+    string title = 5;    // 在用戶管理获取title的多语言，这里直接返回，任务条件标题/活动标题
+    string activityName = 6;   // 活动大类标题
+    // 1：充值送 2：首充送 3：注册送 4：邀请送 5：轮盘送 6：活动内容 7：签到送
+    // 100：利息宝 101：新手任务 102：每日任务 103：每周任务 104：神秘人物 105：宝箱任务 活动管理中的活动type+100
+    int32 activityType = 7;
+    // 活动管理中的活动类型 0：累计充值，1：单笔充值，2：累计有效投注，3：单局有效投注，4：单局盈利，5：单局亏损，6：累计盈利，7：累计亏损，8：邀请好友，99：神秘大奖
+    // 100：注册账号，101：注册首存，102：首次下载安装并登录APP，103：首次绑定银行卡，104：首次绑定数字货币，105：添加提现账户，106：设置取款密码，107：首次提现，108：设置生日，109：设置头像，110：设置密保，111：保存桌面快捷方式，112：设置Google验证器，113：添加任意社交账号，114：短信验证，115：邮箱验证，116：绑定第三方快捷登录，117：首次绑定三方钱包，118：保存网址，119：保存官方邮箱
+    // 10000：利息宝
+    int32 subActivityType = 8;
+    repeated string currency = 9;      // 币种
+    string annualRate = 10; // 利息宝年利率
+    string amount = 11;    // 任务金额
+    string transactionId = 12; //订单号
+}
+
+// 请求 - 获取公司下面的所有运营管理和活动管理中的活动
+message GetCompanyActivityBaseInfoRequest {
+    int64 companyId = 1;
+    string language = 2;
+}
+
+// 响应 - 活动基础信息
+message GetCompanyActivityBaseInfoResponse {
+    BaseResponse baseResp = 1;
+    repeated ActivityBaseInfo baseInfo = 2;
+}
+
+// 请求 - 根据transactionId获取活动信息
+message GetActivityBaseInfoByTransactionIdsRequest {
+    int64 companyId = 1;
+    string language = 2;
+    repeated string transactionIds = 3;
+}
+
+// 响应 - 活动基础信息
+message GetActivityBaseInfoByTransactionIdsResponse {
+    BaseResponse baseResp = 1;
+    map<string, ActivityBaseInfo> activityMap = 2;
+}
+
 service promotion {
     rpc CreateDepositPromotion (CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
     rpc UpdateDepositPromotion (UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1494,4 +1552,8 @@ service promotion {
     rpc GetSignInPromotionRewardList(GetSignInPromotionRewardListRequest) returns (GetSignInPromotionRewardListResponse);
     rpc ReceiveUserSignInReward(ReceiveUserSignInRewardRequest) returns (BaseResponse);
     rpc GetUserSignInRewardItem(GetUserSignInRewardItemRequest) returns (GetUserSignInRewardItemResponse);
+    // 新加的接口，统一活动管理中的活动和运营管理中的活动
+    rpc GetActivityBaseInfo(GetActivityBaseInfoRequest) returns (GetActivityBaseInfoResponse);
+    rpc GetCompanyActivityBaseInfo(GetCompanyActivityBaseInfoRequest) returns (GetCompanyActivityBaseInfoResponse);
+    rpc GetActivityBaseInfoByTransactionIds(GetActivityBaseInfoByTransactionIdsRequest) returns (GetActivityBaseInfoByTransactionIdsResponse);
 }

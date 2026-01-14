@@ -286,3 +286,19 @@ func (s *PromotionServer) GetUserSignInRewardItem(ctx context.Context, in *promo
 	l := logic.NewGetUserSignInRewardItemLogic(ctx, s.svcCtx)
 	return l.GetUserSignInRewardItem(in)
 }
+
+// 新加的接口，统一活动管理中的活动和运营管理中的活动
+func (s *PromotionServer) GetActivityBaseInfo(ctx context.Context, in *promotion.GetActivityBaseInfoRequest) (*promotion.GetActivityBaseInfoResponse, error) {
+	l := logic.NewGetActivityBaseInfoLogic(ctx, s.svcCtx)
+	return l.GetActivityBaseInfo(in)
+}
+
+func (s *PromotionServer) GetCompanyActivityBaseInfo(ctx context.Context, in *promotion.GetCompanyActivityBaseInfoRequest) (*promotion.GetCompanyActivityBaseInfoResponse, error) {
+	l := logic.NewGetCompanyActivityBaseInfoLogic(ctx, s.svcCtx)
+	return l.GetCompanyActivityBaseInfo(in)
+}
+
+func (s *PromotionServer) GetActivityBaseInfoByTransactionIds(ctx context.Context, in *promotion.GetActivityBaseInfoByTransactionIdsRequest) (*promotion.GetActivityBaseInfoByTransactionIdsResponse, error) {
+	l := logic.NewGetActivityBaseInfoByTransactionIdsLogic(ctx, s.svcCtx)
+	return l.GetActivityBaseInfoByTransactionIds(in)
+}

@@ -24,6 +24,7 @@ type ServiceContext struct {
 	UsersCli     zrpc.Client
 	UserGroupCli zrpc.Client
 	CashFlowCli  zrpc.Client
+	ActivityCli  zrpc.Client
 	Kafka        broker.Broker
 	RDLSource    *dao.RDLSource
 	TemporalCli  client.Client
@@ -79,6 +80,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(0)
 	}
 
+	activityCli, err := zrpc.NewClient(c.ExternalActivityRpc)
+	if err != nil {
+		logx.Errorf("activity rpc err(%+v)", err)
+		panic(0)
+	}
+
 	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
 	if err != nil || !redisCli.Ping() {
 		logx.Errorf("redis connect err(%+v)", err)
@@ -112,6 +119,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		UsersCli:     usersCli,
 		UserGroupCli: userGroupCli,
 		CashFlowCli:  cashFlowCli,
+		ActivityCli:  activityCli,
 		RDLSource:    rdlSource,
 		Kafka:        kafkaBroker,
 		TemporalCli:  cli,
