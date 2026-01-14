@@ -73,5 +73,6 @@ func main() {
 	defer s.Stop()
 	logx.DisableStat()
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
+
 	s.Start()
 }
