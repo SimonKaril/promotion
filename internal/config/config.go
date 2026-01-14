@@ -7,15 +7,16 @@ import (
 
 type Config struct {
 	zrpc.RpcServerConf
-	MysqlConfig  gorm.MysqlConfig
-	Kafka        Kafka
-	GamesRpc     zrpc.RpcClientConf
-	FinanceRpc   zrpc.RpcClientConf
-	UsersRpc     zrpc.RpcClientConf
-	UserGroupRpc zrpc.RpcClientConf
-	CashFlowRpc  zrpc.RpcClientConf
-	Temporal     Temporal
-	Cronjob      Cronjob
+	MysqlConfig         gorm.MysqlConfig
+	Kafka               Kafka
+	GamesRpc            zrpc.RpcClientConf
+	FinanceRpc          zrpc.RpcClientConf
+	UsersRpc            zrpc.RpcClientConf
+	UserGroupRpc        zrpc.RpcClientConf
+	CashFlowRpc         zrpc.RpcClientConf
+	ExternalActivityRpc zrpc.RpcClientConf
+	Temporal            Temporal
+	Cronjob             Cronjob
 }
 
 type Kafka struct {

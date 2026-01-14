@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package activity;
+
+option go_package = "./activity";
+
+message ListRequest {
+  int64  companyId = 1;
+}
+
+message ListByIdsRequest {
+  int64  companyId = 1;
+  repeated int64 ids = 2;
+}
+
+message ListByTransactionIdsRequest {
+  int64  companyId = 1;
+  repeated string ids = 2;
+}
+
+message BaseResponse {
+  int32 code = 1; // 状态码
+  string message = 2; // 消息
+}
+
+message ListBaseInfoResponse {
+  BaseResponse baseResp = 1;
+  repeated BaseInfo items = 2;
+}
+
+message BaseInfo {
+  // 活动大类配置id
+  int64 id = 1;
+  // 活动条件配置
+  int64 configId = 2;
+  // 活动大类标题
+  string activityName = 3;
+  // 活动条件标题
+  string conditionName = 4;
+  // 0：利息宝 1：新手任务 2：每日任务 3：每周任务 4：神秘人物 5：宝箱任务
+  int32 taskType = 5;
+  // 活动类型 0：累计充值，1：单笔充值，2：累计有效投注，3：单局有效投注，4：单局盈利，5：单局亏损，6：累计盈利，7：累计亏损，8：邀请好友，99：神秘大奖
+  // 100：注册账号，101：注册首存，102：首次下载安装并登录APP，103：首次绑定银行卡，104：首次绑定数字货币，105：添加提现账户，106：设置取款密码，107：首次提现，108：设置生日，109：设置头像，110：设置密保，111：保存桌面快捷方式，112：设置Google验证器，113：添加任意社交账号，114：短信验证，115：邮箱验证，116：绑定第三方快捷登录，117：首次绑定三方钱包，118：保存网址，119：保存官方邮箱
+  // 1000：活跃度达到指定值
+  // 10000：利息宝
+  int32 subTaskType = 6;
+  // 关联交易id
+  string transactionId = 7;
+}
+
+message ListBaoDetailResponse {
+  BaseResponse baseResp = 1;
+  repeated BaoDetail detail = 2;
+}
+
+message BaoDetail {
+  // 主键ID
+  int64 id = 1;
+  // 当前币种
+  string currency = 2;
+  // 年利率
+  string annualRate = 3;
+  // 最低存入金额
+  string minAmount = 4;
+  // 利息稽核倍数
+  int32 fillTimes = 5;
+  // 结算周期（分钟）
+  int32 settleMinCycle = 6;
+  // 是否当天实时领取
+  bool claimRealtime = 7;
+  // 利息封顶周期个数
+  int32 maxBonusCycle = 8;
+  // 奖金稽核指定平台 0不限制 1仅限勾选平台
+  int32 fillPlatformType = 9;
+  // 指定平台（大类-平台-游戏，多个英文逗号分隔）
+  string fillPlatforms = 10;
+  // 会员层级
+  string memberLevel = 11;
+  // 公司ID
+  int64 companyId = 12;
+}
+
+message ListTaskDetailResponse {
+  BaseResponse baseResp = 1;
+  repeated TaskDetail detail = 2;
+}
+
+message TaskDetail {
+  // 主键ID
+  int64 id = 1;
+  // 奖励币种
+  string currency = 2;
+  // 任务目标
+  int32 taskType = 3;
+  // 任务金额
+  string amount = 4;
+  // 是否固定奖励
+  bool fixedBonus = 7;
+  // 固定奖励金额
+  string fixedBonusAmount = 8;
+  // 最小奖励金额
+  string minBonusAmount = 9;
+  // 最大奖励金额
+  string maxBonusAmount = 10;
+  // 期望奖励金额
+  string expBonusAmount = 11;
+  // 奖金稽核指定平台 0不限制 1仅限勾选平台
+  int32 fillPlatformType = 12;
+  // 指定平台（平台-游戏）
+  string fillPlatforms = 13;
+  // 活跃度
+  int32 score = 14;
+  // 公司ID
+  int64 companyId = 15;
+}
+
+service Activity {
+  // 获取公司下所有活动
+  rpc ListAllActivity(ListRequest) returns (ListBaseInfoResponse);
+  // 根据transactionIds获取活动信息
+  rpc ListBaseInfoByTransactionIds(ListByTransactionIdsRequest) returns (ListBaseInfoResponse);
+  // 根据活动ids获取活动信息
+  rpc ListBaseInfoByIds(ListByIdsRequest) returns (ListBaseInfoResponse);
+  // 根据利息宝配置id查询配置详情
+  rpc QueryBaoDetailById(ListByIdsRequest) returns (ListBaoDetailResponse);
+  // 根据任务配置id查询配置详情
+  rpc QueryTaskDetailById(ListByIdsRequest) returns (ListTaskDetailResponse);
+}

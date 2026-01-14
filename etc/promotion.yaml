@@ -61,6 +61,12 @@ CashFlowRpc:
       - etcd:2379
     Key: cash.cashFlow.rpc
 
+ExternalActivityRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: external-cash.core.rpc
+
 Telemetry:
   Name: cash.promotion.rpc
   Endpoint: http://jaeger:14268/api/traces
