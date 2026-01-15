@@ -5,7 +5,7 @@ go 1.22.3
 //replace git.168tzi.com/cash/common => ../common
 
 require (
-	git.168tzi.com/cash/common v1.1.177-0.20260114074053-d6ecdb867863
+	git.168tzi.com/cash/common v1.1.177-0.20260115080819-7ac251caaf1d
 	github.com/jinzhu/copier v0.4.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/pkg/errors v0.9.1
