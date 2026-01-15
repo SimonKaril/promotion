@@ -2,7 +2,8 @@ package logic
 
 import (
 	"context"
-	"git.168tzi.com/cash/common/protocol/activity"
+
+	activity "git.168tzi.com/cash/common/protocol/bonus"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"

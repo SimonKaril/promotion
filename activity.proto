@@ -1,9 +1,7 @@
 syntax = "proto3";
 
-package activity;
-
-option go_package = "./activity";
-
+package bonus;
+option go_package = "./promotion";
 message ListRequest {
   int64  companyId = 1;
 }
