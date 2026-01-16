@@ -88,8 +88,8 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 	}
 
 	var (
-		interestResp *activity.ListBaoDetailResponse
-		taskResp     *activity.ListTaskDetailResponse
+		interestResp = new(activity.ListBaoDetailResponse)
+		taskResp     = new(activity.ListTaskDetailResponse)
 		err          error
 	)
 	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task req param, items:%+v, c:%v,l:%v ", items, companyId, language)
