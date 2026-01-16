@@ -1,10 +1,11 @@
 package base
 
 import (
+	"os"
+
 	"git.168tzi.com/cash/common/utils"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gopkg.in/yaml.v3"
-	"os"
 )
 
 var (
@@ -18,10 +19,10 @@ var (
 )
 
 type NaturalLanguageInfo struct {
-	ActivityTaskTitleMap  map[string]map[string]string
-	ActivityTypeTitleMap  map[string]map[string]string
-	PromotionTypeTitleMap map[string]map[string]string
-	PromotionTypeMap      map[string]map[string]string
+	ActivityTaskTitleMap  map[string]map[string]string `yaml:"ActivityTaskTitleMap"`
+	ActivityTypeTitleMap  map[string]map[string]string `yaml:"ActivityTypeTitleMap"`
+	PromotionTypeTitleMap map[string]map[string]string `yaml:"PromotionTypeTitleMap"`
+	PromotionTypeMap      map[string]string            `yaml:"PromotionTypeMap"`
 }
 
 func NaturalLangInit() {
@@ -38,10 +39,11 @@ func NaturalLangInit() {
 
 	file, err := os.ReadFile(naturalFile)
 	if err == nil {
-		err = yaml.Unmarshal(file, LanguageInfo)
+		err = yaml.Unmarshal(file, &LanguageInfo)
 		if err != nil {
 			logx.Errorf("yaml.Unmarshal Error: %v", err)
 		}
+		logx.Infof("NaturalLang Init Success :%+v", LanguageInfo)
 	} else {
 		logx.Errorf("Load NaturalLanguageInfo Key Error: %v", err)
 	}
