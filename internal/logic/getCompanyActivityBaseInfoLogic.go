@@ -92,7 +92,7 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 		taskResp     *activity.ListTaskDetailResponse
 		err          error
 	)
-
+	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task req param, items:%+v, c:%v,l:%v ", items, companyId, language)
 	err = func() error {
 		if len(interestIds) == 0 {
 			return nil
@@ -105,9 +105,10 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 			logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById error: %v", err)
 			return err
 		}
-		logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById resp: %+v", interestResp)
+		logx.WithContext(l.GetCtx()).Infof("QueryBaoDetailById resp: %+v", interestResp)
 		return err
 	}()
+	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo interest resp: %+v", interestResp)
 	if err != nil {
 		return nil, packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 	}
@@ -126,6 +127,7 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 		logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById resp: %+v", taskResp)
 		return err
 	}()
+	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task resp: %+v", taskResp)
 
 	if err != nil {
 		return nil, packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
