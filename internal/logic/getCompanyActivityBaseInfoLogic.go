@@ -88,9 +88,13 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 	}
 
 	var (
-		interestResp *activity.ListBaoDetailResponse
-		taskResp     *activity.ListTaskDetailResponse
-		err          error
+		interestResp = &activity.ListBaoDetailResponse{
+			BaseResp: &activity.BaseResponse{Code: svcErr.Success},
+		}
+		taskResp = &activity.ListTaskDetailResponse{
+			BaseResp: &activity.BaseResponse{Code: svcErr.Success},
+		}
+		err error
 	)
 	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task req param, items:%+v, c:%v,l:%v ", items, companyId, language)
 	err = func() error {
