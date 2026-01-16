@@ -12,6 +12,7 @@ import (
 	"git.168tzi.com/cash/promotion/internal/types"
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/zeromicro/go-zero/core/mr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -47,12 +48,14 @@ func (l *GetCompanyActivityBaseInfoLogic) GetCompanyActivityBaseInfo(in *promoti
 		return res, nil
 	}
 	if allActivity.BaseResp != nil && allActivity.BaseResp.Code != svcErr.Success {
+		l.Errorf("GetCompanyActivityBaseInfo error: %+v", allActivity.BaseResp)
 		res.BaseResp = packageBaseResponse(allActivity.BaseResp.Code, allActivity.BaseResp.Message)
 		return res, nil
 	}
 
 	activities, resp := GetActivityDetailInfo(l, allActivity.Items, in.CompanyId, in.Language)
 	if resp != nil {
+		l.Errorf("GetCompanyActivityBaseInfo error: %+v", resp)
 		res.BaseResp = resp
 		return res, nil
 	}
@@ -97,45 +100,42 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 		err error
 	)
 	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task req param, items:%+v, c:%v,l:%v ", items, companyId, language)
-	err = func() error {
-		if len(interestIds) == 0 {
-			return nil
-		}
-		interestResp, err = activity.NewActivityClient(l.GetSvcCtx().ActivityCli.Conn()).QueryBaoDetailById(l.GetCtx(), &activity.ListByIdsRequest{
-			CompanyId: companyId,
-			Ids:       interestIds,
-		})
-		if err != nil {
-			logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById error: %v", err)
+	err = mr.Finish(
+		func() error {
+			if len(interestIds) == 0 {
+				return nil
+			}
+			interestResp, err = activity.NewActivityClient(l.GetSvcCtx().ActivityCli.Conn()).QueryBaoDetailById(l.GetCtx(), &activity.ListByIdsRequest{
+				CompanyId: companyId,
+				Ids:       interestIds,
+			})
+			if err != nil {
+				logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById error: %v", err)
+				return err
+			}
+			logx.WithContext(l.GetCtx()).Infof("QueryBaoDetailById resp: %+v", interestResp)
 			return err
-		}
-		logx.WithContext(l.GetCtx()).Infof("QueryBaoDetailById resp: %+v", interestResp)
-		return err
-	}()
-	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo interest resp: %+v", interestResp)
-	if err != nil {
-		return nil, packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
-	}
-	err = func() error {
-		if len(taskIds) == 0 {
-			return nil
-		}
-		taskResp, err = activity.NewActivityClient(l.GetSvcCtx().ActivityCli.Conn()).QueryTaskDetailById(l.GetCtx(), &activity.ListByIdsRequest{
-			CompanyId: companyId,
-			Ids:       taskIds,
-		})
-		if err != nil {
-			logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById error: %v", err)
+		},
+		func() error {
+			if len(taskIds) == 0 {
+				return nil
+			}
+			taskResp, err = activity.NewActivityClient(l.GetSvcCtx().ActivityCli.Conn()).QueryTaskDetailById(l.GetCtx(), &activity.ListByIdsRequest{
+				CompanyId: companyId,
+				Ids:       taskIds,
+			})
+			if err != nil {
+				logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById error: %v", err)
+				return err
+			}
+			logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById resp: %+v", taskResp)
 			return err
-		}
-		logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById resp: %+v", taskResp)
-		return err
-	}()
-	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task resp: %+v", taskResp)
+		})
 
 	if err != nil {
 		return nil, packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 	}
+	logx.WithContext(l.GetCtx()).Infof("GetActivityDetailInfo task resp: %+v", taskResp)
 	if taskResp.BaseResp.Code != svcErr.Success {
 		return nil, packageBaseResponse(taskResp.BaseResp.Code, taskResp.BaseResp.Message)
 	}
@@ -183,18 +183,16 @@ func PromotionListToActivityList(proms []model.Promotion, language string) []*pr
 func PromotionToActivity(prom *model.Promotion, language string) *promotion.ActivityBaseInfo {
 	return &promotion.ActivityBaseInfo{
 		PromotionId:  prom.Id,
-		TypeTitle:    GetPromotionTypeByLanguage(promotion.PromotionType(prom.Key), language),
+		TypeTitle:    GetPromotionTypeByLanguage(language),
 		Title:        GetPromotionTitleByLanguage(prom.Extra.Data(), language),
 		Currency:     prom.CurrencyCode,
 		ActivityType: prom.Key,
 	}
 }
 
-func GetPromotionTypeByLanguage(key promotion.PromotionType, language string) string {
-	if keyMap, ok := base.LanguageInfo.PromotionTypeMap[GetPromotionKeyString(key)]; ok {
-		if v, ok := keyMap[language]; ok {
-			return v
-		}
+func GetPromotionTypeByLanguage(language string) string {
+	if v, ok := base.LanguageInfo.PromotionTypeMap[language]; ok {
+		return v
 	}
 
 	return promEnum.Unknown
