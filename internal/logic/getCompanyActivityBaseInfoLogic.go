@@ -108,6 +108,7 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 				logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById error: %v", err)
 				return err
 			}
+			logx.WithContext(l.GetCtx()).Errorf("QueryBaoDetailById resp: %+v", interestResp)
 			return err
 		},
 		func() error {
@@ -122,6 +123,7 @@ func GetActivityDetailInfo(l types.Logic, items []*activity.BaseInfo, companyId 
 				logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById error: %v", err)
 				return err
 			}
+			logx.WithContext(l.GetCtx()).Errorf("QueryTaskDetailById resp: %+v", taskResp)
 			return err
 		},
 	)
