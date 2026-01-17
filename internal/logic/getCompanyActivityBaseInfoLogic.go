@@ -39,6 +39,7 @@ func NewGetCompanyActivityBaseInfoLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetCompanyActivityBaseInfoLogic) GetCompanyActivityBaseInfo(in *promotion.GetCompanyActivityBaseInfoRequest) (*promotion.GetCompanyActivityBaseInfoResponse, error) {
+	l.Infof("GetCompanyActivityBaseInfo, req:%+v", in)
 	res := &promotion.GetCompanyActivityBaseInfoResponse{BaseResp: successResp()}
 	allActivity, err := activity.NewActivityClient(l.svcCtx.ActivityCli.Conn()).ListAllActivity(l.ctx, &activity.ListRequest{CompanyId: in.CompanyId})
 	if err != nil {
@@ -46,6 +47,7 @@ func (l *GetCompanyActivityBaseInfoLogic) GetCompanyActivityBaseInfo(in *promoti
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt)
 		return res, nil
 	}
+	l.Infof("GetCompanyActivityBaseInfo, external resp:%+v", allActivity)
 	if allActivity.BaseResp != nil && allActivity.BaseResp.Code != svcErr.Success {
 		res.BaseResp = packageBaseResponse(allActivity.BaseResp.Code, allActivity.BaseResp.Message)
 		return res, nil
