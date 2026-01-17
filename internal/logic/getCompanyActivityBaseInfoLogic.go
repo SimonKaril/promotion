@@ -47,12 +47,14 @@ func (l *GetCompanyActivityBaseInfoLogic) GetCompanyActivityBaseInfo(in *promoti
 		return res, nil
 	}
 	if allActivity.BaseResp != nil && allActivity.BaseResp.Code != svcErr.Success {
+		l.Errorf("GetCompanyActivityBaseInfo error: %+v", allActivity.BaseResp)
 		res.BaseResp = packageBaseResponse(allActivity.BaseResp.Code, allActivity.BaseResp.Message)
 		return res, nil
 	}
 
 	activities, resp := GetActivityDetailInfo(l, allActivity.Items, in.CompanyId, in.Language)
 	if resp != nil {
+		l.Errorf("GetCompanyActivityBaseInfo error: %+v", resp)
 		res.BaseResp = resp
 		return res, nil
 	}
