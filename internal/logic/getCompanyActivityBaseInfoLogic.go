@@ -184,10 +184,20 @@ func PromotionToActivity(prom *model.Promotion, language string) *promotion.Acti
 	return &promotion.ActivityBaseInfo{
 		PromotionId:  prom.Id,
 		TypeTitle:    GetPromotionTypeByLanguage(language),
+		ActivityName: GetPromotionTypeTitleByLanguage(promotion.PromotionType(prom.Key), language),
 		Title:        GetPromotionTitleByLanguage(prom.Extra.Data(), language),
 		Currency:     prom.CurrencyCode,
 		ActivityType: prom.Key,
 	}
+}
+
+func GetPromotionTypeTitleByLanguage(key promotion.PromotionType, language string) string {
+	if keyMap, ok := base.LanguageInfo.PromotionTypeTitleMap[GetPromotionKeyString(key)]; ok {
+		if v, ok := keyMap[language]; ok {
+			return v
+		}
+	}
+	return promEnum.Unknown
 }
 
 func GetPromotionTypeByLanguage(language string) string {

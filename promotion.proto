@@ -1457,9 +1457,9 @@ message ActivityBaseInfo {
     int64 id = 2; //活动管理中的活动大类配置ID
     int64 promotionId = 3;//活动条件Id、利息宝ID、现金的活动ID，当作活动ID用
     // 需要返回多语言版本
-    string typeTitle = 4;// 在交易记录通过promotionTypeMap获取key的多语言，这里直接返回，活动类型名称
+    string typeTitle = 4;// 活动类型名称 多语言版本
     string title = 5;    // 在用戶管理获取title的多语言，这里直接返回，任务条件标题/活动标题
-    string activityName = 6;   // 活动大类标题
+    string activityName = 6;   // 活动大类标题  外部活动和内部活动共用
     // 1：充值送 2：首充送 3：注册送 4：邀请送 5：轮盘送 6：活动内容 7：签到送
     // 100：利息宝 101：新手任务 102：每日任务 103：每周任务 104：神秘人物 105：宝箱任务 活动管理中的活动type+100
     int32 activityType = 7;

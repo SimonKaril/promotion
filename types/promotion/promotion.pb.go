@@ -13925,7 +13925,7 @@ type ActivityBaseInfo struct {
 	Id          int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`                   //活动管理中的活动大类配置ID
 	PromotionId int64 `protobuf:"varint,3,opt,name=promotionId,proto3" json:"promotionId,omitempty"` //活动条件Id、利息宝ID、现金的活动ID，当作活动ID用
 	// 需要返回多语言版本
-	TypeTitle    string `protobuf:"bytes,4,opt,name=typeTitle,proto3" json:"typeTitle,omitempty"`       // 在交易记录通过promotionTypeMap获取key的多语言，这里直接返回，活动类型名称
+	TypeTitle    string `protobuf:"bytes,4,opt,name=typeTitle,proto3" json:"typeTitle,omitempty"`       // 活动类型名称 多语言版本
 	Title        string `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`               // 在用戶管理获取title的多语言，这里直接返回，任务条件标题/活动标题
 	ActivityName string `protobuf:"bytes,6,opt,name=activityName,proto3" json:"activityName,omitempty"` // 活动大类标题
 	// 1：充值送 2：首充送 3：注册送 4：邀请送 5：轮盘送 6：活动内容 7：签到送
