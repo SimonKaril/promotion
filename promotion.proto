@@ -1457,7 +1457,7 @@ message ActivityBaseInfo {
     int64 id = 2; //活动管理中的活动大类配置ID
     int64 promotionId = 3;//活动条件Id、利息宝ID、现金的活动ID，当作活动ID用
     // 需要返回多语言版本
-    string typeTitle = 4;// 在交易记录通过promotionTypeMap获取key的多语言，这里直接返回，活动类型名称
+    string typeTitle = 4;// 活动类型名称 多语言版本
     string title = 5;    // 在用戶管理获取title的多语言，这里直接返回，任务条件标题/活动标题
     string activityName = 6;   // 活动大类标题
     // 1：充值送 2：首充送 3：注册送 4：邀请送 5：轮盘送 6：活动内容 7：签到送
@@ -1471,6 +1471,7 @@ message ActivityBaseInfo {
     string annualRate = 10; // 利息宝年利率
     string amount = 11;    // 任务金额
     string transactionId = 12; //订单号
+    string typeTitleValue = 13; //活动类型名称 多语言版本 1：充值送 2：首充送 3：注册送 4：邀请送 5：轮盘送 6：活动内容 7：签到送
 }
 
 // 请求 - 获取公司下面的所有运营管理和活动管理中的活动
