@@ -43,6 +43,12 @@ func EventEndTimeAfterScope(timeStamp int64) Scopef {
 	}
 }
 
+func EventEndTimeBeforeScope(timeStamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("event_end < ?", timeStamp)
+	}
+}
+
 func DisabledScope(disabled bool) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("disabled = ?", disabled)

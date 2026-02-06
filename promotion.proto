@@ -257,6 +257,7 @@ message ListPromotionRequest {
     int32 memberType = 6; //用户类型 1直属 2代理
     repeated int64 promotionIds = 7; // 指定查询的活动ID列表
     int32 key = 8;//筛选指定活动类型
+    int32 filter = 9; //筛选活动：0.跟随ShowNonExpired 1. 全部的 2.进行中的 3.有效的 4.结束的
 }
 
 message ListPromotionResponse {
