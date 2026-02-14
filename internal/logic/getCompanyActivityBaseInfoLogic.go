@@ -181,11 +181,15 @@ func PromotionListToActivityList(proms []model.Promotion, language string) []*pr
 }
 
 func PromotionToActivity(prom *model.Promotion, language string) *promotion.ActivityBaseInfo {
+	title := GetPromotionTitleByLanguage(prom.Extra.Data(), language)
+	if title == promEnum.Unknown || len(title) == 0 {
+		title = prom.Title
+	}
 	return &promotion.ActivityBaseInfo{
 		PromotionId:  prom.Id,
 		TypeTitle:    GetPromotionTypeByLanguage(language),
 		ActivityName: GetPromotionTypeTitleByLanguage(promotion.PromotionType(prom.Key), language),
-		Title:        GetPromotionTitleByLanguage(prom.Extra.Data(), language),
+		Title:        title,
 		Currency:     prom.CurrencyCode,
 		ActivityType: prom.Key,
 	}
