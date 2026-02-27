@@ -258,6 +258,7 @@ message ListPromotionRequest {
     repeated int64 promotionIds = 7; // 指定查询的活动ID列表
     int32 key = 8;//筛选指定活动类型
     int32 filter = 9; //筛选活动：0.跟随ShowNonExpired 1. 全部的 2.进行中的 3.有效的 4.结束的
+    repeated string currencies = 10; //币种
 }
 
 message ListPromotionResponse {
