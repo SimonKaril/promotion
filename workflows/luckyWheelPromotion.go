@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
+
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -14,7 +17,6 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"gorm.io/gorm"
-	"time"
 )
 
 func GetAvailableLuckyWheelPromotionActivity(ctx context.Context, traceId string, companyId, happenedTime int64) (*model.LuckyWheelPromotion, error) {
@@ -56,7 +58,6 @@ func GetUserJoinedRecord(ctx context.Context, userId int64, prom *model.Promotio
 type UserAmountFlowContext struct {
 	UserId                       int64
 	PromotionId                  int64
-	StartTime                    int64
 	Currency                     string
 	WalletTotalRequireAmountFlow string
 	WalletTotalAmountFlow        string
@@ -95,6 +96,8 @@ type ProcessLuckyWheelActivityContext struct {
 	Prom            *model.LuckyWheelPromotion
 	Timezone        string
 	TraceId         string
+	NaturalPeriod   int32
+	KeyTime         int64
 }
 
 func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWheelActivityContext) (string, error) {
@@ -114,7 +117,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return fmt.Sprintf("can't find condCurrency for user: %d, promotion: %d, currency: %s", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId, data.UserAmountFlow.Currency), nil
 	}
 
-	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(traceCtx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies)
+	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(traceCtx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies, data.KeyTime, data.NaturalPeriod)
 	if err != nil {
 		return "", err
 	}
@@ -123,7 +126,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return fmt.Sprintf("UserSpinTimesRecord: no condition currencies, userId: %d, promotion: %d", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId), nil
 	}
 
-	err = updateUserSpinTimesRecord(traceCtx, data.Prom.PromotionId, data.UserId, meetCondCurrencies, data.Timezone)
+	err = updateUserSpinTimesRecord(traceCtx, data.Prom.PromotionId, data.UserId, meetCondCurrencies, data.Timezone, data.KeyTime)
 	if err != nil {
 		return "", err
 	}
@@ -147,7 +150,7 @@ func getLuckyWheelCurrencyConditions(prom *model.LuckyWheelPromotion) map[string
 	return result
 }
 
-func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, condCurrencies []*model.LuckyWheelConditionCurrency) ([]*model.LuckyWheelConditionCurrency, error) {
+func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, condCurrencies []*model.LuckyWheelConditionCurrency, keyTime int64, naturalPeriod int32) ([]*model.LuckyWheelConditionCurrency, error) {
 
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
@@ -163,33 +166,41 @@ func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAm
 
 		//不需要检查 提款流水要求，在外层已检查过
 		//还要检查是否detailRecord已经发放过该奖励了，如果发放过就不在发放, 查詢的次數太多，加入到redis中
-		exist, err := svcCtx.Cache.LuckyWheelCache().ExistLotteryTimesGiftUniqueKey(ctx, prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
+		exist, err := svcCtx.Cache.LuckyWheelCache().ExistLotteryTimesGiftUniqueKey(ctx, prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id, keyTime)
 		if err == nil && exist {
 			logx.WithContext(ctx).Infof("ExistLotteryTimesGiftUniqueKey: %d %d %d %d", prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
 			continue
 		}
-		exist, err = svcCtx.Dao.UserSpinTimesRecordDetailDao().Exist(ctx, &model.UserSpinTimesRecordDetail{
+		if err != nil {
+			logx.WithContext(ctx).Errorf("ExistLotteryTimesGiftUniqueKey failed:%v", err)
+			return nil, err
+		}
+
+		var lastTime int64 = 0
+		lastDetailRecord, dbErr := svcCtx.Dao.UserSpinTimesRecordDetailDao().GetLast(ctx, &model.UserSpinTimesRecordDetail{
 			UserId:              userAmountFlow.UserId,
 			PromotionId:         prom.PromotionId,
 			ConditionId:         condCurrency.ConditionId,
 			ConditionCurrencyId: condCurrency.Id,
 		})
-		if err != nil {
-			logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.Exist failed:%v", err)
-			continue
+		if dbErr != nil && !errors.Is(dbErr, gorm.ErrRecordNotFound) {
+			logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.GetLast failed:%v", dbErr)
+			return nil, dbErr
 		}
-		if exist {
-			logx.WithContext(ctx).Infof("UserSpinTimesRecordDetailDao.Exist: %d %d %d %d", prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
-			continue
+		if dbErr == nil {
+			lastTime = lastDetailRecord.CreateTime
 		}
-		cond := condCurrency
-		passCondCurrencies = append(passCondCurrencies, cond)
+
+		if !validateLastTime(lastTime, naturalPeriod) {
+			cond := condCurrency
+			passCondCurrencies = append(passCondCurrencies, cond)
+		}
 	}
 
 	return passCondCurrencies, nil
 }
 
-func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency, timezone string) error {
+func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, condCurrencies []*model.LuckyWheelConditionCurrency, timezone string, keyTime int64) error {
 
 	currency := condCurrencies[0].Currency
 	//检查是否今日已有 user_spin_times_record, 没有则创建, 有就更新
@@ -235,7 +246,7 @@ func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, c
 				return err
 			}
 			for _, record := range createRecordDetails {
-				err = svcCtx.Cache.LuckyWheelCache().SetLotteryTimesGiftUniqueKey(ctx, record.PromotionId, record.UserId, record.ConditionId, record.ConditionCurrencyId)
+				err = svcCtx.Cache.LuckyWheelCache().SetLotteryTimesGiftUniqueKey(ctx, record.PromotionId, record.UserId, record.ConditionId, record.ConditionCurrencyId, keyTime)
 				if err != nil {
 					logx.WithContext(ctx).Errorf("LuckyWheelCache.SetLotteryTimesGiftUniqueKey failed:%v", err)
 					return err
@@ -264,4 +275,59 @@ func AcquireLockUserForGrantLuckyLotteryTimes(ctx context.Context, promotionId, 
 	}
 
 	return lock, nil
+}
+
+func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32) (int64, error) {
+	currentTime := time.UnixMilli(createTime)
+	switch naturalPeriod {
+	case 0:
+		return 0, errors.New("naturalPeriod is 0")
+	case 1:
+		startTime := time.Date(currentTime.Year(), currentTime.Month(), currentTime.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		return startTime, nil
+
+	case 7:
+		weekday := currentTime.Weekday()
+		offset := (weekday - time.Monday + 7) % 7
+		startOfWeek := currentTime.AddDate(0, 0, -int(offset))
+		startTime := time.Date(startOfWeek.Year(), startOfWeek.Month(), startOfWeek.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		return startTime, nil
+
+	case 30:
+		startTime := time.Date(currentTime.Year(), currentTime.Month(), 1, 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		return startTime, nil
+
+	default:
+		return 0, errors.New("invalid naturalPeriod: " + strconv.Itoa(int(naturalPeriod)))
+	}
+}
+
+func getNaturalPeriod(prom *model.LuckyWheelPromotion, currency string) (int32, error) {
+	var naturalPeriod int32 = 0
+	for _, prize := range prom.LuckyWheelPrizeList {
+		if prize.Currency == currency && prize.AwardedResetPeriod > naturalPeriod {
+			naturalPeriod = prize.AwardedResetPeriod
+		}
+	}
+	if naturalPeriod == 0 {
+		return 0, errors.New("can't find naturalPeriod for currency: " + currency)
+	}
+	return naturalPeriod, nil
+}
+
+func validateLastTime(lastTime int64, naturalPeriod int32) bool {
+	baseTime := time.UnixMilli(lastTime)
+	switch naturalPeriod {
+	case 0:
+		return false
+	case 1:
+		return baseTime.Year() == time.Now().Year() && baseTime.Month() == time.Now().Month() && baseTime.Day() == time.Now().Day()
+	case 7:
+		lastEventYear, lastEventWeek := baseTime.ISOWeek()
+		nowYear, nowWeek := time.Now().ISOWeek()
+		return lastEventYear == nowYear && lastEventWeek == nowWeek
+	case 30:
+		return baseTime.Year() == time.Now().Year() && baseTime.Month() == time.Now().Month()
+	}
+	return false
 }

@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
@@ -35,8 +36,8 @@ type LuckyWheelCache interface {
 	GetUserIds(ctx context.Context, promotionId int64) (map[int64]string, error)
 	DeleteUserIds(ctx context.Context, promotionId int64) error
 
-	SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) error
-	ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) (bool, error)
+	SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64, keyTime int64) error
+	ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64, keyTime int64) (bool, error)
 }
 
 type ReportCache interface {
