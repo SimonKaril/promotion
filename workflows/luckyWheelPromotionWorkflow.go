@@ -71,7 +71,18 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return "", err
 	}
 
-	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod)
+	var company *users.Company
+	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
+	if err != nil {
+		return "", err
+	}
+
+	timezone := "UTC"
+	if company != nil && company.CompanyExtra != nil && company.CompanyExtra.Timezone != "" {
+		timezone = company.CompanyExtra.Timezone
+	}
+
+	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod, timezone)
 	if err != nil {
 		return "", err
 	}
@@ -155,11 +166,6 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return fmt.Sprintf("user:%d withdraw require amount flow is not reached: %d", userId, currentWalletRequireAmountFlow.IntPart()), nil
 	}
 
-	var company *users.Company
-	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
-	if err != nil {
-		return "", err
-	}
 	var message string
 	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, ProcessLuckyWheelActivityContext{
 		UserId:          userId,
@@ -167,7 +173,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		TotalAmountFlow: amountFlow,
 		UserAmountFlow:  userAmountFlow,
 		Prom:            prom,
-		Timezone:        company.CompanyExtra.Timezone,
+		Timezone:        timezone,
 		TraceId:         traceId,
 		NaturalPeriod:   naturalPeriod,
 		KeyTime:         determinedStartTime,

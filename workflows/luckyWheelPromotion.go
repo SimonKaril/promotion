@@ -171,10 +171,6 @@ func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAm
 			logx.WithContext(ctx).Infof("ExistLotteryTimesGiftUniqueKey: %d %d %d %d", prom.PromotionId, userAmountFlow.UserId, condCurrency.ConditionId, condCurrency.Id)
 			continue
 		}
-		if err != nil {
-			logx.WithContext(ctx).Errorf("ExistLotteryTimesGiftUniqueKey failed:%v", err)
-			return nil, err
-		}
 
 		var lastTime int64 = 0
 		lastDetailRecord, dbErr := svcCtx.Dao.UserSpinTimesRecordDetailDao().GetLast(ctx, &model.UserSpinTimesRecordDetail{
@@ -277,8 +273,12 @@ func AcquireLockUserForGrantLuckyLotteryTimes(ctx context.Context, promotionId, 
 	return lock, nil
 }
 
-func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32) (int64, error) {
-	currentTime := time.UnixMilli(createTime)
+func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32, timezone string) (int64, error) {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	currentTime := time.UnixMilli(createTime).In(loc)
 	switch naturalPeriod {
 	case 0:
 		return 0, errors.New("naturalPeriod is 0")
