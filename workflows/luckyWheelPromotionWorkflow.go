@@ -2,6 +2,8 @@ package workflows
 
 import (
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -11,7 +13,6 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"time"
 )
 
 func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, createTime int64) (string, error) {
@@ -65,6 +66,27 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
 	}
 
+	naturalPeriod, err := getNaturalPeriod(prom, currency)
+	if err != nil {
+		return "", err
+	}
+
+	var company *users.Company
+	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
+	if err != nil {
+		return "", err
+	}
+
+	timezone := "UTC"
+	if company != nil && company.CompanyExtra != nil && company.CompanyExtra.Timezone != "" {
+		timezone = company.CompanyExtra.Timezone
+	}
+
+	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod, timezone)
+	if err != nil {
+		return "", err
+	}
+
 	var startTime int64
 	var record *model.UserJoinRecord
 	if prom.Promotion.Join == promotion.PromotionJoinType_PromotionJoinTypeManual {
@@ -86,6 +108,10 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		}
 	}
 
+	if startTime > determinedStartTime {
+		determinedStartTime = startTime
+	}
+
 	userWalletFuture := workflow.ExecuteActivity(ctx, ListUserWalletActivity, &finance.ListUserWalletRequest{
 		UserId:   userId,
 		Currency: currency,
@@ -95,13 +121,13 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	userDepositFuture := workflow.ExecuteActivity(ctx, SumAmountForUserDepositActivity, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:          userId,
 		Currency:        currency,
-		CreateTimeStart: startTime,
+		CreateTimeStart: determinedStartTime,
 		CreateTimeEnd:   time.Now().UnixMilli(),
 	})
 	userAmountFuture := workflow.ExecuteActivity(ctx, SumUserAmountFlowActivity, &finance.SumUserAmountFlowRequest{
 		UserId:    userId,
 		Currency:  currency,
-		StartTime: startTime,
+		StartTime: determinedStartTime,
 		EndTime:   time.Now().UnixMilli(),
 	})
 	var (
@@ -126,7 +152,6 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	err = workflow.ExecuteActivity(ctx, GetUserWithdrawFlowActivity, UserAmountFlowContext{
 		UserId:                       userId,
 		PromotionId:                  prom.PromotionId,
-		StartTime:                    startTime,
 		Currency:                     currency,
 		WalletTotalRequireAmountFlow: wallets[0].TotalRequireAmountFlow,
 		WalletTotalAmountFlow:        wallets[0].TotalAmountFlow,
@@ -141,11 +166,6 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return fmt.Sprintf("user:%d withdraw require amount flow is not reached: %d", userId, currentWalletRequireAmountFlow.IntPart()), nil
 	}
 
-	var company *users.Company
-	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
-	if err != nil {
-		return "", err
-	}
 	var message string
 	err = workflow.ExecuteActivity(ctx, ProcessLuckyWheelPromotionActivity, ProcessLuckyWheelActivityContext{
 		UserId:          userId,
@@ -153,8 +173,10 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		TotalAmountFlow: amountFlow,
 		UserAmountFlow:  userAmountFlow,
 		Prom:            prom,
-		Timezone:        company.CompanyExtra.Timezone,
+		Timezone:        timezone,
 		TraceId:         traceId,
+		NaturalPeriod:   naturalPeriod,
+		KeyTime:         determinedStartTime,
 	}).Get(ctx, &message)
 	if err != nil {
 		return "", err

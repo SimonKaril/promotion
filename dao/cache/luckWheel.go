@@ -3,8 +3,9 @@ package cache
 import (
 	"context"
 	"fmt"
-	"github.com/zeromicro/go-zero/core/stores/redis"
 	"strconv"
+
+	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
 const (
@@ -12,7 +13,7 @@ const (
 	drawLockKey                     = "cash:promotion:luckyWheel:drawLock:%d:%d"
 	lotteryTimesUserIdsKey          = "cash:promotion:luckyWheel:userIds:%d"
 	grantLotteryTimesLockKey        = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
-	lotteryTimeGiftUniqueKey        = "cash:promotion:luckyWheel:lotteryTimeGift:%d:%d:%d:%d"
+	lotteryTimeGiftUniqueKey        = "cash:promotion:luckyWheel:lotteryTimeGift:%d:%d:%d:%d:%d"
 	drawLockExpire              int = 15
 	grantLotteryTimesLockExpire int = 5
 	existGiftExpire                 = 3600
@@ -107,14 +108,14 @@ func (l *luckyWheelOperator) DeleteUserIds(ctx context.Context, promotionId int6
 	return err
 }
 
-func getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId int64) string {
-	return fmt.Sprintf(lotteryTimeGiftUniqueKey, promotionId, userId, conditionId, conditionCurrencyId)
+func getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId int64, keyTime int64) string {
+	return fmt.Sprintf(lotteryTimeGiftUniqueKey, promotionId, userId, conditionId, conditionCurrencyId, keyTime)
 }
 
-func (l *luckyWheelOperator) SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) error {
-	return l.Redis.SetexCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId), "1", existGiftExpire)
+func (l *luckyWheelOperator) SetLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64, keyTime int64) error {
+	return l.Redis.SetexCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId, keyTime), "1", existGiftExpire)
 }
 
-func (l *luckyWheelOperator) ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64) (bool, error) {
-	return l.Redis.ExistsCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId))
+func (l *luckyWheelOperator) ExistLotteryTimesGiftUniqueKey(ctx context.Context, promotionId, userId, conditionId, conditionCurrencyId int64, keyTime int64) (bool, error) {
+	return l.Redis.ExistsCtx(ctx, getLotteryTimesGiftUniqueKey(promotionId, userId, conditionId, conditionCurrencyId, keyTime))
 }
