@@ -82,7 +82,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		timezone = company.CompanyExtra.Timezone
 	}
 
-	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod, timezone)
+	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod)
 	if err != nil {
 		return "", err
 	}

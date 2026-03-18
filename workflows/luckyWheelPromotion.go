@@ -273,12 +273,8 @@ func AcquireLockUserForGrantLuckyLotteryTimes(ctx context.Context, promotionId, 
 	return lock, nil
 }
 
-func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32, timezone string) (int64, error) {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	currentTime := time.UnixMilli(createTime).In(loc)
+func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32) (int64, error) {
+	currentTime := time.UnixMilli(createTime)
 	switch naturalPeriod {
 	case 0:
 		return 0, errors.New("naturalPeriod is 0")
