@@ -117,7 +117,7 @@ func ProcessLuckyWheelPromotionActivity(ctx context.Context, data ProcessLuckyWh
 		return fmt.Sprintf("can't find condCurrency for user: %d, promotion: %d, currency: %s", data.UserAmountFlow.UserId, data.UserAmountFlow.PromotionId, data.UserAmountFlow.Currency), nil
 	}
 
-	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(traceCtx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies, data.KeyTime, data.NaturalPeriod)
+	meetCondCurrencies, err := getMeetLuckyWheelCondCurrencies(traceCtx, data.DepositAmount, data.TotalAmountFlow, data.UserAmountFlow, data.Prom, condCurrencies, data.KeyTime, data.NaturalPeriod, data.Timezone)
 	if err != nil {
 		return "", err
 	}
@@ -150,7 +150,7 @@ func getLuckyWheelCurrencyConditions(prom *model.LuckyWheelPromotion) map[string
 	return result
 }
 
-func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, condCurrencies []*model.LuckyWheelConditionCurrency, keyTime int64, naturalPeriod int32) ([]*model.LuckyWheelConditionCurrency, error) {
+func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAmountFlow decimal.Decimal, userAmountFlow *model.UserAmountFlow, prom *model.LuckyWheelPromotion, condCurrencies []*model.LuckyWheelConditionCurrency, keyTime int64, naturalPeriod int32, timezone string) ([]*model.LuckyWheelConditionCurrency, error) {
 
 	passCondCurrencies := make([]*model.LuckyWheelConditionCurrency, 0)
 	for _, condCurrency := range condCurrencies {
@@ -173,21 +173,21 @@ func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAm
 		}
 
 		var lastTime int64 = 0
-		lastDetailRecord, dbErr := svcCtx.Dao.UserSpinTimesRecordDetailDao().GetLast(ctx, &model.UserSpinTimesRecordDetail{
+		lastDetailRecord, err := svcCtx.Dao.UserSpinTimesRecordDetailDao().GetLast(ctx, &model.UserSpinTimesRecordDetail{
 			UserId:              userAmountFlow.UserId,
 			PromotionId:         prom.PromotionId,
 			ConditionId:         condCurrency.ConditionId,
 			ConditionCurrencyId: condCurrency.Id,
 		})
-		if dbErr != nil && !errors.Is(dbErr, gorm.ErrRecordNotFound) {
-			logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.GetLast failed:%v", dbErr)
-			return nil, dbErr
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logx.WithContext(ctx).Errorf("UserSpinTimesRecordDetailDao.GetLast failed:%v", err)
+			return nil, err
 		}
-		if dbErr == nil {
+		if err == nil {
 			lastTime = lastDetailRecord.CreateTime
 		}
 
-		if !validateLastTime(lastTime, naturalPeriod) {
+		if !validateLastTime(lastTime, naturalPeriod, timezone) {
 			cond := condCurrency
 			passCondCurrencies = append(passCondCurrencies, cond)
 		}
@@ -278,23 +278,23 @@ func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32, timezo
 	if err != nil {
 		loc = time.UTC
 	}
-	currentTime := time.UnixMilli(createTime).In(loc)
+	convertedTime := time.UnixMilli(createTime).In(loc)
 	switch naturalPeriod {
 	case 0:
 		return 0, errors.New("naturalPeriod is 0")
 	case 1:
-		startTime := time.Date(currentTime.Year(), currentTime.Month(), currentTime.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startTime := time.Date(convertedTime.Year(), convertedTime.Month(), convertedTime.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	case 7:
-		weekday := currentTime.Weekday()
+		weekday := convertedTime.Weekday()
 		offset := (weekday - time.Monday + 7) % 7
-		startOfWeek := currentTime.AddDate(0, 0, -int(offset))
-		startTime := time.Date(startOfWeek.Year(), startOfWeek.Month(), startOfWeek.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startOfWeek := convertedTime.AddDate(0, 0, -int(offset))
+		startTime := time.Date(startOfWeek.Year(), startOfWeek.Month(), startOfWeek.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	case 30:
-		startTime := time.Date(currentTime.Year(), currentTime.Month(), 1, 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startTime := time.Date(convertedTime.Year(), convertedTime.Month(), 1, 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	default:
@@ -315,19 +315,25 @@ func getNaturalPeriod(prom *model.LuckyWheelPromotion, currency string) (int32, 
 	return naturalPeriod, nil
 }
 
-func validateLastTime(lastTime int64, naturalPeriod int32) bool {
-	baseTime := time.UnixMilli(lastTime)
+func validateLastTime(lastTime int64, naturalPeriod int32, timezone string) bool {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	baseTime := time.UnixMilli(lastTime).In(loc)
+	currentTime := time.Now().In(loc)
+
 	switch naturalPeriod {
 	case 0:
-		return false
+		return true
 	case 1:
-		return baseTime.Year() == time.Now().Year() && baseTime.Month() == time.Now().Month() && baseTime.Day() == time.Now().Day()
+		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month() && baseTime.Day() == currentTime.Day()
 	case 7:
 		lastEventYear, lastEventWeek := baseTime.ISOWeek()
-		nowYear, nowWeek := time.Now().ISOWeek()
+		nowYear, nowWeek := currentTime.ISOWeek()
 		return lastEventYear == nowYear && lastEventWeek == nowWeek
 	case 30:
-		return baseTime.Year() == time.Now().Year() && baseTime.Month() == time.Now().Month()
+		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month()
 	}
-	return false
+	return true
 }

@@ -49,26 +49,8 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return "", nil
 	}
 
-	//var userBankType []string
-	//err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
-	//if err != nil {
-	//	return "", err
-	//}
-	//proms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice([]*model.LuckyWheelPromotion{prom}))
-	//if len(proms) == 0 {
-	//	return "no promotion fit user bank type, skipping...", nil
-	//}
-	//proms = validPromotionByUserMemberType(getUserMemberType(user), proms)
-	//if len(proms) == 0 {
-	//	return "no promotion fit user member type, skipping...", nil
-	//}
 	if user.CreateTime > prom.Promotion.MemberCreateEnd || user.CreateTime < prom.Promotion.MemberCreateStart {
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
-	}
-
-	naturalPeriod, err := getNaturalPeriod(prom, currency)
-	if err != nil {
-		return "", err
 	}
 
 	var company *users.Company
@@ -76,10 +58,14 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	if err != nil {
 		return "", err
 	}
-
 	timezone := "UTC"
 	if company != nil && company.CompanyExtra != nil && company.CompanyExtra.Timezone != "" {
 		timezone = company.CompanyExtra.Timezone
+	}
+
+	naturalPeriod, err := getNaturalPeriod(prom, currency)
+	if err != nil {
+		return "", err
 	}
 
 	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod, timezone)
@@ -107,9 +93,8 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 			startTime = prom.Promotion.EventStart
 		}
 	}
-
-	if startTime > determinedStartTime {
-		determinedStartTime = startTime
+	if startTime < determinedStartTime {
+		startTime = determinedStartTime
 	}
 
 	userWalletFuture := workflow.ExecuteActivity(ctx, ListUserWalletActivity, &finance.ListUserWalletRequest{
@@ -121,13 +106,13 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	userDepositFuture := workflow.ExecuteActivity(ctx, SumAmountForUserDepositActivity, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:          userId,
 		Currency:        currency,
-		CreateTimeStart: determinedStartTime,
+		CreateTimeStart: startTime,
 		CreateTimeEnd:   time.Now().UnixMilli(),
 	})
 	userAmountFuture := workflow.ExecuteActivity(ctx, SumUserAmountFlowActivity, &finance.SumUserAmountFlowRequest{
 		UserId:    userId,
 		Currency:  currency,
-		StartTime: determinedStartTime,
+		StartTime: startTime,
 		EndTime:   time.Now().UnixMilli(),
 	})
 	var (
@@ -176,7 +161,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		Timezone:        timezone,
 		TraceId:         traceId,
 		NaturalPeriod:   naturalPeriod,
-		KeyTime:         determinedStartTime,
+		KeyTime:         startTime,
 	}).Get(ctx, &message)
 	if err != nil {
 		return "", err
