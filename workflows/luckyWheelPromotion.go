@@ -278,23 +278,23 @@ func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32, timezo
 	if err != nil {
 		loc = time.UTC
 	}
-	currentTime := time.UnixMilli(createTime).In(loc)
+	convertedTime := time.UnixMilli(createTime).In(loc)
 	switch naturalPeriod {
 	case 0:
 		return 0, errors.New("naturalPeriod is 0")
 	case 1:
-		startTime := time.Date(currentTime.Year(), currentTime.Month(), currentTime.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startTime := time.Date(convertedTime.Year(), convertedTime.Month(), convertedTime.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	case 7:
-		weekday := currentTime.Weekday()
+		weekday := convertedTime.Weekday()
 		offset := (weekday - time.Monday + 7) % 7
-		startOfWeek := currentTime.AddDate(0, 0, -int(offset))
-		startTime := time.Date(startOfWeek.Year(), startOfWeek.Month(), startOfWeek.Day(), 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startOfWeek := convertedTime.AddDate(0, 0, -int(offset))
+		startTime := time.Date(startOfWeek.Year(), startOfWeek.Month(), startOfWeek.Day(), 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	case 30:
-		startTime := time.Date(currentTime.Year(), currentTime.Month(), 1, 0, 0, 0, 0, currentTime.Location()).UnixMilli()
+		startTime := time.Date(convertedTime.Year(), convertedTime.Month(), 1, 0, 0, 0, 0, loc).UnixMilli()
 		return startTime, nil
 
 	default:
@@ -325,7 +325,7 @@ func validateLastTime(lastTime int64, naturalPeriod int32, timezone string) bool
 
 	switch naturalPeriod {
 	case 0:
-		return false
+		return true
 	case 1:
 		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month() && baseTime.Day() == currentTime.Day()
 	case 7:
@@ -335,5 +335,5 @@ func validateLastTime(lastTime int64, naturalPeriod int32, timezone string) bool
 	case 30:
 		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month()
 	}
-	return false
+	return true
 }

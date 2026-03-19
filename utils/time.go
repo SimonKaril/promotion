@@ -28,13 +28,3 @@ func GetTodayStartEndFromTimestamp(timestamp int64, timezone string) (start, end
 	end = startTime.AddDate(0, 1, 1).Add(-1 * time.Second).UnixMilli()
 	return
 }
-
-func TimeConvertByTimezone(timestamp int64, timezone string) int64 {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	t := time.UnixMilli(timestamp).In(loc)
-	_, offsetSec := t.Zone()
-	return timestamp + int64(offsetSec)*1000
-}

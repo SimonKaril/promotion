@@ -9,7 +9,6 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"git.168tzi.com/cash/promotion/utils"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/temporal"
@@ -94,10 +93,8 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 			startTime = prom.Promotion.EventStart
 		}
 	}
-	startTime = utils.TimeConvertByTimezone(startTime, timezone)
-
-	if startTime > determinedStartTime {
-		determinedStartTime = startTime
+	if startTime < determinedStartTime {
+		startTime = determinedStartTime
 	}
 
 	userWalletFuture := workflow.ExecuteActivity(ctx, ListUserWalletActivity, &finance.ListUserWalletRequest{
@@ -109,13 +106,13 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	userDepositFuture := workflow.ExecuteActivity(ctx, SumAmountForUserDepositActivity, &cashFlow.SumAmountForUserDepositRequest{
 		UserId:          userId,
 		Currency:        currency,
-		CreateTimeStart: determinedStartTime,
+		CreateTimeStart: startTime,
 		CreateTimeEnd:   time.Now().UnixMilli(),
 	})
 	userAmountFuture := workflow.ExecuteActivity(ctx, SumUserAmountFlowActivity, &finance.SumUserAmountFlowRequest{
 		UserId:    userId,
 		Currency:  currency,
-		StartTime: determinedStartTime,
+		StartTime: startTime,
 		EndTime:   time.Now().UnixMilli(),
 	})
 	var (
@@ -164,7 +161,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		Timezone:        timezone,
 		TraceId:         traceId,
 		NaturalPeriod:   naturalPeriod,
-		KeyTime:         determinedStartTime,
+		KeyTime:         startTime,
 	}).Get(ctx, &message)
 	if err != nil {
 		return "", err
