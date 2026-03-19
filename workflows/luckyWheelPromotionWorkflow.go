@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"git.168tzi.com/cash/promotion/utils"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/temporal"
@@ -49,26 +50,8 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return "", nil
 	}
 
-	//var userBankType []string
-	//err = workflow.ExecuteActivity(ctx, GetUserBankTypeActivity, userId, user.CompanyId).Get(ctx, &userBankType)
-	//if err != nil {
-	//	return "", err
-	//}
-	//proms := validPromotionByUserBankType(userBankType, ToParentPromotionSlice([]*model.LuckyWheelPromotion{prom}))
-	//if len(proms) == 0 {
-	//	return "no promotion fit user bank type, skipping...", nil
-	//}
-	//proms = validPromotionByUserMemberType(getUserMemberType(user), proms)
-	//if len(proms) == 0 {
-	//	return "no promotion fit user member type, skipping...", nil
-	//}
 	if user.CreateTime > prom.Promotion.MemberCreateEnd || user.CreateTime < prom.Promotion.MemberCreateStart {
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
-	}
-
-	naturalPeriod, err := getNaturalPeriod(prom, currency)
-	if err != nil {
-		return "", err
 	}
 
 	var company *users.Company
@@ -76,13 +59,17 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 	if err != nil {
 		return "", err
 	}
-
 	timezone := "UTC"
 	if company != nil && company.CompanyExtra != nil && company.CompanyExtra.Timezone != "" {
 		timezone = company.CompanyExtra.Timezone
 	}
 
-	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod)
+	naturalPeriod, err := getNaturalPeriod(prom, currency)
+	if err != nil {
+		return "", err
+	}
+
+	determinedStartTime, err := determineStartTimeOfLifeCycle(createTime, naturalPeriod, timezone)
 	if err != nil {
 		return "", err
 	}
@@ -107,6 +94,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 			startTime = prom.Promotion.EventStart
 		}
 	}
+	startTime = utils.TimeConvertByTimezone(startTime, timezone)
 
 	if startTime > determinedStartTime {
 		determinedStartTime = startTime
