@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"git.168tzi.com/cash/common/idMaker"
-	"git.168tzi.com/cash/common/mq/mqMsg"
 	"strconv"
 	"sync"
 	"time"
+
+	"git.168tzi.com/cash/common/idMaker"
+	"git.168tzi.com/cash/common/mq/mqMsg"
 
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -25,7 +26,8 @@ import (
 )
 
 const (
-	pageSizeLimit        = 100000
+	pageSizeLimit        = 500
+	retryChannelSize     = 10000
 	concurrentWorkerSize = 100
 	maxRetryTimes        = 3
 	maxExecuteTime       = 30 * time.Minute
@@ -86,7 +88,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 	// 通过接收管道和一个重试管道处理用户的抽奖次数，接收管道是一次性的，重试管道会多次重试抽奖
 	var sendCount int64
 	userIdToLotteryTimes := make(map[string]int32)
-	retryChan := make(chan *model.UserSpinTimesRecord, pageSizeLimit)
+	retryChan := make(chan *model.UserSpinTimesRecord, retryChannelSize)
 	generateFunc := func(source chan<- *model.UserSpinTimesRecord) {
 		for record := range recordChan {
 			sendCount++
@@ -197,12 +199,13 @@ func (l *AutoLottery) preHandleUserSpinTimesRecords(ctx context.Context, promoti
 			currencyToNoPrize[prizes[0].Currency] = instrument.IsPrizeOrTimesAllLimited(prizes)
 		}
 		var i int64
-		for i = 0; i < count; i += pageSizeLimit {
-			size := count - i
-			if size > pageSizeLimit {
-				size = pageSizeLimit
+		pageSize := int64(pageSizeLimit)
+		for i = 0; i < count; i += pageSize {
+			size := pageSize
+			if remaining := count - i; remaining < pageSize {
+				size = remaining
 			}
-			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit))
+			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i))
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.PageListUserIds err: %v", err)
 				return
