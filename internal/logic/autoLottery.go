@@ -199,12 +199,13 @@ func (l *AutoLottery) preHandleUserSpinTimesRecords(ctx context.Context, promoti
 			currencyToNoPrize[prizes[0].Currency] = instrument.IsPrizeOrTimesAllLimited(prizes)
 		}
 		var i int64
-		for i = 0; i < count; i += pageSizeLimit {
-			size := count - i
-			if size > pageSizeLimit {
-				size = pageSizeLimit
+		pageSize := int64(pageSizeLimit)
+		for i = 0; i < count; i += pageSize {
+			size := pageSize
+			if remaining := count - i; remaining < pageSize {
+				size = remaining
 			}
-			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i*pageSizeLimit))
+			userSpinTimesRecords, err := l.svcCtx.Dao.UserSpinTimesRecordDao().PageListUserIds(ctx, promotionId, int(size), int(i))
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UserSpinTimesRecordDao.PageListUserIds err: %v", err)
 				return
