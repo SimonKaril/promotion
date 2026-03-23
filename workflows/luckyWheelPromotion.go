@@ -226,8 +226,8 @@ func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, c
 	//更新數據庫
 	recordDao := svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := svcCtx.Dao.UserSpinTimesRecordDetailDao()
-	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			err = recordDao.Save(ctx, record)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("recordDao.Save(updateRecords...) error:%v", err)
@@ -235,7 +235,7 @@ func updateUserSpinTimesRecord(ctx context.Context, promotionId, userId int64, c
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			err = detailRecordDao.Create(ctx, createRecordDetails...)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("detailRecordDao.Create(createRecordDetails...) error:%v", err)

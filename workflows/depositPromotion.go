@@ -256,8 +256,8 @@ func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.D
 
 	promotionTransactionDao := svcCtx.Dao.PromotionTransactionDao()
 	joinRecordDao := svcCtx.Dao.UserJoinRecordDao()
-	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			if len(transactions) == 0 {
 				return nil
 			}
@@ -267,7 +267,7 @@ func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.D
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			if len(userJoinRecords) == 0 {
 				return nil
 			}
@@ -279,11 +279,11 @@ func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.D
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			resp, err = GrantPromotionBonusActivity(ctx, req)
 			return err
 		},
-	}, promotionTransactionDao, joinRecordDao)
+	})
 	for _, transcation := range transactions {
 		logic.PromotionTransactionSync(ctx, svcCtx, *transcation, svcCtx.Kafka)
 	}

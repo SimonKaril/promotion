@@ -121,18 +121,18 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 	}
 	var resp *cashFlow.GrantPromotionResponse
 
-	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			err = svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)
 			return err
 		},
-		func() error {
+		func(ctx context.Context) error {
 			reward.AwardStatus = int8(promotion.SignInAwardStatus_SignInAwardStatusCollected)
 			reward.CollectedTime = time.Now().UnixMilli()
 			err = svcCtx.Dao.SignInRewardDao().Save(ctx, reward)
 			return err
 		},
-		func() error {
+		func(ctx context.Context) error {
 			resp, err = GrantPromotionBonusActivity(ctx, grantArgs.ToCashFlowGrantPromotionRequest())
 			return err
 		},

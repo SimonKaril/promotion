@@ -714,8 +714,8 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 	}
 
 	userRecords = append(userRecords, needUpdateRecord...)
-	err := l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err := l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			if len(userRecords) == 0 {
 				return nil
 			}
@@ -725,7 +725,7 @@ func (l *SignInCronJob) batchInsertRecord(ctx context.Context, rewards []*Genera
 			}
 			return err
 		},
-		func() error {
+		func(ctx context.Context) error {
 			if len(userRewards) == 0 {
 				return nil
 			}

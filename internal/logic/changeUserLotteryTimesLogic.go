@@ -84,15 +84,15 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
 
-	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
-		func() error {
-			err = recordDao.Save(l.ctx, record)
+	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(l.ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
+			err = recordDao.Save(ctx, record)
 			if err != nil {
 				return err
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			recordDetail := model.UserSpinTimesRecordDetail{
 				UserId:        in.UserId,
 				PromotionId:   prom.PromotionId,
@@ -101,7 +101,7 @@ func (l *ChangeUserLotteryTimesLogic) ChangeUserLotteryTimes(in *promotion.Chang
 				OperationType: int32(in.Operation),
 				Extra:         datatypes.NewJSONType(model.UserSpinTimesRecordDetailExtra{Remark: in.Remark}),
 			}
-			err = detailRecordDao.Save(l.ctx, &recordDetail)
+			err = detailRecordDao.Save(ctx, &recordDetail)
 			if err != nil {
 				return err
 			}

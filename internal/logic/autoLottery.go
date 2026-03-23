@@ -527,15 +527,15 @@ func (l *AutoLottery) recordLog(ctx context.Context, record *model.UserSpinTimes
 
 	recordDao := l.svcCtx.Dao.UserSpinTimesRecordDao()
 	detailRecordDao := l.svcCtx.Dao.UserSpinTimesRecordDetailDao()
-	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			err := detailRecordDao.Save(ctx, details...)
 			if err != nil {
 				return err
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			err := recordDao.Save(ctx, record)
 			if err != nil {
 				return err

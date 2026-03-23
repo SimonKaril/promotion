@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"time"
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
@@ -22,9 +23,55 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	enumsv1 "go.temporal.io/api/enums/v1"
+	"go.temporal.io/api/serviceerror"
 	"go.temporal.io/sdk/client"
+	"go.temporal.io/sdk/temporal"
 	"gorm.io/gorm"
 )
+
+const (
+	// 启动 workflow 的 RPC 超时，避免因 Temporal 不可用导致 handler 长时间阻塞
+	workflowStartTimeout = 30 * time.Second
+	// 充值/转盘 promotion workflow 整体执行超时（含重试）
+	depositWorkflowExecutionTimeout = 15 * time.Minute
+	// 单次 run 超时
+	depositWorkflowRunTimeout = 10 * time.Minute
+	// workflow task 超时
+	depositWorkflowTaskTimeout = 1 * time.Minute
+)
+
+// depositPromotionWorkflowOptions 返回充值活动 workflow 的启动选项：超时、重试、ID 复用策略
+func depositPromotionWorkflowOptions(workflowID, taskQueue string) client.StartWorkflowOptions {
+	return client.StartWorkflowOptions{
+		ID:                       workflowID,
+		TaskQueue:                taskQueue,
+		WorkflowExecutionTimeout: depositWorkflowExecutionTimeout,
+		WorkflowRunTimeout:       depositWorkflowRunTimeout,
+		WorkflowTaskTimeout:      depositWorkflowTaskTimeout,
+		WorkflowIDReusePolicy:    enumsv1.WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE_FAILED_ONLY,
+		RetryPolicy:              defaultWorkflowRetryPolicy(),
+	}
+}
+
+func defaultWorkflowRetryPolicy() *temporal.RetryPolicy {
+	return &temporal.RetryPolicy{
+		InitialInterval:        time.Second,
+		BackoffCoefficient:     2.0,
+		MaximumInterval:        2 * time.Minute,
+		MaximumAttempts:        5,
+		NonRetryableErrorTypes: []string{},
+	}
+}
+
+// isWorkflowAlreadyStarted 判断是否为「workflow 已存在」错误，用于幂等：MQ 重试时同 ID 已启动则视为成功
+func isWorkflowAlreadyStarted(err error) bool {
+	if err == nil {
+		return false
+	}
+	var alreadyStarted *serviceerror.AlreadyExists
+	return errors.As(err, &alreadyStarted)
+}
 
 func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err error) {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
@@ -54,31 +101,42 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
-	//err = p.processLuckyWheelPromotion(ctx, order.Currency, order.UserId, order.CreateTime)
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("processLuckyWheelPromotion err:%+v", err)
-	//}
+	// 使用带超时的 context，避免 Temporal 不可用时 handler 长时间阻塞
+	startCtx, cancel := context.WithTimeout(ctx, workflowStartTimeout)
+	defer cancel()
 
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
-		client.StartWorkflowOptions{
-			TaskQueue: workflows.DepositPromotionWorkflowTaskQueue,
-			ID:        workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency),
-		},
+	depositWorkflowID := workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
+		depositPromotionWorkflowOptions(depositWorkflowID, workflows.DepositPromotionWorkflowTaskQueue),
 		workflows.DepositPromotionWorkflow,
 		receiveData.Model,
 	)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
+		if isWorkflowAlreadyStarted(err) {
+			logx.WithContext(ctx).Infof("DepositPromotionWorkflow already running or completed, workflowId: %s", depositWorkflowID)
+		} else {
+			logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
+			return err
+		}
 	}
 
 	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
 		return nil
 	}
 
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx, client.StartWorkflowOptions{TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue, ID: workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)}, workflows.LuckyWheelPromotionWorkflow, order.Currency, order.UserId, order.CreateTime)
+	luckyWheelWorkflowID := workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
+	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
+		depositPromotionWorkflowOptions(luckyWheelWorkflowID, workflows.LuckyWheelPromotionWorkflowTaskQueue),
+		workflows.LuckyWheelPromotionWorkflow,
+		order.Currency, order.UserId, order.CreateTime,
+	)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
-		return
+		if isWorkflowAlreadyStarted(err) {
+			logx.WithContext(ctx).Infof("LuckyWheelPromotionWorkflow already running or completed, workflowId: %s", luckyWheelWorkflowID)
+		} else {
+			logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+			return err
+		}
 	}
 
 	return nil
@@ -194,8 +252,8 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 
 	promotionTransactionDao := p.svcCtx.Dao.PromotionTransactionDao()
 	joinRecordDao := p.svcCtx.Dao.UserJoinRecordDao()
-	err := p.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(ctx, []func() error{
-		func() error {
+	err := p.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
 			if len(transactions) == 0 {
 				return nil
 			}
@@ -206,7 +264,7 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			if len(userJoinRecords) == 0 {
 				return nil
 			}
@@ -219,7 +277,7 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 			}
 			return nil
 		},
-		func() error {
+		func(ctx context.Context) error {
 			resp, err := cashFlow.NewCashFlowClient(p.svcCtx.CashFlowCli.Conn()).GrantPromotion(ctx, req)
 			if err != nil {
 				return err
@@ -230,7 +288,7 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 
 			return nil
 		},
-	}, promotionTransactionDao, joinRecordDao)
+	})
 	if err != nil {
 		return err
 	}

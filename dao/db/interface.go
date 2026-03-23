@@ -233,7 +233,7 @@ type UserJoinRecordDao interface {
 }
 
 type TransactionDao interface {
-	TransactionWithSessionForward(ctx context.Context, fs []func() error, operators ...mixin.SessionMixinInterface) error
+	TransactionWithSessionForwardV2(ctx context.Context, fs []func(ctx context.Context) error) error
 	Execute(ctx context.Context, sql string) error
 }
 

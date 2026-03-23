@@ -77,19 +77,19 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	manualSignIn := prom.Extra.Data().ManualSignIn
 	f := func(signDays, id int64, del bool) (*promotion.BaseResponse, error) {
 		var err error
-		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForward(l.ctx, []func() error{
-			func() error {
+		err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(l.ctx, []func(ctx context.Context) error{
+			func(ctx context.Context) error {
 				go l.RecordOperationLog(in, manualSignIn, signDays, prom.PromotionId)
 				return nil
 			},
-			func() error {
+			func(ctx context.Context) error {
 				if del {
-					err = l.svcCtx.Dao.SignInRecordDao().Del(l.ctx, &model.UserSignInRecord{ID: id})
+					err = l.svcCtx.Dao.SignInRecordDao().Del(ctx, &model.UserSignInRecord{ID: id})
 					return err
 				}
 				return nil
 			},
-			func() error {
+			func(ctx context.Context) error {
 				r := model.UserSignInRecord{
 					UserID:      in.UserId,
 					PromotionID: prom.PromotionId,
@@ -99,7 +99,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 				if !del {
 					r.ID = id
 				}
-				err = l.svcCtx.Dao.SignInRecordDao().Save(l.ctx, &r)
+				err = l.svcCtx.Dao.SignInRecordDao().Save(ctx, &r)
 				return err
 			},
 		})
