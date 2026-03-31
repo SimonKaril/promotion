@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+
 	"git.168tzi.com/cash/promotion/types/promotion"
 
 	"git.168tzi.com/cash/common/utils"
@@ -68,6 +69,8 @@ type Promotion struct {
 	RequireEveryCurrency bool                        // 首充送的 单货币/多货币 完成条件配置
 	AutoLottery          bool                        // 转盘送的 自动抽奖
 	MemberType           int64                       // 用户类型，用户类型的位掩码，直属会员是1-->1<<1，代理会员是2-->1<<2，全部则是相加
+
+	ShowSwitch bool // 是否显示开关
 
 	Extra datatypes.JSONType[PromotionExtra]
 

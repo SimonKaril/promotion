@@ -31,3 +31,7 @@ ShowOnHome:
 ManualSignIn:
   "true": 是
   "false": 否
+
+ShowSwitch:
+  "true": 开启
+  "false": 关闭

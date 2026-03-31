@@ -70,6 +70,13 @@ enum UserAwardListType {
     UserAwardListTypeCollected = 2; //已领取
 }
 
+enum ShowSwitchType {
+    ShowSwitchTypeUnknown = 0;
+    ShowSwitchTypeAll = 1; // 全部
+    ShowSwitchTypeOn = 2; // 开启
+    ShowSwitchTypeOff = 3; // 关闭
+}
+
 message BaseResponse {
     int32 code = 1;
     string message = 2;
@@ -105,6 +112,7 @@ message PromotionCreate {
     map<string, LocalizedContent> localizedContents = 14;//本地化多语言支持
     bool autoLottery = 15;//转盘送专用，是否开启自动抽奖
     repeated int32 memberTypes = 17;//直属会员: 1，代理会员: 2
+    bool showSwitch = 18; // 活动页显示开关
 }
 
 message DepositPromotionConditionCreate {//不同币种优惠条件下的时间限制、比例、流水倍数、享受优惠次数都是共用的同一个设置，所以condition只会有一个
@@ -204,6 +212,7 @@ message Promotion {
     bool autoLottery = 23;//自动抽奖
     repeated string bankTypeList = 24; // 银行类型列表
     repeated int32 memberTypes = 25; // 用户类型 1 直属会员 2 代理会员
+    bool showSwitch = 26; // 活动页显示开关
 }
 
 message DepositPromotionConditionCurrency {//参考create
@@ -259,6 +268,7 @@ message ListPromotionRequest {
     int32 key = 8;//筛选指定活动类型
     int32 filter = 9; //筛选活动：0.跟随ShowNonExpired 1. 全部的 2.进行中的 3.有效的 4.结束的
     repeated string currencies = 10; //币种
+    ShowSwitchType showSwitchType = 11; // 1.全部 2.打开 3.关闭
 }
 
 message ListPromotionResponse {
@@ -271,6 +281,7 @@ message ListPromotionExternalRequest {
     bool ShowNonExpired = 1; //false全部的活动 true有效期内的活动
     repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
     int32 memberType = 3; //用户类型 1直属 2代理
+    ShowSwitchType showSwitchType = 4; // 1.全部 2.打开 3.关闭
 }
 
 message ListPromotionExternalResponse {
@@ -283,6 +294,7 @@ message ListValidPromotionRequest {
     repeated int64 promotionIds = 2;
     repeated string userBankTypeList = 3; // 调用接口的用户的银行类型列表
     int32 memberTypes = 4; //用户类型 1直属 2代理
+    ShowSwitchType showSwitchType = 5; // 1.全部 2.打开 3.关闭
 }
 
 message ListValidPromotionResponse {
@@ -650,6 +662,7 @@ message ListInteractivePromotionsRequest {
     int64 companyId = 1;
     repeated string userBankTypeList = 2; // 调用接口的用户的银行类型列表
     int32 memberType = 3; //用户类型 1直属 2代理
+    ShowSwitchType showSwitchType = 4; // 1.全部 2.打开 3.关闭
 }
 
 message ListInteractivePromotionResponse {
@@ -1386,6 +1399,7 @@ message GetAvailableSignInPromotionRequest {
     string timezone = 3;
     string bankType = 4;
     int32 memberType = 5; //用户类型 1直属 2代理
+    ShowSwitchType showSwitchType = 6 ;  // 1.全部 2.打开 3.关闭
 }
 
 // 响应 - C端获取可用签到活动
@@ -1500,6 +1514,11 @@ message GetActivityBaseInfoByTransactionIdsResponse {
     map<string, ActivityBaseInfo> activityMap = 2;
 }
 
+message UpdatePromotionShowSwitchReqeust {
+    int64 promotionId = 1;
+    bool showSwitch = 2;
+}
+
 service promotion {
     rpc CreateDepositPromotion (CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
     rpc UpdateDepositPromotion (UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1558,4 +1577,5 @@ service promotion {
     rpc GetActivityBaseInfo(GetActivityBaseInfoRequest) returns (GetActivityBaseInfoResponse);
     rpc GetCompanyActivityBaseInfo(GetCompanyActivityBaseInfoRequest) returns (GetCompanyActivityBaseInfoResponse);
     rpc GetActivityBaseInfoByTransactionIds(GetActivityBaseInfoByTransactionIdsRequest) returns (GetActivityBaseInfoByTransactionIdsResponse);
+    rpc UpdatePromotionShowSwitch(UpdatePromotionShowSwitchReqeust) returns (BaseResponse);
 }

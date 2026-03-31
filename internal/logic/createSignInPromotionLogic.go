@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
@@ -56,6 +57,7 @@ func (l *CreateSignInPromotionLogic) CreateSignInPromotion(in *promotion.CreateS
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:        in.Promotion.ShowSwitch,
 	}
 
 	SignInPromotionConditionList := make([]model.SignInPromotionCondition, 0, len(in.SignInPromotionConditionList))

@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -11,7 +13,6 @@ import (
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -61,6 +62,7 @@ func (l *CreateExternalPromotionLogic) CreateExternalPromotion(in *promotion.Cre
 		Sort:         in.Promotion.Sort,
 		BankTypeList: in.Promotion.BankTypeList,
 		MemberType:   instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:   in.Promotion.ShowSwitch,
 	}
 
 	externalPromotion := &model.ExternalPromotion{

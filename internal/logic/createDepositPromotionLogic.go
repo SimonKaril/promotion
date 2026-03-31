@@ -3,8 +3,9 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"git.168tzi.com/cash/promotion/instrument"
 	"time"
+
+	"git.168tzi.com/cash/promotion/instrument"
 
 	"gorm.io/datatypes"
 
@@ -213,6 +214,7 @@ func (l *CreateDepositPromotionLogic) CreateDepositPromotion(in *promotion.Creat
 		Join:                in.Promotion.Join,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:          instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:          in.Promotion.ShowSwitch,
 	}
 
 	for _, v := range in.Promotion.GameTypes {

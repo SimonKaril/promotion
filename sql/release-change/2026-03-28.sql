@@ -1,0 +1,1 @@
+alter table promotion add column `show_switch` bool default true COMMENT '是否显示开关';

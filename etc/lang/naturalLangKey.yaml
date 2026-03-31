@@ -65,3 +65,5 @@ AvailableReceiptDayLimit: 优惠金有效领取天数
 BankType: 银行类型
 Extra: 额外条件
 SignInPromotionConditionList: 签到优惠条件
+
+ShowSwitch: 会员网显示

@@ -3,9 +3,10 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/promotion/instrument"
 	"gorm.io/datatypes"
-	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -115,6 +116,7 @@ func (l *CreateRegisterPromotionLogic) CreateRegisterPromotion(in *promotion.Cre
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:        in.Promotion.ShowSwitch,
 	}
 
 	for _, v := range in.Promotion.GameTypes {
