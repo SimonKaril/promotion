@@ -3,6 +3,7 @@ package db
 import (
 	"fmt"
 
+	"git.168tzi.com/cash/promotion/types/promotion"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -317,5 +318,11 @@ func JoinWhere(tableName, key string, value interface{}) Scopef {
 func Join(sql string, args ...interface{}) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Joins(sql, args...)
+	}
+}
+
+func ShowSwitchScope(showSwitchType promotion.ShowSwitchType) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("show_switch = ?", showSwitchType)
 	}
 }

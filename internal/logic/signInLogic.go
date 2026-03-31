@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -13,7 +15,6 @@ import (
 	"git.168tzi.com/cash/promotion/utils"
 	"github.com/pkg/errors"
 	"gorm.io/gorm"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -48,7 +49,7 @@ func (l *SignInLogic) SignIn(in *promotion.SignInRequest) (*promotion.BaseRespon
 	}
 	defer utils.Unlock(l.ctx, redisLock)
 
-	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
+	prom, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType, promotion.ShowSwitchType_ShowSwitchTypeAll)
 	if err != nil {
 		res.Code = svcErr.SvcErrorMysql
 		res.Message = svcErr.ErrorMysqlTxt
@@ -143,7 +144,7 @@ func getSignInKey(userId int64) string {
 	return fmt.Sprintf("sign-in:user:%d", userId)
 }
 
-func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, memberType int32, bankType string) (*model.SignInPromotion, error) {
+func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, memberType int32, bankType string, showSwitchType promotion.ShowSwitchType) (*model.SignInPromotion, error) {
 	scopes := make([]db.Scopef, 0)
 	if companyId != 0 {
 		scopes = append(scopes, db.Where("company_id", companyId))
@@ -154,6 +155,9 @@ func getAvailableSignInPromotion(ctx context.Context, svcCtx *svc.ServiceContext
 	scopes = append(scopes, db.EventTimeScope(time.Now().UnixMilli()))
 	scopes = append(scopes, db.DisabledScope(false))
 	scopes = append(scopes, db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeSignIn)))
+	if showSwitchType != promotion.ShowSwitchType_ShowSwitchTypeAll && showSwitchType != promotion.ShowSwitchType_ShowSwitchTypeUnknown {
+		scopes = append(scopes, db.ShowSwitchScope(showSwitchType))
+	}
 
 	promotions, _, err := svcCtx.Dao.PromotionDao().ListWithBankType(ctx, []string{bankType}, scopes...)
 	if err != nil {

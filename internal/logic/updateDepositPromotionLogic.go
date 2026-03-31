@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/promotion/instrument"
 
 	"gorm.io/datatypes"

@@ -22,6 +22,7 @@ create table `promotion`
     `mode`                        tinyint               not null default 0 comment '活动形式 1.现金活动 2.游戏活动',
     `join`                        tinyint               not null default 0 comment '参与方式 1.默认参与 2.主动参与',
     `auto_lottery`                bool default false COMMENT '转盘专用的自动抽奖',
+    `show_switch`                 bool default true COMMENT '是否显示开关',
     `create_time`                 bigint                not null default 0 comment '创建时间',
     `update_time`                 bigint                not null default 0 comment '修改时间',
     `delete_time`                 bigint                not null default 0 comment '删除时间',

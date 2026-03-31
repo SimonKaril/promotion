@@ -2,9 +2,12 @@ package logic
 
 import (
 	"context"
-	"git.168tzi.com/cash/common/utils"
+
 	"github.com/goccy/go-json"
+
 	"time"
+
+	"git.168tzi.com/cash/common/utils"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -63,6 +66,9 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if len(in.Currencies) > 0 {
 		jsonBytes, _ := json.Marshal(in.Currencies)
 		scopes = append(scopes, db.Where("JSON_OVERLAPS(currency_code, ?)", utils.B2S(jsonBytes)))
+	}
+	if in.ShowSwitchType != promotion.ShowSwitchType_ShowSwitchTypeAll && in.ShowSwitchType != promotion.ShowSwitchType_ShowSwitchTypeUnknown {
+		scopes = append(scopes, db.ShowSwitchScope(in.ShowSwitchType))
 	}
 
 	list, total, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)

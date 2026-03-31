@@ -2,11 +2,12 @@ package logic
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dto"
 	"gorm.io/gorm"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -46,6 +47,11 @@ func (l *ListValidPromotionLogic) ListValidPromotion(in *promotion.ListValidProm
 			}
 			return db
 		},
+	}
+	if in.ShowSwitchType != promotion.ShowSwitchType_ShowSwitchTypeAll && in.ShowSwitchType != promotion.ShowSwitchType_ShowSwitchTypeUnknown {
+		scopes = append(scopes, func(db *gorm.DB) *gorm.DB {
+			return db.Where("promotion.show_switch = ?", in.ShowSwitchType)
+		})
 	}
 
 	promotions, _, err := l.svcCtx.Dao.PromotionDao().ListWithBankType(l.ctx, in.UserBankTypeList, scopes...)

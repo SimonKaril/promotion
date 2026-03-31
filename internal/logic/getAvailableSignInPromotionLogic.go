@@ -3,12 +3,13 @@ package logic
 import (
 	"context"
 	"errors"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/utils"
 	"gorm.io/gorm"
-	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -32,7 +33,7 @@ func NewGetAvailableSignInPromotionLogic(ctx context.Context, svcCtx *svc.Servic
 
 func (l *GetAvailableSignInPromotionLogic) GetAvailableSignInPromotion(in *promotion.GetAvailableSignInPromotionRequest) (*promotion.GetAvailableSignInPromotionResponse, error) {
 	res := &promotion.GetAvailableSignInPromotionResponse{BaseResp: successResp()}
-	signInProm, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType)
+	signInProm, err := getAvailableSignInPromotion(l.ctx, l.svcCtx, in.CompanyId, in.MemberType, in.BankType, in.ShowSwitchType)
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
 		return res, nil
