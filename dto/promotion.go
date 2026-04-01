@@ -2,10 +2,11 @@ package dto
 
 import (
 	"encoding/json"
+	"time"
+
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/types/promotion"
-	"time"
 )
 
 func DepositPromotionDto(m *model.DepositPromotion) *promotion.DepositPromotion {
@@ -58,6 +59,7 @@ func PromotionDto(m *model.Promotion) *promotion.Promotion {
 		Description:          m.Description,
 		Title:                m.Title,
 		Disabled:             m.Disabled,
+		ShowSwitch:           m.ShowSwitch,
 		GameTypeList:         gameTypeListDto(m.GameTypeList),
 		CreateTime:           m.CreateTime,
 		UpdateTime:           m.UpdateTime,
