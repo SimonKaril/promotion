@@ -1,6 +1,8 @@
 package svc
 
 import (
+	"database/sql"
+
 	"git.168tzi.com/cash/common/database/gorm"
 	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
@@ -13,6 +15,7 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
 	"go.temporal.io/sdk/client"
+	"gorm.io/plugin/dbresolver"
 )
 
 type ServiceContext struct {
@@ -33,18 +36,29 @@ type ServiceContext struct {
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 初始化自然语言配置
 	base.NaturalLangInit()
-	_conn, err := gorm.Connect(&c.MysqlConfig)
+	_conn, err := gorm.ConnectWithResolverAndPolicy(&c.MysqlConfig, &c.MysqlReadConfigs, &c.DBResolverConfig)
 	if err != nil {
 		logx.Errorf("mysql connection err(%+v)", err)
 		panic(0)
 	}
-	sqlDB, err := _conn.DB()
+	writeDB, err := _conn.Clauses(dbresolver.Write).DB()
 	if err != nil {
-		logx.Errorf("mysql connection err(%+v)", err)
+		logx.Errorf("write mysql connection err(%+v)", err)
 		panic(0)
 	}
-	if sqlDB.Ping() != nil {
-		logx.Errorf("mysql ping err(%+v)", err)
+	if err = writeDB.Ping(); err != nil {
+		logx.Errorf("write db ping err(%+v)", err)
+	}
+	for _, dsn := range c.MysqlReadConfigs.DataSource {
+		readDB, err := sql.Open("mysql", dsn)
+		if err != nil {
+			logx.Errorf("read db connection err(%+v)", err)
+			panic(0)
+		}
+		if err = readDB.Ping(); err != nil {
+			logx.Errorf("read db ping err(%+v)", err)
+		}
+		_ = readDB.Close()
 	}
 	conn := *_conn
 

@@ -5,7 +5,7 @@ go 1.22.3
 //replace git.168tzi.com/cash/common => ../common
 
 require (
-	git.168tzi.com/cash/common v1.1.255-0.20260323061800-22c918f7ea6a
+	git.168tzi.com/cash/common v1.1.255-0.20260402085751-bf8292801b18
 	github.com/goccy/go-json v0.10.2
 	github.com/jinzhu/copier v0.4.0
 	github.com/microcosm-cc/bluemonday v1.0.27
@@ -23,6 +23,7 @@ require (
 	gorm.io/datatypes v1.2.6
 	gorm.io/driver/mysql v1.5.7
 	gorm.io/gorm v1.30.0
+	gorm.io/plugin/dbresolver v1.6.2
 	gorm.io/plugin/soft_delete v1.2.1
 )
 
@@ -134,7 +135,6 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20240930140551-af27646dc61f // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
-	gorm.io/plugin/dbresolver v1.6.2 // indirect
 	gorm.io/plugin/opentelemetry v0.1.7 // indirect
 	k8s.io/api v0.31.1 // indirect
 	k8s.io/apimachinery v0.31.1 // indirect
