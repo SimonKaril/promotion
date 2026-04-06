@@ -8,6 +8,8 @@ import (
 type Config struct {
 	zrpc.RpcServerConf
 	MysqlConfig         gorm.MysqlConfig
+	MysqlReadConfigs    gorm.MysqlReadConfig
+	DBResolverConfig    gorm.DBResolverConfig
 	Kafka               Kafka
 	GamesRpc            zrpc.RpcClientConf
 	FinanceRpc          zrpc.RpcClientConf

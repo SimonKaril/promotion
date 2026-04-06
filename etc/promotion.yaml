@@ -13,6 +13,16 @@ MysqlConfig:
   MaxOpenConns: 100
   MaxLifeTime: 100
 
+MysqlReadConfigs:
+  DataSource:
+    - "root:tRyf6U58C1EI@tcp(mysql:3306)/cash_sys?charset=utf8mb4&parseTime=true"
+DBResolverConfig:
+  TraceMode: true
+  Policy: 1
+  MaxIdleConns: 20
+  MaxOpenConns: 200
+  MaxLifeTime: 100
+
 Redis:
   Host: redis:6379
   Type: node
