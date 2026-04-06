@@ -322,7 +322,14 @@ func Join(sql string, args ...interface{}) Scopef {
 }
 
 func ShowSwitchScope(showSwitchType promotion.ShowSwitchType) Scopef {
+	off := 0
+	on := 1
+	showSwitch := off
+	if showSwitchType == promotion.ShowSwitchType_ShowSwitchTypeOn {
+		showSwitch = on
+	}
+
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("show_switch = ?", showSwitchType)
+		return db.Where("show_switch = ?", showSwitch)
 	}
 }
