@@ -732,6 +732,7 @@ message PromotionUpdate {
     bool autoLottery = 16;//自动抽奖
     map<string, LocalizedContent> localizedContents = 15;//本地化多语言支持
     repeated int32 memberTypes = 18; //用户类型
+    bool showSwitch = 19;
 }
 
 message GameTypeUpdate {

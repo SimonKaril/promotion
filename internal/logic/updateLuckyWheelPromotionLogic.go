@@ -73,6 +73,7 @@ func (l *UpdateLuckyWheelPromotionLogic) UpdateLuckyWheelPromotion(in *promotion
 		GameTypeList:        upsertGameTypes,
 		Extra:               datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:          instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:          in.Promotion.ShowSwitch,
 	}
 	update := &model.LuckyWheelPromotion{
 		Id:                      wheelPromo.Id,
