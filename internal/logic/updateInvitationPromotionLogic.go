@@ -86,6 +86,7 @@ func (l *UpdateInvitationPromotionLogic) UpdateInvitationPromotion(in *promotion
 		Join:              in.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:        in.Promotion.ShowSwitch,
 	}
 	update := &model.InvitePromotion{
 		Id:                               invitePromo.Id,

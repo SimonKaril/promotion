@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
@@ -64,6 +65,7 @@ func (l *UpdateSignInPromotionLogic) UpdateSignInPromotion(in *promotion.UpdateS
 		Join:              originProm.Promotion.Join,
 		Extra:             datatypes.NewJSONType(dto.LocalizedContentsDto(in.Promotion.LocalizedContents)),
 		MemberType:        instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:        in.Promotion.ShowSwitch,
 	}
 	existConditionIds := make(map[int64]struct{})
 	disableConditionIds := make([]int64, 0, 1)

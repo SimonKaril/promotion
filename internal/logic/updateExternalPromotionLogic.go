@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -67,6 +68,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 		Id:           externalPromotion.PromotionId,
 		Sort:         in.Promotion.Sort,
 		MemberType:   instrument.TransformMemberTypeToSingle(in.Promotion.MemberTypes),
+		ShowSwitch:   in.Promotion.ShowSwitch,
 	}
 
 	externalPromotion.Promotion = prom
