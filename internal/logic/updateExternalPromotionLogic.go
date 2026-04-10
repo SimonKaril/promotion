@@ -56,6 +56,7 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 		res.BaseResp = resp
 		return res, nil
 	}
+	original := *externalPromotion
 
 	prom := model.Promotion{
 		Key:          int32(promotion.PromotionType_PromotionTypeExternal),
@@ -88,16 +89,16 @@ func (l *UpdateExternalPromotionLogic) UpdateExternalPromotion(in *promotion.Upd
 	}
 
 	// 记录操作日志
-	go l.RecordOperationLog(externalPromotion, in.Promotion.CompanyId)
+	go l.RecordOperationLog(&original, externalPromotion, in.Promotion.CompanyId)
 	res.ExternalPromotion = dto.ExternalPromotionDto(externalPromotion)
 	return res, nil
 }
 
-func (l *UpdateExternalPromotionLogic) RecordOperationLog(updated *model.ExternalPromotion, targetUserId int64) error {
+func (l *UpdateExternalPromotionLogic) RecordOperationLog(original, updated *model.ExternalPromotion, targetUserId int64) error {
 	updatedJson, _ := json.Marshal(updated)
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
-	_, udt, _ := instrument.FetchModelDiff(nil, updated)
+	ori, udt, _ := instrument.FetchModelDiff(original, updated)
 
 	// 记录操作日志
 	params := &mqLogic.LogInfoParams{
@@ -107,7 +108,7 @@ func (l *UpdateExternalPromotionLogic) RecordOperationLog(updated *model.Externa
 		SecondModule:      "活动设置",
 		ActionType:        int32(opsLog.ActionType_ADD),
 		ActionContent:     "更新活动/活动内容",
-		OriginJson:        nil,
+		OriginJson:        ori,
 		UpdatedJson:       udt,
 		CrrRpcApi:         "promotion.UpdateExternalPromotion",
 		DownStreamRpcApis: nil,
