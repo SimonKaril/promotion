@@ -6,6 +6,7 @@ import (
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
@@ -53,14 +54,14 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
 	}
 
-	var company *users.Company
-	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
 	if err != nil {
 		return "", err
 	}
 	timezone := "UTC"
-	if company != nil && company.CompanyExtra != nil && company.CompanyExtra.Timezone != "" {
-		timezone = company.CompanyExtra.Timezone
+	if companyOtherInfo != nil && companyOtherInfo.Timezone != "" {
+		timezone = companyOtherInfo.Timezone
 	}
 
 	naturalPeriod, err := getNaturalPeriod(prom, currency)

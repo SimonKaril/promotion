@@ -3,14 +3,16 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"time"
 )
 
 const (
@@ -62,6 +64,11 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	if len(tProms) == 0 {
 		return "no promotion fit user member type, skipping...", nil
 	}
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
+	if err != nil {
+		return "", err
+	}
 
 	proms = ToConcreteSlice[model.RegisterPromotion](tProms)
 	for _, prom := range proms {
@@ -99,6 +106,8 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 					PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
 					Promotion:                  &prom.Promotion,
 					Currency:                   currencyInfo.Currency,
+					Timezone:                   companyOtherInfo.Timezone,
+					OrderPrefix:                companyOtherInfo.OrderPrefix,
 				}
 
 				var grantResp *cashFlow.GrantPromotionResponse

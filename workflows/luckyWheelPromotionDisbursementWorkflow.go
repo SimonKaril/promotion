@@ -3,14 +3,16 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"time"
 )
 
 const (
@@ -61,6 +63,13 @@ func LuckyWheelPromotionDisbursementWorkflow(ctx workflow.Context, input Promoti
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 		Promotion:                  &prom.Promotion,
 	}
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, txn.CompanyId).Get(ctx, &companyOtherInfo)
+	if err != nil {
+		return "", err
+	}
+	grantArgs.Timezone = companyOtherInfo.Timezone
+	grantArgs.OrderPrefix = companyOtherInfo.OrderPrefix
 
 	var grantResp *cashFlow.GrantPromotionResponse
 	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)

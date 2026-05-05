@@ -60,6 +60,12 @@ UserGroupRpc:
       - localhost:2379
     Key: cash.usersgroup.rpc
 
+SystemRpc:
+  Etcd:
+    Hosts:
+      - localhost:2379
+    Key: cash.system.rpc
+
 Telemetry:
   Name: cash.promotion.rpc
   Endpoint: http://jaeger:14268/api/traces

@@ -2,6 +2,8 @@ package subscriber
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -9,7 +11,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
-	"time"
 )
 
 func (m *MQSubHandler) sumPromotionDailyAmount(ctx context.Context, orderCreateTime, promotionId int64, currency string) (decimal.Decimal, error) {
@@ -35,6 +36,8 @@ type grantPromotionBonusArgs struct {
 	PromotionType              int32                       // 活动类型如首存活动、注册活动等
 	Promotion                  *model.Promotion            // 由哪一个活动触发了发放
 	Currency                   string                      // 发放活动钱包的货币
+	Timezone                   string                      // 用户时区
+	OrderPrefix                string                      // 订单前缀
 
 	// 以下字段是可选的
 	sourceOrderId         int64           // 用于记录发放金额的来源订单id，比如首存活动的充值订单id
@@ -62,7 +65,7 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 				GameTypeList:               gameTypeList,
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: g.CashRequireAmountFlow.String(),
-				TransactionId:              g.PromTransaction.GetNewUniqueKey(),
+				TransactionId:              g.PromTransaction.GetNewUniqueKeyWithPrefix(g.OrderPrefix, g.Timezone),
 			},
 		},
 	}

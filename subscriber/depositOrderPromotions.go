@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -248,11 +249,22 @@ func (p *MQSubHandler) applyEligiblePromotions(ctx context.Context, user *users.
 }
 
 func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.DepositOrder) error {
-	transactions, userJoinRecords, req := p.resolveGrantParams(rewards, order)
+	companyOtherInfo, err := system.NewSystemClient(p.svcCtx.SystemCli.Conn()).GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: order.CompanyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", err)
+		return err
+	}
+	if companyOtherInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+		return errors.Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+	}
+	timezone := companyOtherInfo.CompanyOtherInfo.Timezone
+	orderPrefix := companyOtherInfo.CompanyOtherInfo.OrderPrefix
+	transactions, userJoinRecords, req := p.resolveGrantParams(rewards, order, timezone, orderPrefix)
 
 	promotionTransactionDao := p.svcCtx.Dao.PromotionTransactionDao()
 	joinRecordDao := p.svcCtx.Dao.UserJoinRecordDao()
-	err := p.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+	err = p.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
 		func(ctx context.Context) error {
 			if len(transactions) == 0 {
 				return nil
@@ -298,10 +310,11 @@ func (p *MQSubHandler) grantRewards(ctx context.Context, rewards []PromotionRewa
 	return nil
 }
 
-func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
+func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder, timezone string, orderPrefix string) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
 	transactions := make([]*model.PromotionTransaction, 0, len(rewards))
 	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
 	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
+
 	for _, reward := range rewards {
 		if reward.UserJoinRecord != nil {
 			reward.UserJoinRecord.CompleteTime = order.CreateTime
@@ -314,7 +327,7 @@ func (p *MQSubHandler) resolveGrantParams(rewards []PromotionReward, order *mqMs
 		txn := reward.ToPromotionTransaction()
 		transactions = append(transactions, txn)
 		promotionInfo := reward.ToCashFlowPromotionInfo()
-		promotionInfo.TransactionId = txn.GetNewUniqueKey()
+		promotionInfo.TransactionId = txn.GetNewUniqueKeyWithPrefix(orderPrefix, timezone)
 		promotionInfoList = append(promotionInfoList, promotionInfo)
 	}
 	req := &cashFlow.GrantPromotionRequest{

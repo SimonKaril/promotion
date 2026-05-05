@@ -17,6 +17,7 @@ type Config struct {
 	UserGroupRpc        zrpc.RpcClientConf
 	CashFlowRpc         zrpc.RpcClientConf
 	ExternalActivityRpc zrpc.RpcClientConf
+	SystemRpc           zrpc.RpcClientConf
 	Temporal            Temporal
 	Cronjob             Cronjob
 }

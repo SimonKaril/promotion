@@ -4,12 +4,13 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
+	"strconv"
+	"strings"
+
 	"git.168tzi.com/cash/common/idMaker"
 	"github.com/shopspring/decimal"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
-	"strconv"
-	"strings"
 )
 
 const (
@@ -88,6 +89,10 @@ func (d *PromotionTransaction) GetUniqueKey() string {
 
 func (d *PromotionTransaction) GetNewUniqueKey() string {
 	return idMaker.GenerateOrderId(d.CompanyId, idMaker.Promotion, d.GetUniqueKey())
+}
+
+func (d *PromotionTransaction) GetNewUniqueKeyWithPrefix(prefix, timezone string) string {
+	return idMaker.GenerateOrderIdNumberWithPrefix(prefix, timezone)
 }
 
 func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
