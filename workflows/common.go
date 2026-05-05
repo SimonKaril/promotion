@@ -56,9 +56,9 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	depositPromW.RegisterActivity(GetUserBankTypeActivity)
 	depositPromW.RegisterActivity(GrantPromotionBonusActivity)
 	depositPromW.RegisterActivity(ListAvailableDepositPromotionActivity)
-	depositPromW.RegisterActivity(GetCompanyActivity)
 	depositPromW.RegisterActivity(ApplyEligiblePromotionsActivity)
 	depositPromW.RegisterActivity(SumAmountForUserDepositActivity)
+	depositPromW.RegisterActivity(GetCompanyOtherInfoActivity)
 
 	invitePromW := worker.New(svc.TemporalCli, InvitePromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, invitePromW)
@@ -75,6 +75,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
 	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
+	invitePromDisW.RegisterActivity(GetCompanyOtherInfoActivity)
 
 	luckyWheelPromW := worker.New(svc.TemporalCli, LuckyWheelPromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, luckyWheelPromW)
@@ -88,8 +89,8 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterActivity(SumAmountForUserDepositActivity)
 	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
 	luckyWheelPromW.RegisterActivity(GetUserWithdrawFlowActivity)
-	luckyWheelPromW.RegisterActivity(GetCompanyActivity)
 	luckyWheelPromW.RegisterActivity(ProcessLuckyWheelPromotionActivity)
+	luckyWheelPromW.RegisterActivity(GetCompanyOtherInfoActivity)
 
 	luckyWheelPromDisW := worker.New(svc.TemporalCli, LuckyWheelPromotionDisbursementWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, luckyWheelPromDisW)
@@ -99,6 +100,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
 	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
+	luckyWheelPromDisW.RegisterActivity(GetCompanyOtherInfoActivity)
 
 	signInDisW := worker.New(svc.TemporalCli, SignInPromotionDisbursementWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, signInDisW)
@@ -108,6 +110,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	signInDisW.RegisterActivity(GetUserActivity)
 	signInDisW.RegisterActivity(GetUserBankTypeActivity)
 	signInDisW.RegisterActivity(grantUserReward)
+	signInDisW.RegisterActivity(GetCompanyOtherInfoActivity)
 
 	return workers
 }
@@ -131,6 +134,8 @@ type grantPromotionBonusArgs struct {
 	PromotionType              int32                       // 活动类型如首存活动、注册活动等
 	Promotion                  *model.Promotion            // 由哪一个活动触发了发放
 	Currency                   string                      // 发放活动钱包的货币
+	Timezone                   string                      // 用户时区
+	OrderPrefix                string                      // 订单前缀
 
 	// 以下字段是可选的
 	sourceOrderId         int64           // 用于记录发放金额的来源订单id，比如首存活动的充值订单id
@@ -158,7 +163,7 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 				GameTypeList:               gameTypeList,
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: g.CashRequireAmountFlow.String(),
-				TransactionId:              g.PromTransaction.GetNewUniqueKey(),
+				TransactionId:              g.PromTransaction.GetNewUniqueKeyWithPrefix(g.OrderPrefix, g.Timezone),
 			},
 		},
 	}
@@ -196,18 +201,6 @@ func GetUserActivity(ctx context.Context, userId int64) (*users.User, error) {
 	}
 
 	return resp.User, nil
-}
-
-func GetCompanyActivity(ctx context.Context, companyId int64) (*users.Company, error) {
-	resp, err := users.NewUsersClient(svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
-	if err != nil {
-		return nil, errors.Errorf("GetCompanyDetails err(%+v)", err)
-	}
-	if resp.BaseResp.Code != svcErr.Success {
-		return nil, errors.Errorf("GetCompanyDetails err(%+v)", resp.BaseResp)
-	}
-
-	return resp.Element.Company, nil
 }
 
 func SumAmountForUserDepositActivity(ctx context.Context, req *cashFlow.SumAmountForUserDepositRequest) (decimal.Decimal, error) {
@@ -361,7 +354,7 @@ func (r *PromotionReward) ToPromotionTransaction() *model.PromotionTransaction {
 	}
 }
 
-func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
+func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder, timezone string, orderPrefix string) ([]*model.PromotionTransaction, []*model.UserJoinRecord, *cashFlow.GrantPromotionRequest) {
 	transactions := make([]*model.PromotionTransaction, 0, len(rewards))
 	userJoinRecords := make([]*model.UserJoinRecord, 0, len(rewards))
 	promotionInfoList := make([]*cashFlow.PromotionInfo, 0, len(rewards))
@@ -377,7 +370,7 @@ func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder) ([
 		txn := reward.ToPromotionTransaction()
 		transactions = append(transactions, txn)
 		promotionInfo := reward.ToCashFlowPromotionInfo()
-		promotionInfo.TransactionId = txn.GetNewUniqueKey()
+		promotionInfo.TransactionId = txn.GetNewUniqueKeyWithPrefix(orderPrefix, timezone)
 		promotionInfoList = append(promotionInfoList, promotionInfo)
 	}
 	req := &cashFlow.GrantPromotionRequest{

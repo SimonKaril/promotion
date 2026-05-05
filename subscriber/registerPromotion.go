@@ -8,13 +8,16 @@ import (
 
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"git.168tzi.com/cash/promotion/workflows"
+	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/client"
 )
@@ -55,6 +58,16 @@ func (p *MQSubHandler) RegisterPromotionHandler(event broker.Event) (err error) 
 }
 
 func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, prom *model.RegisterPromotion) error {
+	companyOtherInfo, err := system.NewSystemClient(p.svcCtx.SystemCli.Conn()).GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: user.CompanyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", err)
+		return err
+	}
+	if companyOtherInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+		return errors.Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+	}
+
 	for _, condition := range prom.RegisterPromotionConditionList {
 		if !(user.CreateTime >= condition.MemberCreateStart && user.CreateTime < condition.MemberCreateEnd) {
 			continue
@@ -101,6 +114,8 @@ func (p *MQSubHandler) registerPromotion(ctx context.Context, user *users.User, 
 				PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
 				Promotion:                  &prom.Promotion,
 				Currency:                   currencyInfo.Currency,
+				Timezone:                   companyOtherInfo.CompanyOtherInfo.Timezone,
+				OrderPrefix:                companyOtherInfo.CompanyOtherInfo.OrderPrefix,
 			})
 			if err != nil {
 				return err

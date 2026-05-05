@@ -3,7 +3,11 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/pkg/errors"
@@ -11,7 +15,6 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 	"gorm.io/gorm"
-	"time"
 )
 
 const (
@@ -93,6 +96,14 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeInvite),
 		Promotion:                  &invitePromotion.Promotion,
 	}
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, tran.CompanyId).Get(ctx, &companyOtherInfo)
+	if err != nil {
+		return "", err
+	}
+	grantArgs.Timezone = companyOtherInfo.Timezone
+	grantArgs.OrderPrefix = companyOtherInfo.OrderPrefix
+
 	var grantResp *cashFlow.GrantPromotionResponse
 	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
 	if err != nil {
@@ -133,4 +144,15 @@ func GetPromotionTransactionActivity(ctx context.Context, transactionId string) 
 		return nil, err
 	}
 	return tran, nil
+}
+
+func GetCompanyOtherInfoActivity(ctx context.Context, companyId int64) (*system.CompanyOtherInfo, error) {
+	companyOtherInfo, err := system.NewSystemClient(svcCtx.SystemCli.Conn()).GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: companyId})
+	if err != nil {
+		return nil, err
+	}
+	if companyOtherInfo.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+	}
+	return companyOtherInfo.CompanyOtherInfo, nil
 }

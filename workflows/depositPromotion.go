@@ -248,8 +248,8 @@ func checkDepositPromotionConditionIsOk(ctx context.Context, order *mqMsg.Deposi
 	return checkDepositPromotionTimesLimit(ctx, order, depositProm, condition, timezone)
 }
 
-func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.DepositOrder) (*cashFlow.GrantPromotionResponse, error) {
-	transactions, userJoinRecords, req := resolveGrantParams(rewards, order)
+func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.DepositOrder, timezone string, orderPrefix string) (*cashFlow.GrantPromotionResponse, error) {
+	transactions, userJoinRecords, req := resolveGrantParams(rewards, order, timezone, orderPrefix)
 
 	var resp *cashFlow.GrantPromotionResponse
 	var err error

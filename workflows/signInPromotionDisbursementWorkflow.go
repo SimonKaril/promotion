@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/logic"
@@ -82,6 +83,12 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 		CompanyId:           reward.CompanyID,
 	}
 
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, reward.CompanyID).Get(ctx, &companyOtherInfo)
+	if err != nil {
+		return "", err
+	}
+
 	grantArgs := grantPromotionBonusArgs{
 		PromTransaction:            txn,
 		Currency:                   currencyCond.Currency,
@@ -91,6 +98,8 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 		PromotionRequireAmountFlow: currencyCond.PromotionStable.Mul(amountFlowMultiplier),
 		PromotionType:              prom.Key,
 		Promotion:                  prom,
+		Timezone:                   companyOtherInfo.Timezone,
+		OrderPrefix:                companyOtherInfo.OrderPrefix,
 	}
 
 	var grantResp *cashFlow.GrantPromotionResponse

@@ -3,8 +3,11 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -16,7 +19,6 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"time"
 )
 
 const (
@@ -102,14 +104,14 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	}
 
 	promotions = ToConcreteSlice[model.Promotion](tProms)
-	var company *users.Company
-	err = workflow.ExecuteActivity(ctx, GetCompanyActivity, user.CompanyId).Get(ctx, &company)
+	var companyOtherInfo *system.CompanyOtherInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
 	if err != nil {
 		return "", err
 	}
 
 	var resp *cashFlow.GrantPromotionResponse
-	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, traceId, user, company.CompanyExtra.Timezone, &order, promotions).Get(ctx, &resp)
+	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, traceId, user, companyOtherInfo.Timezone, companyOtherInfo.OrderPrefix, &order, promotions).Get(ctx, &resp)
 	if err != nil {
 		return "", err
 	}
@@ -133,7 +135,7 @@ func ListAvailableDepositPromotionActivity(ctx context.Context, user *users.User
 	return promotions, nil
 }
 
-func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *users.User, timezone string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
+func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *users.User, timezone, orderPrefix string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
 	traceCtx := GetTraceCtxFromTraceId(traceId)
 
 	var rewards []PromotionReward
@@ -187,5 +189,5 @@ func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *
 
 	logx.WithContext(traceCtx).Infof("rewards: %+v for order: %d", rewards, order.Id)
 
-	return grantRewards(traceCtx, rewards, order)
+	return grantRewards(traceCtx, rewards, order, timezone, orderPrefix)
 }
