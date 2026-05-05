@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -64,7 +65,7 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		timezone = companyOtherInfo.Timezone
 	}
 
-	naturalPeriod, err := getNaturalPeriod(prom, currency)
+	naturalPeriod, err := logic.GetNaturalPeriod(prom, currency)
 	if err != nil {
 		return "", err
 	}
@@ -141,6 +142,8 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		Currency:                     currency,
 		WalletTotalRequireAmountFlow: wallets[0].TotalRequireAmountFlow,
 		WalletTotalAmountFlow:        wallets[0].TotalAmountFlow,
+		NaturalPeriod:                naturalPeriod,
+		Timezone:                     timezone,
 	}).Get(ctx, &userAmountFlow)
 	if err != nil {
 		return "", err

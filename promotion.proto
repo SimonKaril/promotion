@@ -1153,6 +1153,8 @@ message GetUserPromotionAmountFlowRequest {//获取用户流水相关信息
     int64 userId = 1;
     int64 companyId = 2;
     string currency = 3;
+    string timezone = 4;
+    string withdrawRequireAmountFlow = 5;
 }
 
 message GetUserPromotionAmountFlowResponse {

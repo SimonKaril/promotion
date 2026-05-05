@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -59,6 +60,7 @@ func (l *RecordUserInitialWithdrawAmountFlowLogic) RecordUserInitialWithdrawAmou
 	userAmountFlow.PromotionId = in.PromotionId
 	userAmountFlow.Currency = in.Currency
 	userAmountFlow.WithdrawAmountFlow = decimal.Zero.Sub(amountFlow)
+	userAmountFlow.CurrentAmountFlow = decimal.Zero.Sub(amountFlow)
 	err = l.svcCtx.Dao.UserAmountFlowDao().Save(l.ctx, userAmountFlow)
 	if err != nil && !utils.IsDuplicateKeyError(err) {
 		baseResp.Code = svcErr.SvcErrorMysql

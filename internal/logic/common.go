@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand"
 	"time"
@@ -507,4 +508,40 @@ func PromotionTransactionSync(ctx context.Context, svcCtx *svc.ServiceContext, p
 			logx.WithContext(ctx).Errorf("logic.PromotionTransactionSync sends to kafka  error! msg(%+v) err(%+v)", msg, err)
 		}
 	}()
+}
+
+func GetNaturalPeriod(prom *model.LuckyWheelPromotion, currency string) (int32, error) {
+	var naturalPeriod int32 = 0
+	for _, prize := range prom.LuckyWheelPrizeList {
+		if prize.Currency == currency && prize.AwardedResetPeriod > naturalPeriod {
+			naturalPeriod = prize.AwardedResetPeriod
+		}
+	}
+	if naturalPeriod == 0 {
+		return 0, errors.New("can't find naturalPeriod for currency: " + currency)
+	}
+	return naturalPeriod, nil
+}
+
+func ValidateLastTime(lastTime int64, naturalPeriod int32, timezone string) bool {
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	baseTime := time.UnixMilli(lastTime).In(loc)
+	currentTime := time.Now().In(loc)
+
+	switch naturalPeriod {
+	case 0:
+		return true
+	case 1:
+		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month() && baseTime.Day() == currentTime.Day()
+	case 7:
+		lastEventYear, lastEventWeek := baseTime.ISOWeek()
+		nowYear, nowWeek := currentTime.ISOWeek()
+		return lastEventYear == nowYear && lastEventWeek == nowWeek
+	case 30:
+		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month()
+	}
+	return true
 }
