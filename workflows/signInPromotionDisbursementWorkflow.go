@@ -83,10 +83,16 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 		CompanyId:           reward.CompanyID,
 	}
 
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, reward.CompanyID).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, reward.CompanyID).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
+	}
+	timezone := "UTC"
+	orderPrefix := ""
+	if companyBasicInfo != nil {
+		timezone = companyBasicInfo.Timezone
+		orderPrefix = companyBasicInfo.OrderPrefix
 	}
 
 	grantArgs := grantPromotionBonusArgs{
@@ -98,8 +104,8 @@ func SignInPromotionDisbursementWorkflow(ctx workflow.Context, reward *model.Use
 		PromotionRequireAmountFlow: currencyCond.PromotionStable.Mul(amountFlowMultiplier),
 		PromotionType:              prom.Key,
 		Promotion:                  prom,
-		Timezone:                   companyOtherInfo.Timezone,
-		OrderPrefix:                companyOtherInfo.OrderPrefix,
+		Timezone:                   timezone,
+		OrderPrefix:                orderPrefix,
 	}
 
 	var grantResp *cashFlow.GrantPromotionResponse

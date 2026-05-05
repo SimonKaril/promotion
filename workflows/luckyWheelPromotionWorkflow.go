@@ -55,14 +55,14 @@ func LuckyWheelPromotionWorkflow(ctx workflow.Context, currency string, userId, 
 		return fmt.Sprintf("user: %d is not suitable for prom: %d", user.Id, prom.Id), nil
 	}
 
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, user.CompanyId).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
 	}
 	timezone := "UTC"
-	if companyOtherInfo != nil && companyOtherInfo.Timezone != "" {
-		timezone = companyOtherInfo.Timezone
+	if companyBasicInfo != nil && companyBasicInfo.Timezone != "" {
+		timezone = companyBasicInfo.Timezone
 	}
 
 	naturalPeriod, err := logic.GetNaturalPeriod(prom, currency)

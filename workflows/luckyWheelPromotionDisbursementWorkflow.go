@@ -63,13 +63,16 @@ func LuckyWheelPromotionDisbursementWorkflow(ctx workflow.Context, input Promoti
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 		Promotion:                  &prom.Promotion,
 	}
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, txn.CompanyId).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, txn.CompanyId).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
 	}
-	grantArgs.Timezone = companyOtherInfo.Timezone
-	grantArgs.OrderPrefix = companyOtherInfo.OrderPrefix
+
+	if companyBasicInfo != nil {
+		grantArgs.Timezone = companyBasicInfo.Timezone
+		grantArgs.OrderPrefix = companyBasicInfo.OrderPrefix
+	}
 
 	var grantResp *cashFlow.GrantPromotionResponse
 	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
