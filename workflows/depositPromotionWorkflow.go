@@ -104,14 +104,20 @@ func DepositPromotionWorkflow(ctx workflow.Context, order mqMsg.DepositOrder) (s
 	}
 
 	promotions = ToConcreteSlice[model.Promotion](tProms)
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, user.CompanyId).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
 	}
+	timezone := "UTC"
+	orderPrefix := ""
+	if companyBasicInfo != nil {
+		timezone = companyBasicInfo.Timezone
+		orderPrefix = companyBasicInfo.OrderPrefix
+	}
 
 	var resp *cashFlow.GrantPromotionResponse
-	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, traceId, user, companyOtherInfo.Timezone, companyOtherInfo.OrderPrefix, &order, promotions).Get(ctx, &resp)
+	err = workflow.ExecuteActivity(ctx, ApplyEligiblePromotionsActivity, traceId, user, timezone, orderPrefix, &order, promotions).Get(ctx, &resp)
 	if err != nil {
 		return "", err
 	}

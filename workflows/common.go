@@ -58,7 +58,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	depositPromW.RegisterActivity(ListAvailableDepositPromotionActivity)
 	depositPromW.RegisterActivity(ApplyEligiblePromotionsActivity)
 	depositPromW.RegisterActivity(SumAmountForUserDepositActivity)
-	depositPromW.RegisterActivity(GetCompanyOtherInfoActivity)
+	depositPromW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	invitePromW := worker.New(svc.TemporalCli, InvitePromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, invitePromW)
@@ -75,7 +75,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
 	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
-	invitePromDisW.RegisterActivity(GetCompanyOtherInfoActivity)
+	invitePromDisW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	luckyWheelPromW := worker.New(svc.TemporalCli, LuckyWheelPromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, luckyWheelPromW)
@@ -90,7 +90,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromW.RegisterActivity(SumUserAmountFlowActivity)
 	luckyWheelPromW.RegisterActivity(GetUserWithdrawFlowActivity)
 	luckyWheelPromW.RegisterActivity(ProcessLuckyWheelPromotionActivity)
-	luckyWheelPromW.RegisterActivity(GetCompanyOtherInfoActivity)
+	luckyWheelPromW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	luckyWheelPromDisW := worker.New(svc.TemporalCli, LuckyWheelPromotionDisbursementWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, luckyWheelPromDisW)
@@ -100,7 +100,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
 	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
-	luckyWheelPromDisW.RegisterActivity(GetCompanyOtherInfoActivity)
+	luckyWheelPromDisW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	signInDisW := worker.New(svc.TemporalCli, SignInPromotionDisbursementWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, signInDisW)
@@ -110,7 +110,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	signInDisW.RegisterActivity(GetUserActivity)
 	signInDisW.RegisterActivity(GetUserBankTypeActivity)
 	signInDisW.RegisterActivity(grantUserReward)
-	signInDisW.RegisterActivity(GetCompanyOtherInfoActivity)
+	signInDisW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	return workers
 }

@@ -96,13 +96,15 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 		PromotionType:              int32(promotion.PromotionType_PromotionTypeInvite),
 		Promotion:                  &invitePromotion.Promotion,
 	}
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, tran.CompanyId).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, tran.CompanyId).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
 	}
-	grantArgs.Timezone = companyOtherInfo.Timezone
-	grantArgs.OrderPrefix = companyOtherInfo.OrderPrefix
+	if companyBasicInfo != nil {
+		grantArgs.Timezone = companyBasicInfo.Timezone
+		grantArgs.OrderPrefix = companyBasicInfo.OrderPrefix
+	}
 
 	var grantResp *cashFlow.GrantPromotionResponse
 	err = workflow.ExecuteActivity(ctx, GrantPromotionBonusActivity, grantArgs.ToCashFlowGrantPromotionRequest()).Get(ctx, &grantResp)
@@ -146,13 +148,13 @@ func GetPromotionTransactionActivity(ctx context.Context, transactionId string) 
 	return tran, nil
 }
 
-func GetCompanyOtherInfoActivity(ctx context.Context, companyId int64) (*system.CompanyOtherInfo, error) {
-	companyOtherInfo, err := system.NewSystemClient(svcCtx.SystemCli.Conn()).GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: companyId})
+func GetCompanyBasicInfoActivity(ctx context.Context, companyId int64) (*system.CompanyBasicInfo, error) {
+	companyBasicInfo, err := system.NewSystemClient(svcCtx.SystemCli.Conn()).GetCompanyBasicInfo(ctx, &system.GetCompanyBasicInfoRequest{CompanyId: companyId})
 	if err != nil {
 		return nil, err
 	}
-	if companyOtherInfo.BaseResp.Code != svcErr.Success {
-		return nil, errors.Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+	if companyBasicInfo.BaseResp.Code != svcErr.Success {
+		return nil, errors.Errorf("GetCompanyBasicInfo err(%+v)", companyBasicInfo.BaseResp)
 	}
-	return companyOtherInfo.CompanyOtherInfo, nil
+	return companyBasicInfo.CompanyBasicInfo, nil
 }

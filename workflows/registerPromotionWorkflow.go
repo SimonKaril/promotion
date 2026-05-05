@@ -64,10 +64,16 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 	if len(tProms) == 0 {
 		return "no promotion fit user member type, skipping...", nil
 	}
-	var companyOtherInfo *system.CompanyOtherInfo
-	err = workflow.ExecuteActivity(ctx, GetCompanyOtherInfoActivity, user.CompanyId).Get(ctx, &companyOtherInfo)
+	var companyBasicInfo *system.CompanyBasicInfo
+	err = workflow.ExecuteActivity(ctx, GetCompanyBasicInfoActivity, user.CompanyId).Get(ctx, &companyBasicInfo)
 	if err != nil {
 		return "", err
+	}
+	timezone := "UTC"
+	orderPrefix := ""
+	if companyBasicInfo != nil {
+		timezone = companyBasicInfo.Timezone
+		orderPrefix = companyBasicInfo.OrderPrefix
 	}
 
 	proms = ToConcreteSlice[model.RegisterPromotion](tProms)
@@ -106,8 +112,8 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 					PromotionType:              int32(promotion.PromotionType_PromotionTypeRegister),
 					Promotion:                  &prom.Promotion,
 					Currency:                   currencyInfo.Currency,
-					Timezone:                   companyOtherInfo.Timezone,
-					OrderPrefix:                companyOtherInfo.OrderPrefix,
+					Timezone:                   timezone,
+					OrderPrefix:                orderPrefix,
 				}
 
 				var grantResp *cashFlow.GrantPromotionResponse
