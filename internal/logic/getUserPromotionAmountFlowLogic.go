@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -13,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"gorm.io/gorm"
 
+	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -41,6 +43,11 @@ func NewGetUserPromotionAmountFlowLogic(ctx context.Context, svcCtx *svc.Service
 func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promotion.GetUserPromotionAmountFlowRequest) (*promotion.GetUserPromotionAmountFlowResponse, error) {
 	res := &promotion.GetUserPromotionAmountFlowResponse{BaseResp: successResp()}
 
+	if in.WithdrawRequireAmountFlow == "" || in.Currency == "" || in.UserId == 0 || in.CompanyId == 0 {
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+		return res, nil
+	}
+
 	prom, err := GetAvailableLuckyWheelPromotion(l.ctx, l, in.CompanyId, time.Now().UnixMilli())
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
@@ -51,6 +58,8 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 		return res, nil
 	}
 
+	withdrawRequireAmountFlow, _ := decimal.NewFromString(in.WithdrawRequireAmountFlow)
+
 	userAmountFlow, err := l.svcCtx.Dao.UserAmountFlowDao().GetByModel(l.ctx, &model.UserAmountFlow{
 		UserId:      in.UserId,
 		PromotionId: prom.PromotionId,
@@ -58,11 +67,48 @@ func (l *GetUserPromotionAmountFlowLogic) GetUserPromotionAmountFlow(in *promoti
 	})
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			l.Errorf("UserAmountFlowDao.ListByUserId error: %v", err)
+			l.Errorf("GetUserPromotionAmountFlow UserAmountFlowDao.ListByUserId error: %v", err)
 			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		}
+		userAmountFlow = &model.UserAmountFlow{
+			UserId:             in.UserId,
+			PromotionId:        prom.PromotionId,
+			Currency:           in.Currency,
+			WithdrawAmountFlow: decimal.Zero.Sub(withdrawRequireAmountFlow),
+			CurrentAmountFlow:  decimal.Zero.Sub(withdrawRequireAmountFlow),
+		}
+		err = l.svcCtx.Dao.UserAmountFlowDao().Save(l.ctx, userAmountFlow)
+		if err != nil && !utils.IsDuplicateKeyError(err) {
+			l.Errorf("GetUserPromotionAmountFlow UserAmountFlowDao.Create error: %v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
 		}
 
+		res.Currency = in.Currency
+		res.WithdrawInitialAmountFlow = userAmountFlow.WithdrawAmountFlow.String()
+		res.WithdrawRequireAmountFlow = "0"
+		res.DepositTotalAmount = "0"
+		res.PromotionId = prom.PromotionId
+
 		return res, nil
+	}
+
+	naturalPeriod, err := GetNaturalPeriod(prom, in.Currency)
+	if err != nil {
+		l.Errorf("GetUserPromotionAmountFlow getNaturalPeriod error: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorLuckyWheelRequirePrizeListCount, svcErr.ErrorLuckyWheelRequirePrizeListCount)
+		return res, nil
+	}
+	lastUpdateTime := userAmountFlow.UpdateTime
+	if !ValidateLastTime(lastUpdateTime, naturalPeriod, in.Timezone) {
+		userAmountFlow.WithdrawAmountFlow = userAmountFlow.CurrentAmountFlow
+		err = l.svcCtx.Dao.UserAmountFlowDao().Save(l.ctx, userAmountFlow)
+		if err != nil && !utils.IsDuplicateKeyError(err) {
+			l.Errorf("GetUserPromotionAmountFlow UserAmountFlowDao.Update error: %v", err)
+			res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+			return res, nil
+		}
 	}
 
 	res.Currency = userAmountFlow.Currency

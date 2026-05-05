@@ -11,6 +11,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
+	"git.168tzi.com/cash/promotion/internal/logic"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/shopspring/decimal"
@@ -61,6 +62,8 @@ type UserAmountFlowContext struct {
 	Currency                     string
 	WalletTotalRequireAmountFlow string
 	WalletTotalAmountFlow        string
+	NaturalPeriod                int32
+	Timezone                     string
 }
 
 func GetUserWithdrawFlowActivity(ctx context.Context, data UserAmountFlowContext) (*model.UserAmountFlow, error) {
@@ -74,15 +77,33 @@ func GetUserWithdrawFlowActivity(ctx context.Context, data UserAmountFlowContext
 	}
 	walletTotalRequireAmountFlow, _ := decimal.NewFromString(data.WalletTotalRequireAmountFlow)
 	walletTotalAmountFlow, _ := decimal.NewFromString(data.WalletTotalAmountFlow)
-	if userAmountFlow.Id == 0 {
-		userAmountFlow.UserId = data.UserId
-		userAmountFlow.PromotionId = data.PromotionId
-		userAmountFlow.Currency = data.Currency
-		userAmountFlow.WithdrawAmountFlow = walletTotalRequireAmountFlow.Sub(walletTotalAmountFlow)
+	walletCurrentAmountFlow := decimal.Zero.Sub(walletTotalRequireAmountFlow).Add(walletTotalAmountFlow)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		userAmountFlow = &model.UserAmountFlow{
+			UserId:             data.UserId,
+			PromotionId:        data.PromotionId,
+			Currency:           data.Currency,
+			WithdrawAmountFlow: walletCurrentAmountFlow,
+			CurrentAmountFlow:  walletCurrentAmountFlow,
+		}
 		err = svcCtx.Dao.UserAmountFlowDao().Save(ctx, userAmountFlow)
 		if err != nil && !utils.IsDuplicateKeyError(err) {
 			return nil, err
 		}
+		return userAmountFlow, nil
+	}
+
+	lastTime := userAmountFlow.UpdateTime
+	if !logic.ValidateLastTime(lastTime, data.NaturalPeriod, data.Timezone) {
+		userAmountFlow.WithdrawAmountFlow = userAmountFlow.CurrentAmountFlow
+		userAmountFlow.CurrentAmountFlow = walletCurrentAmountFlow
+	} else {
+		userAmountFlow.CurrentAmountFlow = walletCurrentAmountFlow
+	}
+
+	err = svcCtx.Dao.UserAmountFlowDao().Save(ctx, userAmountFlow)
+	if err != nil && !utils.IsDuplicateKeyError(err) {
+		return nil, err
 	}
 
 	return userAmountFlow, nil
@@ -187,7 +208,7 @@ func getMeetLuckyWheelCondCurrencies(ctx context.Context, depositAmount, totalAm
 			lastTime = lastDetailRecord.CreateTime
 		}
 
-		if !validateLastTime(lastTime, naturalPeriod, timezone) {
+		if !logic.ValidateLastTime(lastTime, naturalPeriod, timezone) {
 			cond := condCurrency
 			passCondCurrencies = append(passCondCurrencies, cond)
 		}
@@ -300,40 +321,4 @@ func determineStartTimeOfLifeCycle(createTime int64, naturalPeriod int32, timezo
 	default:
 		return 0, errors.New("invalid naturalPeriod: " + strconv.Itoa(int(naturalPeriod)))
 	}
-}
-
-func getNaturalPeriod(prom *model.LuckyWheelPromotion, currency string) (int32, error) {
-	var naturalPeriod int32 = 0
-	for _, prize := range prom.LuckyWheelPrizeList {
-		if prize.Currency == currency && prize.AwardedResetPeriod > naturalPeriod {
-			naturalPeriod = prize.AwardedResetPeriod
-		}
-	}
-	if naturalPeriod == 0 {
-		return 0, errors.New("can't find naturalPeriod for currency: " + currency)
-	}
-	return naturalPeriod, nil
-}
-
-func validateLastTime(lastTime int64, naturalPeriod int32, timezone string) bool {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	baseTime := time.UnixMilli(lastTime).In(loc)
-	currentTime := time.Now().In(loc)
-
-	switch naturalPeriod {
-	case 0:
-		return true
-	case 1:
-		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month() && baseTime.Day() == currentTime.Day()
-	case 7:
-		lastEventYear, lastEventWeek := baseTime.ISOWeek()
-		nowYear, nowWeek := currentTime.ISOWeek()
-		return lastEventYear == nowYear && lastEventWeek == nowWeek
-	case 30:
-		return baseTime.Year() == currentTime.Year() && baseTime.Month() == currentTime.Month()
-	}
-	return true
 }
