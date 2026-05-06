@@ -15,11 +15,14 @@ import (
 
 func (p *MQSubHandler) BalanceChangeHandler(event broker.Event) (err error) {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
-	var receiveData mqMsg.BalanceChangeInfo
-	if err = json.Unmarshal(event.Message().Body, &receiveData); err != nil {
+	var syncData mqMsg.FinanceBalanceChangeSync
+	if err = json.Unmarshal(event.Message().Body, &syncData); err != nil {
 		logx.WithContext(ctx).Errorf("Promotion BalanceChangeHandler json parse err(%+v), message: %s", err, string(event.Message().Body))
 		return nil
 	}
+
+	receiveData := syncData.Info
+	createTime := time.Now().UnixMilli()
 
 	logx.WithContext(ctx).Infof("Promotion BalanceChangeHandler receives userId:%d currency:%s", receiveData.UserId, receiveData.Currency)
 
@@ -30,12 +33,12 @@ func (p *MQSubHandler) BalanceChangeHandler(event broker.Event) (err error) {
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
 		client.StartWorkflowOptions{
 			TaskQueue: workflows.LuckyWheelPromotionWorkflowTaskQueue,
-			ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, time.Now().UnixMilli(), receiveData.Currency),
+			ID:        workflows.GetLuckyWheelPromotionWorkflowId(receiveData.UserId, createTime, receiveData.Currency),
 		},
 		workflows.LuckyWheelPromotionWorkflow,
 		receiveData.Currency,
 		receiveData.UserId,
-		time.Now().UnixMilli(),
+		createTime,
 	)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
