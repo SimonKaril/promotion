@@ -2,14 +2,15 @@ package subscriber
 
 import (
 	"fmt"
+	"strconv"
+	"time"
+
 	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/mq"
 	"github.com/zeromicro/go-zero/core/logx"
-	"strconv"
-	"time"
 )
 
 const (
@@ -116,6 +117,14 @@ func (p *MQSubHandler) Subscriber() {
 		opt.Queue = "group.id.promotion.lucky-wheel-promotion-bet.sync"
 	}); err != nil {
 		logx.Errorf("lucky wheelo promotion bet sync subscriber err(%v)", err)
+		panic(0)
+	}
+
+	if _, err := p.bk.Subscribe(mqMsg.TopicFinanceNotifyBalanceChange, p.BalanceChangeHandler, func(opt *broker.SubscribeOptions) {
+		opt.AutoAck = false
+		opt.Queue = "group.id.promotion.lucky-wheel-promotion-deposit.sync"
+	}); err != nil {
+		logx.Errorf("lucky wheelo promotion deposit sync subscriber err(%v)", err)
 		panic(0)
 	}
 

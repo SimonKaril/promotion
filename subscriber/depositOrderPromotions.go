@@ -121,25 +121,6 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		}
 	}
 
-	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
-		return nil
-	}
-
-	luckyWheelWorkflowID := workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
-		depositPromotionWorkflowOptions(luckyWheelWorkflowID, workflows.LuckyWheelPromotionWorkflowTaskQueue),
-		workflows.LuckyWheelPromotionWorkflow,
-		order.Currency, order.UserId, order.CreateTime,
-	)
-	if err != nil {
-		if isWorkflowAlreadyStarted(err) {
-			logx.WithContext(ctx).Infof("LuckyWheelPromotionWorkflow already running or completed, workflowId: %s", luckyWheelWorkflowID)
-		} else {
-			logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
-			return err
-		}
-	}
-
 	return nil
 }
 
