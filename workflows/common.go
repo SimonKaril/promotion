@@ -47,6 +47,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	registerPromW.RegisterActivity(GetRegisterPromotionActivity)
 	registerPromW.RegisterActivity(CreatePromotionTransactionActivity)
 	registerPromW.RegisterActivity(GrantPromotionBonusActivity)
+	registerPromW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	depositPromW := worker.New(svc.TemporalCli, DepositPromotionWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, depositPromW)
@@ -68,6 +69,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	invitePromW.RegisterActivity(GetUserInvitationDetailActivity)
 	invitePromW.RegisterActivity(ListInvitePromotionActivity)
 	invitePromW.RegisterActivity(CreateUserInvitationStatActivity)
+	invitePromW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	invitePromDisW := worker.New(svc.TemporalCli, InvitePromotionDisbursementWorkflowTaskQueue, worker.Options{})
 	workers = append(workers, invitePromDisW)
