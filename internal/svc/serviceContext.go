@@ -4,6 +4,8 @@ import (
 	"database/sql"
 
 	"git.168tzi.com/cash/common/database/gorm"
+	"git.168tzi.com/cash/common/idMaker"
+
 	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/promotion/dao"
@@ -129,6 +131,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		logx.Errorf("Unable to create Temporal client (%+v)", err)
 		panic(0)
+	}
+
+	machineID, err := rdsCli.Incr(idMaker.MachineIDRedisKey)
+	if err != nil {
+		panic(err)
+	}
+	err = idMaker.InitSnowflake(machineID % 1024)
+	if err != nil {
+		panic(err)
 	}
 
 	return &ServiceContext{
