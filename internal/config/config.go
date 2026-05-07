@@ -2,11 +2,14 @@ package config
 
 import (
 	"git.168tzi.com/cash/common/database/gorm"
+	"git.168tzi.com/cash/common/monitoring"
+
 	"github.com/zeromicro/go-zero/zrpc"
 )
 
 type Config struct {
 	zrpc.RpcServerConf
+	SentryConfig        monitoring.SentryConfig
 	MysqlConfig         gorm.MysqlConfig
 	MysqlReadConfigs    gorm.MysqlReadConfig
 	DBResolverConfig    gorm.DBResolverConfig

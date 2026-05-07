@@ -3,7 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
+	"log"
 
+	"git.168tzi.com/cash/common/monitoring"
 	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/promotion/internal/config"
 	"git.168tzi.com/cash/promotion/internal/middleware"
@@ -63,6 +65,7 @@ func main() {
 	mqHandler.Subscriber()
 
 	c.MustSetUp()
+
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		promotion.RegisterPromotionServer(grpcServer, server.NewPromotionServer(ctx))
 
@@ -70,6 +73,13 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+
+	flushSentry, err := monitoring.SetupSentry(c.SentryConfig)
+	if err != nil {
+		log.Fatalf("sentry init failed: %v", err)
+	}
+	defer flushSentry()
+
 	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor, middleware.NewSanitizeUnaryInterceptor())
 	defer s.Stop()
 	logx.DisableStat()

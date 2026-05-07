@@ -2,8 +2,6 @@ module git.168tzi.com/cash/promotion
 
 go 1.24.0
 
-//replace git.168tzi.com/cash/common => ../common
-
 require (
 	git.168tzi.com/cash/common v1.1.285-0.20260507014016-b6d4b2c34944
 	github.com/goccy/go-json v0.10.2
@@ -47,6 +45,7 @@ require (
 	github.com/facebookgo/clock v0.0.0-20150410010913-600d898af40a // indirect
 	github.com/fatih/color v1.17.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.7.0 // indirect
+	github.com/getsentry/sentry-go v0.35.0 // indirect
 	github.com/go-logr/logr v1.4.2 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-openapi/jsonpointer v0.21.0 // indirect
@@ -148,3 +147,4 @@ require (
 	sigs.k8s.io/structured-merge-diff/v4 v4.4.1 // indirect
 	sigs.k8s.io/yaml v1.4.0 // indirect
 )
+

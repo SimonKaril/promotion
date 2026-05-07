@@ -85,9 +85,9 @@ SystemRpc:
 
 Telemetry:
   Name: cash.promotion.rpc
-  Endpoint: http://jaeger:14268/api/traces
+  Endpoint: ""
   Sampler: 1.0
-  Batcher: jaeger
+  Batcher: file
 
 Log:
   ServiceName: promotion-svc
@@ -96,6 +96,18 @@ Log:
   Level: info
   Encoding: json
   KeepDays: 7
+
+SentryConfig:
+  Environment: dev
+  Dsn: "https://cf91a72b4fa0864f606328541b63da89@o4507831367565312.ingest.us.sentry.io/4511144993554432"
+  Release: "1.0"
+  ServiceName: promotion-svc
+  TracesSampleRate: 1.0
+  Debug: false
+  AttachStacktrace: false
+  SampleRate: 0.0
+  EnableInfoBreadcrumb: true
+  EnableSlowAsWarning: true
 
 Temporal:
   HostPort: "localhost:7233"
