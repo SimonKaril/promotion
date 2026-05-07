@@ -49,8 +49,7 @@ func (r *RDLSource) LuckyWheelAutoSpinTaskDL() *redis.RedisLock {
 }
 
 // InvitePromotionTaskDL 守卫 invitePromotionTask 那个常驻 goroutine 死循环，
-// 防止多个 promotion pod 同时扫 invite 全表 + 对每个 invitee 打 cashflow / games RPC，
-// 这是 promotion / cashflow / games 三家 5 分钟尖刺的关联放大源。
+// 防止多个 promotion pod 同时扫 invite 全表
 // 过期时间 15 分钟（cron 间隔 5 分钟，预留 3× 余量覆盖单轮可能的长尾耗时）。
 func (r *RDLSource) InvitePromotionTaskDL() *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, invitePromotionTaskLockKey)
