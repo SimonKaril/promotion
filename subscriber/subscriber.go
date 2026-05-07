@@ -124,7 +124,7 @@ func (p *MQSubHandler) Subscriber() {
 		opt.AutoAck = false
 		opt.Queue = "group.id.promotion.lucky-wheel-promotion-deposit.sync"
 	}); err != nil {
-		logx.Errorf("lucky wheelo promotion deposit sync subscriber err(%v)", err)
+		logx.Errorf("lucky wheel promotion deposit sync subscriber err(%v)", err)
 		panic(0)
 	}
 

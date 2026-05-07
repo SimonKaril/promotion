@@ -15,6 +15,7 @@ import (
 
 func (p *MQSubHandler) BalanceChangeHandler(event broker.Event) (err error) {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+	// 使用 mqMsg 的 cash.topic.finance.balance-change-notify 主题
 	var syncData mqMsg.FinanceBalanceChangeSync
 	if err = json.Unmarshal(event.Message().Body, &syncData); err != nil {
 		logx.WithContext(ctx).Errorf("Promotion BalanceChangeHandler json parse err(%+v), message: %s", err, string(event.Message().Body))
