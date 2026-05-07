@@ -39,8 +39,7 @@ func invitePromotionTask(svcCtx *svc.ServiceContext) {
 
 	// runOnce 每次循环里以"试一下、拿不到就跳过"的方式获取任务级锁，
 	// 拿到锁的那个 pod 才真正跑 invite.run()，其他 pod 直接 skip 这一轮，
-	// 防止多 pod 同时对 invite 全表扫描 + 对每个 invitee 打 cashflow / games RPC，
-	// 这是 promotion / cashflow / games 5 分钟尖刺的关联放大源。
+	// 防止多 pod 同时对 invite 全表扫描
 	runOnce := func() {
 		jitter := taskStartJitter()
 		logx.Infof("invite promotion task jitter sleep %v before acquire", jitter)
