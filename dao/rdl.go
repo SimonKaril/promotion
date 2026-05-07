@@ -9,6 +9,8 @@ import (
 
 const (
 	autoLotteryKey                  = "cash:promotion:luckyWheel:autoLottery:%d"
+	luckyWheelAutoSpinTaskLockKey   = "cash:promotion:luckyWheel:autoSpin:task:lock"
+	invitePromotionTaskLockKey      = "cash:promotion:invite:task:lock"
 	drawLockKey                     = "cash:promotion:luckyWheel:rdl:user:%d:%d:%s"
 	participationLockKey            = "cash:promotion:participation:rdl:user:%d:promotionId%d"
 	grantLotteryTimesLockKey        = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
@@ -33,6 +35,26 @@ func (r *RDLSource) DrawLuckyWheelDL(userId, promotionId int64, currency string)
 func (r *RDLSource) AutoLotteryWheelDL(promotionId int64) *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, fmt.Sprintf(autoLotteryKey, promotionId))
 	lock.SetExpire(30 * 60)
+	return lock
+}
+
+// LuckyWheelAutoSpinTaskDL 守卫 LuckyWheelPromotionTask 这个 cron 任务自身，
+// 防止多个 promotion pod 在 "*/5 * * * *" 触发时并发跑同一份扫表 + 开奖逻辑。
+// 过期时间 10 分钟，留出充足余量覆盖 5 分钟的 cron 周期；
+// 如果 pod 在持锁期间崩溃，最多空等 10 分钟下一次执行就能继续。
+func (r *RDLSource) LuckyWheelAutoSpinTaskDL() *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, luckyWheelAutoSpinTaskLockKey)
+	lock.SetExpire(10 * 60)
+	return lock
+}
+
+// InvitePromotionTaskDL 守卫 invitePromotionTask 那个常驻 goroutine 死循环，
+// 防止多个 promotion pod 同时扫 invite 全表 + 对每个 invitee 打 cashflow / games RPC，
+// 这是 promotion / cashflow / games 三家 5 分钟尖刺的关联放大源。
+// 过期时间 15 分钟（cron 间隔 5 分钟，预留 3× 余量覆盖单轮可能的长尾耗时）。
+func (r *RDLSource) InvitePromotionTaskDL() *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, invitePromotionTaskLockKey)
+	lock.SetExpire(15 * 60)
 	return lock
 }
 
