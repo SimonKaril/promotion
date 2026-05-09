@@ -15,6 +15,7 @@ enum PromotionType {
     PromotionTypeLuckyWheel = 5;
     PromotionTypeExternal = 6;
     PromotionTypeSignIn = 7;
+    PromotionTypeBulkRewards = 8;
 }
 
 enum PromotionJoinType {
@@ -75,6 +76,32 @@ enum ShowSwitchType {
     ShowSwitchTypeAll = 1; // 全部
     ShowSwitchTypeOn = 2; // 开启
     ShowSwitchTypeOff = 3; // 关闭
+}
+
+enum BulkRewardsStatus {
+    Unknown = 0;
+    Collected = 1; //草稿
+    Cancel = 2; //正常
+    Collect = 3; //终止
+    Expired = 4; //结束
+}
+
+enum BulkRewardsDistributionGroup {
+    All = 0;              // 全部
+    Pecified = 1;        // 指定
+    MemberBankType = 2;   // 按会员银行类型
+}
+
+// 发放模式类型
+enum BulkRewardsDistributionMode {
+    Fixed = 0;             // 固定模式
+    Random = 1;            // 随机模式
+}
+
+// 领取模式类型
+enum BulkRewardsCollectionMode {
+    Online = 0;              // 上线发送
+    Scheduled = 1;           // 定时任务发送
 }
 
 message BaseResponse {
@@ -1522,6 +1549,112 @@ message UpdatePromotionShowSwitchReqeust {
     bool showSwitch = 2;
 }
 
+message CreateBulkRewardsPromotionRequest {
+    PromotionCreate promotion = 1;
+    EBulkRewardsConfig eBulkRewardsConfig = 2;
+}
+
+message CreateBulkRewardsPromotionResponse {
+    BaseResponse baseResp = 1;
+    EBulkRewardsConfig eBulkRewardsConfig = 2;
+    Promotion promotion = 3;
+}
+
+// EBulkRewardsConfig 批量奖励任务配置
+message EBulkRewardsConfig {
+    uint64 id = 1;                        // 自增主键id
+    int64 promotionId = 2;                // 红利活动id
+    int64 companyId = 3;                  // 公司id
+    string create_by = 4;
+    string update_by = 5;
+    int64 create_by_id = 6;
+    int64 update_by_id = 7;
+    BulkRewardsDistributionGroup distributionGroup = 8;           // 发放人群: 0全部, 1指定, 2按会员银行类型
+    BulkRewardsDistributionMode distributionMode = 9;           // 发放模式: 0固定模式, 1随机模式
+    BulkRewardsCollectionMode collectionMode = 10;             // 领取模式: 0上线发送, 1定时任务发送
+    string siteMessage = 11;               // 站内信内容
+    int32 site_message_switch = 12;        // 站内信开关 0关闭, 1开启
+    string currency = 13;                  // 币种
+    BulkRewardsStatus status = 14;                     // 状态: 1 草稿, 2 正常, 3 终止
+    repeated AwardConfig award = 15;       // 奖励配置详情列表
+    repeated ConfigNumbers numbers = 16;
+    int32 expectedNum = 17;                //预计人数
+    int32 actualNum = 18;                  //实际人数
+}
+
+message ConfigNumbers {
+    int64 userId = 3; // 用户ID
+    int64 agentId = 4; // 会员上级ID
+}
+
+message AwardConfig {
+    repeated int32 vipList = 1;           // VIP等级列表
+    string fixedAmount = 2;               // 固定发放奖励金额
+    string minRandomAmount = 3;           // 最小随机金额 (用于随机模式)
+    string maxRandomAmount = 4;           // 最大随机金额 (用于随机模式)
+    string flowRate = 5;                  // 流水倍数
+    repeated string bankTypeList = 6;     // 银行类型列表
+    string url = 7;                       //上传execel
+}
+
+message UpdateBulkRewardsPromotionRequest {
+    int64 id = 1;
+    int64 promotionId = 2;
+    PromotionUpdate promotion = 3;
+    EBulkRewardsConfig eBulkRewardsConfig = 4;
+}
+
+message UpdateBulkRewardsPromotionResponse {
+    BaseResponse baseResp = 1;
+    EBulkRewardsConfig eBulkRewardsConfig = 2;
+}
+
+message ListBulkRewardsPromotionRequest {
+    int64 companyId = 1;
+    string taskNameOrId = 2;    //任务名称或则id
+    BulkRewardsStatus status =   3;           // 状态: 1 草稿, 2 正常, 3 终止 4结束
+    string createBy = 4;        //创建人
+    int64 startTimeStamp = 5;   //任务开始时间
+    int64 endTimeStamp = 6;     //任务结束时间
+    bool ConfigNumbers = 7;     // 状态: true需要members
+    int64 activityTime = 8;     // 查询任务时间内
+    repeated int64 promotionIds = 9;
+    Pagination pagination = 10;
+}
+
+message BulkRewardsPromotion {
+    EBulkRewardsConfig bulkRewardsConfig = 1;
+    Promotion promotion = 2;
+
+}
+
+message ListBulkRewardsPromotionResponse {
+    BaseResponse baseResp = 1;
+    repeated BulkRewardsPromotion list = 2;
+    Pagination pagination = 3;
+}
+
+message GetBulkRewardsPromotionRequest {
+    int64 id = 1;     // 查询任务时间内
+    int64 promotionId = 2;
+}
+
+
+message GetBulkRewardsPromotionResponse {
+    BaseResponse baseResp = 1;
+    BulkRewardsPromotion bulkRewardsPromotion = 2;
+}
+
+message UpdateStatusBulkRewardsPromotionRequest {
+    int64 id = 1;     // 查询任务时间内
+    int64 promotionId = 2;
+    BulkRewardsStatus  status = 3;                     // 状态: 1 草稿, 2 正常, 3 终止
+}
+
+message UpdateStatusBulkRewardsPromotionResponse {
+    BaseResponse baseResp = 1;
+}
+
 service promotion {
     rpc CreateDepositPromotion (CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
     rpc UpdateDepositPromotion (UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1581,4 +1714,9 @@ service promotion {
     rpc GetCompanyActivityBaseInfo(GetCompanyActivityBaseInfoRequest) returns (GetCompanyActivityBaseInfoResponse);
     rpc GetActivityBaseInfoByTransactionIds(GetActivityBaseInfoByTransactionIdsRequest) returns (GetActivityBaseInfoByTransactionIdsResponse);
     rpc UpdatePromotionShowSwitch(UpdatePromotionShowSwitchReqeust) returns (BaseResponse);
+    rpc CreateBulkRewardsPromotion (CreateBulkRewardsPromotionRequest) returns (CreateBulkRewardsPromotionResponse);
+    rpc UpdateBulkRewardsPromotion (UpdateBulkRewardsPromotionRequest) returns (UpdateBulkRewardsPromotionResponse);
+    rpc ListBulkRewardsPromotion (ListBulkRewardsPromotionRequest) returns (ListBulkRewardsPromotionResponse);
+    rpc GetBulkRewardsPromotion (GetBulkRewardsPromotionRequest) returns (GetBulkRewardsPromotionResponse);
+    rpc UpdateStatusBulkRewardsPromotion (UpdateStatusBulkRewardsPromotionRequest) returns (UpdateStatusBulkRewardsPromotionResponse);
 }

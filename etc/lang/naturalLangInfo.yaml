@@ -47,7 +47,12 @@ PromotionTypeTitleMap:
     vi-VN: "Quà đăng nhập"
     ms-MY: "Hadiah daftar masuk"
     ko-KR: "출석 선물"
-
+  PromotionTypeBulkRewards:
+    en-US: "Bulk Rewards"
+    zh-CN: "批量奖励"
+    vi-VN: "Thưởng hàng loạt"
+    ms-MY: "Ganjaran Pukal"
+    ko-KR: "대량 지급 보상"
 PromotionTypeMap:
   en-US: "Promotion Type"
   zh-CN: "活动类型"

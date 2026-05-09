@@ -102,6 +102,14 @@ func (d *DaoManager) SignInRecordDao() UserSignInRecordDao {
 	return newSignInRecordOpr(d.conn)
 }
 
+func (d *DaoManager) EBulkRewardsConfigDao() EBulkRewardsConfigDao {
+	return newEBulkRewardsConfigOpr(d.conn)
+}
+
+func (d *DaoManager) EBulkRewardsConfigNumbersDao() EBulkRewardsConfigNumbersDao {
+	return newEBulkRewardsConfigNumbersOpr(d.conn)
+}
+
 func NewDaoManager(conn gorm.DB) DaoManager {
 	return DaoManager{
 		conn: conn,
@@ -315,4 +323,29 @@ type UserSignInRecordDao interface {
 	GetNotGenerateData(ctx context.Context, scopes ...Scopef) ([]*model.UserSignInRecord, error)
 	BatchSave(ctx context.Context, records []*model.UserSignInRecord) error
 	Del(ctx context.Context, record *model.UserSignInRecord) error
+}
+
+// EBulkRewardsConfigDao 对应表 promotion_ebulk_rewards_config
+type EBulkRewardsConfigDao interface {
+	mixin.SessionMixinInterface
+	Create(ctx context.Context, row *model.EBulkRewardsConfig) error
+	Update(ctx context.Context, row *model.EBulkRewardsConfig) error
+	Get(ctx context.Context, id uint64) (*model.EBulkRewardsConfig, error)
+	GetByPromotionId(ctx context.Context, promotionId int64) (*model.EBulkRewardsConfig, error)
+	GetWithDetails(ctx context.Context, id uint64, promotionId int64) (*model.EBulkRewardsConfig, error)
+	List(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, int64, error)
+	ListWithPromotionAndNumbers(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, int64, error)
+}
+
+// EBulkRewardsConfigNumbersDao 对应表 promotion_ebulk_rewards_config_numbers
+type EBulkRewardsConfigNumbersDao interface {
+	mixin.SessionMixinInterface
+	Create(ctx context.Context, row *model.EBulkRewardsConfigNumbers) error
+	BatchCreate(ctx context.Context, rows []*model.EBulkRewardsConfigNumbers) error
+	Update(ctx context.Context, row *model.EBulkRewardsConfigNumbers) error
+	Get(ctx context.Context, id uint64) (*model.EBulkRewardsConfigNumbers, error)
+	GetByPromotionAndUser(ctx context.Context, promotionId, userId int64) (*model.EBulkRewardsConfigNumbers, error)
+	ListByPromotionId(ctx context.Context, promotionId []int64, scopes ...Scopef) ([]model.EBulkRewardsConfigNumbers, error)
+	List(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfigNumbers, int64, error)
+	DeleteByPromotionId(ctx context.Context, promotionId int64) error
 }

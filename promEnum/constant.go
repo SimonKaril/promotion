@@ -22,6 +22,7 @@ const (
 	PromotionTypeLuckyWheel   = "PromotionTypeLuckyWheel"   // 转盘
 	PromotionTypeExternal     = "PromotionTypeExternal"     // 外部活动
 	PromotionTypeSignIn       = "PromotionTypeSignIn"       // 签到
+	PromotionTypeBulkRewards  = "PromotionTypeBulkRewards"  //批量奖励
 
 	// 外包活动大类
 	ActivityTypeInterestTreasure    = "ActivityTypeInterestTreasure"    // 0 利息宝

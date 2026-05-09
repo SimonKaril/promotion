@@ -256,6 +256,8 @@ func GetPromotionKeyString(key promotion.PromotionType) string {
 		return promEnum.PromotionTypeExternal
 	case promotion.PromotionType_PromotionTypeSignIn:
 		return promEnum.PromotionTypeSignIn
+	case promotion.PromotionType_PromotionTypeBulkRewards:
+		return promEnum.PromotionTypeBulkRewards
 	default:
 		return promEnum.Unknown
 	}
