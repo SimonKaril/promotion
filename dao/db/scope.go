@@ -333,3 +333,18 @@ func ShowSwitchScope(showSwitchType promotion.ShowSwitchType) Scopef {
 		return db.Where("show_switch = ?", showSwitch)
 	}
 }
+
+// EBulkRewardsJoinPromotionScope 列表/统计时关联 promotion 并按活动类型过滤为批量奖励
+func EBulkRewardsJoinPromotionScope() Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Joins("inner JOIN promotion ON promotion.id = promotion_ebulk_rewards_config.promotion_id").
+			Where("promotion.key = ?", int32(promotion.PromotionType_PromotionTypeBulkRewards))
+	}
+}
+
+// EBulkRewardsListOrderScope 列表排序（依赖已 JOIN promotion）
+func EBulkRewardsListOrderScope() Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Order("promotion.sort DESC, promotion.id DESC")
+	}
+}

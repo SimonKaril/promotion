@@ -1,0 +1,48 @@
+package logic
+
+import (
+	"context"
+
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/types/promotion"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type ListBulkRewardsPromotionLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewListBulkRewardsPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListBulkRewardsPromotionLogic {
+	return &ListBulkRewardsPromotionLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *ListBulkRewardsPromotionLogic) ListBulkRewardsPromotion(in *promotion.ListBulkRewardsPromotionRequest) (*promotion.ListBulkRewardsPromotionResponse, error) {
+	res := &promotion.ListBulkRewardsPromotionResponse{BaseResp: successResp()}
+	scopes := listBulkRewardsScopes(in)
+	rows, total, err := l.svcCtx.Dao.EBulkRewardsConfigDao().ListWithPromotionAndNumbers(l.ctx, scopes...)
+	if err != nil {
+		l.Errorf("ListBulkRewardsPromotion err: %v", err)
+		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+		return res, nil
+	}
+
+	list := make([]*promotion.BulkRewardsPromotion, 0, len(rows))
+	for i := range rows {
+		list = append(list, bulkRewardsItemToProto(&rows[i], in.ConfigNumbers))
+	}
+	res.List = list
+	res.Pagination = &promotion.Pagination{
+		Page:     in.Pagination.Page,
+		PageSize: in.Pagination.PageSize,
+		Total:    total,
+	}
+	return res, nil
+}
