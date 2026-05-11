@@ -16,11 +16,16 @@ import (
 type (
 	ActivityBaseInfo                             = promotion.ActivityBaseInfo
 	AutoSpinBonus                                = promotion.AutoSpinBonus
+	AwardConfig                                  = promotion.AwardConfig
 	BaseResponse                                 = promotion.BaseResponse
+	BulkRewardsPromotion                         = promotion.BulkRewardsPromotion
 	CancelSignInRewardRequest                    = promotion.CancelSignInRewardRequest
 	CashItem                                     = promotion.CashItem
 	ChangeUserLotteryTimesRequest                = promotion.ChangeUserLotteryTimesRequest
 	ChangeUserLotteryTimesResponse               = promotion.ChangeUserLotteryTimesResponse
+	ConfigNumbers                                = promotion.ConfigNumbers
+	CreateBulkRewardsPromotionRequest            = promotion.CreateBulkRewardsPromotionRequest
+	CreateBulkRewardsPromotionResponse           = promotion.CreateBulkRewardsPromotionResponse
 	CreateDepositPromotionRequest                = promotion.CreateDepositPromotionRequest
 	CreateDepositPromotionResponse               = promotion.CreateDepositPromotionResponse
 	CreateExternalPromotionRequest               = promotion.CreateExternalPromotionRequest
@@ -46,6 +51,7 @@ type (
 	DepositPromotionConditionUpdate              = promotion.DepositPromotionConditionUpdate
 	DrawLuckyWheelRequest                        = promotion.DrawLuckyWheelRequest
 	DrawLuckyWheelResponse                       = promotion.DrawLuckyWheelResponse
+	EBulkRewardsConfig                           = promotion.EBulkRewardsConfig
 	ExternalPromotion                            = promotion.ExternalPromotion
 	FirstDepositPromotion                        = promotion.FirstDepositPromotion
 	FirstDepositPromotionCondition               = promotion.FirstDepositPromotionCondition
@@ -63,6 +69,8 @@ type (
 	GetActivityBaseInfoResponse                  = promotion.GetActivityBaseInfoResponse
 	GetAvailableSignInPromotionRequest           = promotion.GetAvailableSignInPromotionRequest
 	GetAvailableSignInPromotionResponse          = promotion.GetAvailableSignInPromotionResponse
+	GetBulkRewardsPromotionRequest               = promotion.GetBulkRewardsPromotionRequest
+	GetBulkRewardsPromotionResponse              = promotion.GetBulkRewardsPromotionResponse
 	GetCompanyActivityBaseInfoRequest            = promotion.GetCompanyActivityBaseInfoRequest
 	GetCompanyActivityBaseInfoResponse           = promotion.GetCompanyActivityBaseInfoResponse
 	GetInvitePromotionReportDetailListRequest    = promotion.GetInvitePromotionReportDetailListRequest
@@ -125,6 +133,8 @@ type (
 	InvitePromotionReportListResponse            = promotion.InvitePromotionReportListResponse
 	InvitePromotionUserInfo                      = promotion.InvitePromotionUserInfo
 	JoinPromotionRequest                         = promotion.JoinPromotionRequest
+	ListBulkRewardsPromotionRequest              = promotion.ListBulkRewardsPromotionRequest
+	ListBulkRewardsPromotionResponse             = promotion.ListBulkRewardsPromotionResponse
 	ListInteractivePromotionResponse             = promotion.ListInteractivePromotionResponse
 	ListInteractivePromotionsRequest             = promotion.ListInteractivePromotionsRequest
 	ListPromotionBaseInfoRequest                 = promotion.ListPromotionBaseInfoRequest
@@ -173,6 +183,8 @@ type (
 	SignInPromotionCondition                     = promotion.SignInPromotionCondition
 	SignInPromotionConditionCurrency             = promotion.SignInPromotionConditionCurrency
 	SignInRequest                                = promotion.SignInRequest
+	UpdateBulkRewardsPromotionRequest            = promotion.UpdateBulkRewardsPromotionRequest
+	UpdateBulkRewardsPromotionResponse           = promotion.UpdateBulkRewardsPromotionResponse
 	UpdateDepositPromotionRequest                = promotion.UpdateDepositPromotionRequest
 	UpdateExternalPromotionRequest               = promotion.UpdateExternalPromotionRequest
 	UpdateFirstDepositPromotionRequest           = promotion.UpdateFirstDepositPromotionRequest
@@ -185,6 +197,8 @@ type (
 	UpdateRegisterPromotionResponse              = promotion.UpdateRegisterPromotionResponse
 	UpdateSignInPromotionRequest                 = promotion.UpdateSignInPromotionRequest
 	UpdateSignInPromotionResponse                = promotion.UpdateSignInPromotionResponse
+	UpdateStatusBulkRewardsPromotionRequest      = promotion.UpdateStatusBulkRewardsPromotionRequest
+	UpdateStatusBulkRewardsPromotionResponse     = promotion.UpdateStatusBulkRewardsPromotionResponse
 	UserInfo                                     = promotion.UserInfo
 	UserInfoFull                                 = promotion.UserInfoFull
 	UserLotteryTimesRecord                       = promotion.UserLotteryTimesRecord
@@ -252,6 +266,11 @@ type (
 		GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error)
 		GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 		UpdatePromotionShowSwitch(ctx context.Context, in *UpdatePromotionShowSwitchReqeust, opts ...grpc.CallOption) (*BaseResponse, error)
+		CreateBulkRewardsPromotion(ctx context.Context, in *CreateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*CreateBulkRewardsPromotionResponse, error)
+		UpdateBulkRewardsPromotion(ctx context.Context, in *UpdateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateBulkRewardsPromotionResponse, error)
+		ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error)
+		GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error)
+		UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -549,4 +568,29 @@ func (m *defaultPromotionZrpcClient) GetActivityBaseInfoByTransactionIds(ctx con
 func (m *defaultPromotionZrpcClient) UpdatePromotionShowSwitch(ctx context.Context, in *UpdatePromotionShowSwitchReqeust, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.UpdatePromotionShowSwitch(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) CreateBulkRewardsPromotion(ctx context.Context, in *CreateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*CreateBulkRewardsPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.CreateBulkRewardsPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateBulkRewardsPromotion(ctx context.Context, in *UpdateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateBulkRewardsPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateBulkRewardsPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ListBulkRewardsPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.GetBulkRewardsPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.UpdateStatusBulkRewardsPromotion(ctx, in, opts...)
 }
