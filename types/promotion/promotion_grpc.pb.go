@@ -78,6 +78,11 @@ const (
 	Promotion_GetCompanyActivityBaseInfo_FullMethodName          = "/promotion.promotion/GetCompanyActivityBaseInfo"
 	Promotion_GetActivityBaseInfoByTransactionIds_FullMethodName = "/promotion.promotion/GetActivityBaseInfoByTransactionIds"
 	Promotion_UpdatePromotionShowSwitch_FullMethodName           = "/promotion.promotion/UpdatePromotionShowSwitch"
+	Promotion_CreateBulkRewardsPromotion_FullMethodName          = "/promotion.promotion/CreateBulkRewardsPromotion"
+	Promotion_UpdateBulkRewardsPromotion_FullMethodName          = "/promotion.promotion/UpdateBulkRewardsPromotion"
+	Promotion_ListBulkRewardsPromotion_FullMethodName            = "/promotion.promotion/ListBulkRewardsPromotion"
+	Promotion_GetBulkRewardsPromotion_FullMethodName             = "/promotion.promotion/GetBulkRewardsPromotion"
+	Promotion_UpdateStatusBulkRewardsPromotion_FullMethodName    = "/promotion.promotion/UpdateStatusBulkRewardsPromotion"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -142,6 +147,11 @@ type PromotionClient interface {
 	GetCompanyActivityBaseInfo(ctx context.Context, in *GetCompanyActivityBaseInfoRequest, opts ...grpc.CallOption) (*GetCompanyActivityBaseInfoResponse, error)
 	GetActivityBaseInfoByTransactionIds(ctx context.Context, in *GetActivityBaseInfoByTransactionIdsRequest, opts ...grpc.CallOption) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 	UpdatePromotionShowSwitch(ctx context.Context, in *UpdatePromotionShowSwitchReqeust, opts ...grpc.CallOption) (*BaseResponse, error)
+	CreateBulkRewardsPromotion(ctx context.Context, in *CreateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*CreateBulkRewardsPromotionResponse, error)
+	UpdateBulkRewardsPromotion(ctx context.Context, in *UpdateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateBulkRewardsPromotionResponse, error)
+	ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error)
+	GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error)
+	UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error)
 }
 
 type promotionClient struct {
@@ -722,6 +732,56 @@ func (c *promotionClient) UpdatePromotionShowSwitch(ctx context.Context, in *Upd
 	return out, nil
 }
 
+func (c *promotionClient) CreateBulkRewardsPromotion(ctx context.Context, in *CreateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*CreateBulkRewardsPromotionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateBulkRewardsPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_CreateBulkRewardsPromotion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateBulkRewardsPromotion(ctx context.Context, in *UpdateBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateBulkRewardsPromotionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateBulkRewardsPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateBulkRewardsPromotion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBulkRewardsPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_ListBulkRewardsPromotion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBulkRewardsPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_GetBulkRewardsPromotion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *promotionClient) UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateStatusBulkRewardsPromotionResponse)
+	err := c.cc.Invoke(ctx, Promotion_UpdateStatusBulkRewardsPromotion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility.
@@ -784,6 +844,11 @@ type PromotionServer interface {
 	GetCompanyActivityBaseInfo(context.Context, *GetCompanyActivityBaseInfoRequest) (*GetCompanyActivityBaseInfoResponse, error)
 	GetActivityBaseInfoByTransactionIds(context.Context, *GetActivityBaseInfoByTransactionIdsRequest) (*GetActivityBaseInfoByTransactionIdsResponse, error)
 	UpdatePromotionShowSwitch(context.Context, *UpdatePromotionShowSwitchReqeust) (*BaseResponse, error)
+	CreateBulkRewardsPromotion(context.Context, *CreateBulkRewardsPromotionRequest) (*CreateBulkRewardsPromotionResponse, error)
+	UpdateBulkRewardsPromotion(context.Context, *UpdateBulkRewardsPromotionRequest) (*UpdateBulkRewardsPromotionResponse, error)
+	ListBulkRewardsPromotion(context.Context, *ListBulkRewardsPromotionRequest) (*ListBulkRewardsPromotionResponse, error)
+	GetBulkRewardsPromotion(context.Context, *GetBulkRewardsPromotionRequest) (*GetBulkRewardsPromotionResponse, error)
+	UpdateStatusBulkRewardsPromotion(context.Context, *UpdateStatusBulkRewardsPromotionRequest) (*UpdateStatusBulkRewardsPromotionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -964,6 +1029,21 @@ func (UnimplementedPromotionServer) GetActivityBaseInfoByTransactionIds(context.
 }
 func (UnimplementedPromotionServer) UpdatePromotionShowSwitch(context.Context, *UpdatePromotionShowSwitchReqeust) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdatePromotionShowSwitch not implemented")
+}
+func (UnimplementedPromotionServer) CreateBulkRewardsPromotion(context.Context, *CreateBulkRewardsPromotionRequest) (*CreateBulkRewardsPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateBulkRewardsPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateBulkRewardsPromotion(context.Context, *UpdateBulkRewardsPromotionRequest) (*UpdateBulkRewardsPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateBulkRewardsPromotion not implemented")
+}
+func (UnimplementedPromotionServer) ListBulkRewardsPromotion(context.Context, *ListBulkRewardsPromotionRequest) (*ListBulkRewardsPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBulkRewardsPromotion not implemented")
+}
+func (UnimplementedPromotionServer) GetBulkRewardsPromotion(context.Context, *GetBulkRewardsPromotionRequest) (*GetBulkRewardsPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBulkRewardsPromotion not implemented")
+}
+func (UnimplementedPromotionServer) UpdateStatusBulkRewardsPromotion(context.Context, *UpdateStatusBulkRewardsPromotionRequest) (*UpdateStatusBulkRewardsPromotionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateStatusBulkRewardsPromotion not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 func (UnimplementedPromotionServer) testEmbeddedByValue()                   {}
@@ -2012,6 +2092,96 @@ func _Promotion_UpdatePromotionShowSwitch_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_CreateBulkRewardsPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBulkRewardsPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).CreateBulkRewardsPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_CreateBulkRewardsPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).CreateBulkRewardsPromotion(ctx, req.(*CreateBulkRewardsPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateBulkRewardsPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBulkRewardsPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateBulkRewardsPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateBulkRewardsPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateBulkRewardsPromotion(ctx, req.(*UpdateBulkRewardsPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_ListBulkRewardsPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBulkRewardsPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).ListBulkRewardsPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_ListBulkRewardsPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).ListBulkRewardsPromotion(ctx, req.(*ListBulkRewardsPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_GetBulkRewardsPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBulkRewardsPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).GetBulkRewardsPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_GetBulkRewardsPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).GetBulkRewardsPromotion(ctx, req.(*GetBulkRewardsPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Promotion_UpdateStatusBulkRewardsPromotion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateStatusBulkRewardsPromotionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).UpdateStatusBulkRewardsPromotion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_UpdateStatusBulkRewardsPromotion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).UpdateStatusBulkRewardsPromotion(ctx, req.(*UpdateStatusBulkRewardsPromotionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2246,6 +2416,26 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdatePromotionShowSwitch",
 			Handler:    _Promotion_UpdatePromotionShowSwitch_Handler,
+		},
+		{
+			MethodName: "CreateBulkRewardsPromotion",
+			Handler:    _Promotion_CreateBulkRewardsPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateBulkRewardsPromotion",
+			Handler:    _Promotion_UpdateBulkRewardsPromotion_Handler,
+		},
+		{
+			MethodName: "ListBulkRewardsPromotion",
+			Handler:    _Promotion_ListBulkRewardsPromotion_Handler,
+		},
+		{
+			MethodName: "GetBulkRewardsPromotion",
+			Handler:    _Promotion_GetBulkRewardsPromotion_Handler,
+		},
+		{
+			MethodName: "UpdateStatusBulkRewardsPromotion",
+			Handler:    _Promotion_UpdateStatusBulkRewardsPromotion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
