@@ -308,3 +308,28 @@ func (s *PromotionServer) UpdatePromotionShowSwitch(ctx context.Context, in *pro
 	l := logic.NewUpdatePromotionShowSwitchLogic(ctx, s.svcCtx)
 	return l.UpdatePromotionShowSwitch(in)
 }
+
+func (s *PromotionServer) CreateBulkRewardsPromotion(ctx context.Context, in *promotion.CreateBulkRewardsPromotionRequest) (*promotion.CreateBulkRewardsPromotionResponse, error) {
+	l := logic.NewCreateBulkRewardsPromotionLogic(ctx, s.svcCtx)
+	return l.CreateBulkRewardsPromotion(in)
+}
+
+func (s *PromotionServer) UpdateBulkRewardsPromotion(ctx context.Context, in *promotion.UpdateBulkRewardsPromotionRequest) (*promotion.UpdateBulkRewardsPromotionResponse, error) {
+	l := logic.NewUpdateBulkRewardsPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateBulkRewardsPromotion(in)
+}
+
+func (s *PromotionServer) ListBulkRewardsPromotion(ctx context.Context, in *promotion.ListBulkRewardsPromotionRequest) (*promotion.ListBulkRewardsPromotionResponse, error) {
+	l := logic.NewListBulkRewardsPromotionLogic(ctx, s.svcCtx)
+	return l.ListBulkRewardsPromotion(in)
+}
+
+func (s *PromotionServer) GetBulkRewardsPromotion(ctx context.Context, in *promotion.GetBulkRewardsPromotionRequest) (*promotion.GetBulkRewardsPromotionResponse, error) {
+	l := logic.NewGetBulkRewardsPromotionLogic(ctx, s.svcCtx)
+	return l.GetBulkRewardsPromotion(in)
+}
+
+func (s *PromotionServer) UpdateStatusBulkRewardsPromotion(ctx context.Context, in *promotion.UpdateStatusBulkRewardsPromotionRequest) (*promotion.UpdateStatusBulkRewardsPromotionResponse, error) {
+	l := logic.NewUpdateStatusBulkRewardsPromotionLogic(ctx, s.svcCtx)
+	return l.UpdateStatusBulkRewardsPromotion(in)
+}
