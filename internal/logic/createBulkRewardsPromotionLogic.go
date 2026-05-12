@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/protocol/users"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dto"
@@ -36,6 +37,28 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 	if err != nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 		return res, nil
+	}
+
+	if in.EBulkRewardsConfig.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
+		if in.EBulkRewardsConfig.Award != nil && len(in.EBulkRewardsConfig.Award) > 0 {
+			for _, award := range in.EBulkRewardsConfig.Award {
+				if award != nil && award.Url != "" {
+					resNumber, errs := GetExcelData(l.svcCtx.Config.S3Config.DownloadDomain + award.Url)
+					if errs != nil {
+						logx.WithContext(l.ctx).Errorf("GetExcelData failed, err:%v", errs)
+						res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+						return res, errs
+					}
+					var names []string
+					for _, v := range resNumber {
+						if len(v) > 0 {
+							names = append(names, v[0])
+						}
+					}
+					users.NewUsersClient(l.svcCtx.UsersCli.Conn()).GetUserInfoByUserId()
+				}
+			}
+		}
 	}
 
 	ebulk := dto.BulkRewardsEBulkFromProto(in.EBulkRewardsConfig, 0, prom.CompanyId)

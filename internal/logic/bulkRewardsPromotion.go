@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -10,8 +11,10 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/xuri/excelize/v2"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -224,4 +227,34 @@ func replaceBulkRewardNumbers(ctx context.Context, svcCtx *svc.ServiceContext, p
 		return nil
 	}
 	return svcCtx.Dao.EBulkRewardsConfigNumbersDao().BatchCreate(ctx, rows)
+}
+
+// GetExcelData 获取excel文件内容
+func GetExcelData(fileURL string) ([][]string, error) {
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+	// 使用该 client 发起请求
+	resp, err := client.Get(fileURL)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("载失败，状态码:%v", resp.StatusCode)
+	}
+
+	f, err := excelize.OpenReader(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("载失败，状态码:%v", err.Error())
+	}
+	defer f.Close()
+
+	sheetName := f.GetSheetName(0)
+	rows, err := f.GetRows(sheetName)
+	if err != nil {
+		return nil, err
+	}
+
+	return rows, nil
 }

@@ -23,6 +23,7 @@ type Config struct {
 	SystemRpc           zrpc.RpcClientConf
 	Temporal            Temporal
 	Cronjob             Cronjob
+	S3Config            S3Config
 }
 
 type Kafka struct {
@@ -38,4 +39,8 @@ type Cronjob struct {
 	LuckyWheelAutoSpin string
 	SignInAutoGenerate string
 	SignInFastGenerate bool
+}
+
+type S3Config struct {
+	DownloadDomain string // 下载域名（如：https://dev-media.tzi789.com）
 }
