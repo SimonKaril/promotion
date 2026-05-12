@@ -136,6 +136,8 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 	}
 	var resp *cashFlow.GrantPromotionResponse
 
+	newUniqueKey := txn.GetNewUniqueKeyWithPrefix(grantArgs.OrderPrefix, grantArgs.Timezone)
+	txn.NewUniqueKey = newUniqueKey
 	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
 		func(ctx context.Context) error {
 			err = svcCtx.Dao.PromotionTransactionDao().Create(ctx, txn)

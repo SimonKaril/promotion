@@ -37,7 +37,7 @@ func (l *LuckyWheelPrizeOperator) GetByModel(ctx context.Context, where *model.L
 	return prizes, l.GetSessionContext(ctx).Where(where).Find(&prizes).Error
 }
 
-func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId, companyId int64, transactionId, currency, timezone string) (bool, error) {
+func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId, companyId int64, transactionId, newUniqueKey, currency, timezone string) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
 	awarded := true
 	err := l.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -96,6 +96,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 				Currency:            currency,
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 				CompanyId:           companyId,
+				NewUniqueKey:        newUniqueKey,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
