@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -101,8 +103,26 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 		}
 
 		// 4. 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金
-		transactionId = instrument.GetLuckyWheelPromotionTransactionId(in.UserId, in.PromotionId, prize.Id)
-		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, in.Currency, in.Timezone)
+		companyBasicInfo, err := system.NewSystemClient(l.svcCtx.SystemCli.Conn()).GetCompanyBasicInfo(l.ctx, &system.GetCompanyBasicInfoRequest{CompanyId: prom.Promotion.CompanyId})
+		if err != nil {
+			l.Errorf("get company basic info failed, err: %v", err)
+			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+		}
+		if companyBasicInfo.BaseResp.Code != svcErr.Success {
+			l.Errorf("get company basic info failed, err: %v", companyBasicInfo.BaseResp)
+			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
+		}
+
+		timezone := "UTC"
+		orderPrefix := ""
+		if companyBasicInfo != nil {
+			timezone = companyBasicInfo.CompanyBasicInfo.Timezone
+			orderPrefix = companyBasicInfo.CompanyBasicInfo.OrderPrefix
+		}
+		newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+
+		transactionId := instrument.GetLuckyWheelPromotionTransactionId(in.UserId, in.PromotionId, prize.Id)
+		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, newUniqueKey, in.Currency, in.Timezone)
 		if err != nil {
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 		}

@@ -165,7 +165,7 @@ func (g *grantPromotionBonusArgs) ToCashFlowGrantPromotionRequest() *cashFlow.Gr
 				GameTypeList:               gameTypeList,
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: g.CashRequireAmountFlow.String(),
-				TransactionId:              g.PromTransaction.GetNewUniqueKeyWithPrefix(g.OrderPrefix, g.Timezone),
+				TransactionId:              g.PromTransaction.NewUniqueKey,
 			},
 		},
 	}
@@ -370,9 +370,11 @@ func resolveGrantParams(rewards []PromotionReward, order *mqMsg.DepositOrder, ti
 			continue
 		}
 		txn := reward.ToPromotionTransaction()
+		newUniqueKey := txn.GetNewUniqueKeyWithPrefix(orderPrefix, timezone)
+		txn.NewUniqueKey = newUniqueKey
 		transactions = append(transactions, txn)
 		promotionInfo := reward.ToCashFlowPromotionInfo()
-		promotionInfo.TransactionId = txn.GetNewUniqueKeyWithPrefix(orderPrefix, timezone)
+		promotionInfo.TransactionId = newUniqueKey
 		promotionInfoList = append(promotionInfoList, promotionInfo)
 	}
 	req := &cashFlow.GrantPromotionRequest{
