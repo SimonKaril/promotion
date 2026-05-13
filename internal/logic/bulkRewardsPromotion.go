@@ -2,16 +2,16 @@ package logic
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
-	"git.168tzi.com/cash/promotion/instrument"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	"github.com/shopspring/decimal"
 	"github.com/xuri/excelize/v2"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"net/http"
@@ -40,7 +40,7 @@ func bulkRewardsPromotionFromCreate(in *promotion.PromotionCreate) (model.Promot
 		AutoLottery:          in.AutoLottery,
 		Extra:                datatypes.NewJSONType(dto.LocalizedContentsDto(in.LocalizedContents)),
 		MemberType:           6,
-		ShowSwitch:           true,
+		ShowSwitch:           false,
 		GameTypeList:         []model.GameType{},
 	}
 	return prom, nil
@@ -56,7 +56,7 @@ func validateBulkRewardsCreate(in *promotion.CreateBulkRewardsPromotionRequest) 
 	if in.Promotion.EventEnd <= in.Promotion.EventStart {
 		return packageBaseResponse(svcErr.SvcErrorEventTimeIsInvalid, svcErr.ErrorEventTimeIsInvalid)
 	}
-	if in.EBulkRewardsConfig == nil {
+	if in.EBulkRewardsConfig == nil || in.EBulkRewardsConfig.Award == nil || len(in.EBulkRewardsConfig.Award) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
 	return nil
@@ -66,30 +66,14 @@ func applyPromotionUpdate(target *model.Promotion, u *promotion.PromotionUpdate)
 	if u == nil {
 		return
 	}
-	pid := target.Id
-	if u.Id != 0 {
-		pid = u.Id
-	}
-	if u.CompanyId != 0 {
-		target.CompanyId = u.CompanyId
-	}
 	if u.EventStart != 0 {
 		target.EventStart = u.EventStart
 	}
 	if u.EventEnd != 0 {
 		target.EventEnd = u.EventEnd
 	}
-	if u.MemberCreateStart != 0 {
-		target.MemberCreateStart = u.MemberCreateStart
-	}
-	if u.MemberCreateEnd != 0 {
-		target.MemberCreateEnd = u.MemberCreateEnd
-	}
 	if len(u.CurrencyCode) > 0 {
 		target.CurrencyCode = datatypes.NewJSONSlice(u.CurrencyCode)
-	}
-	if len(u.TypeList) > 0 {
-		target.TypeList = datatypes.NewJSONSlice(u.TypeList)
 	}
 	if len(u.BankTypeList) > 0 {
 		target.BankTypeList = u.BankTypeList
@@ -97,33 +81,8 @@ func applyPromotionUpdate(target *model.Promotion, u *promotion.PromotionUpdate)
 	if u.Sort != 0 {
 		target.Sort = u.Sort
 	}
-	if len(u.DailyPromotionLimit) > 0 {
-		if b, err := json.Marshal(u.DailyPromotionLimit); err == nil {
-			target.DailyPromotionLimit = b
-		}
-	}
-	target.Mode = u.Mode
-	target.Join = u.Join
-	target.RequireEveryCurrency = u.RequireEveryCurrency
-	target.AutoLottery = u.AutoLottery
 	if len(u.LocalizedContents) > 0 {
 		target.Extra = datatypes.NewJSONType(dto.LocalizedContentsDto(u.LocalizedContents))
-	}
-	if len(u.MemberTypes) > 0 {
-		target.MemberType = instrument.TransformMemberTypeToSingle(u.MemberTypes)
-	}
-	target.ShowSwitch = u.ShowSwitch
-	if len(u.GameTypes) > 0 {
-		gt := make([]model.GameType, 0, len(u.GameTypes))
-		for _, v := range u.GameTypes {
-			gt = append(gt, model.GameType{
-				Id:          v.Id,
-				PromotionId: pid,
-				CategoryKey: v.CategoryKey,
-				GameTypeKey: v.GameTypeKey,
-			})
-		}
-		target.GameTypeList = gt
 	}
 }
 
@@ -134,16 +93,6 @@ func mergeEBulkRow(existing *model.EBulkRewardsConfig, p *promotion.EBulkRewards
 	merged := dto.BulkRewardsEBulkFromProto(p, existing.PromotionId, existing.CompanyId)
 	merged.Id = existing.Id
 	merged.PromotionId = existing.PromotionId
-	if p.GetCompanyId() == 0 {
-		merged.CompanyId = existing.CompanyId
-	}
-	if p.GetCreateBy() == "" {
-		merged.CreateBy = existing.CreateBy
-		merged.CreateById = existing.CreateById
-	}
-	if p.GetStatus() == 0 {
-		merged.Status = existing.Status
-	}
 	*existing = *merged
 }
 
@@ -257,4 +206,79 @@ func GetExcelData(fileURL string) ([][]string, error) {
 	}
 
 	return rows, nil
+}
+
+func CheckAward(svcCtx *svc.ServiceContext, ctx context.Context, in *promotion.EBulkRewardsConfig) (*promotion.BaseResponse, error) {
+	allVipCheck := map[int32]struct{}{}
+	allBankType := map[string]struct{}{}
+	if in == nil || in.Award == nil || len(in.Award) == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+	for kAward, award := range in.Award {
+		if in.DistributionMode == promotion.BulkRewardsDistributionMode_Fixed {
+			fixedAmount, _ := decimal.NewFromString(award.FixedAmount)
+			if fixedAmount.Cmp(decimal.Zero) <= 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+		} else if in.DistributionMode == promotion.BulkRewardsDistributionMode_Random {
+			minAmount, _ := decimal.NewFromString(award.MinRandomAmount)
+			maxAmount, _ := decimal.NewFromString(award.MaxRandomAmount)
+			if minAmount.Cmp(decimal.Zero) <= 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+			if minAmount.Cmp(maxAmount) > 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+		}
+		if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
+			if award.Url == "" {
+				logx.WithContext(ctx).Error("award.Url is empty")
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+			list, errs := GetMembers(svcCtx.Config.S3Config.DownloadDomain+award.Url, int32(kAward))
+			if errs != nil || len(list) == 0 {
+				logx.WithContext(ctx).Error("GetMembers err : %v %v %v", errs, award.Url, len(list))
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+			in.Numbers = append(in.Numbers, list...)
+		} else if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_All {
+			if len(award.VipList) == 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+			for _, vip := range award.VipList {
+				if _, ok := allVipCheck[vip]; ok {
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				}
+				allVipCheck[vip] = struct{}{}
+			}
+		} else if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_MemberBankType {
+			if len(award.BankTypeList) == 0 {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			}
+			for _, bankType := range award.BankTypeList {
+				if _, ok := allBankType[bankType]; ok {
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				}
+				allBankType[bankType] = struct{}{}
+			}
+		}
+	}
+	return nil, nil
+}
+
+func GetMembers(url string, subscript int32) ([]*promotion.ConfigNumbers, error) {
+	var numbers []*promotion.ConfigNumbers
+	resNumber, err := GetExcelData(url)
+	if err != nil {
+		return numbers, err
+	}
+
+	var names []string
+	for _, v := range resNumber {
+		if len(v) > 0 {
+			names = append(names, v[0])
+		}
+	}
+	//查询用户id
+	return numbers, nil
 }

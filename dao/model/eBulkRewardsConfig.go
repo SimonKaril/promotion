@@ -62,9 +62,10 @@ type EBulkRewardsConfigNumbers struct {
 	Id          uint64 `gorm:"primaryKey;autoIncrement"`
 	PromotionId int64  `gorm:"<-:create;uniqueIndex:uniq_user_promotion"`
 	UserId      int64  `gorm:"<-:create;uniqueIndex:uniq_user_promotion"`
-	AgentId     int64  // 会员上级id
-	CompanyId   int64  `gorm:"<-:create"`
-	CreatedAt   int64  `gorm:"<-:create"`
+	Subscript   int32
+	AgentId     int64 // 会员上级id
+	CompanyId   int64 `gorm:"<-:create"`
+	CreatedAt   int64 `gorm:"<-:create"`
 }
 
 func (*EBulkRewardsConfigNumbers) TableName() string {
