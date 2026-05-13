@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -46,13 +47,13 @@ func (d *PromotionOperator) ListWithBankType(ctx context.Context, userBank []str
 	var total int64
 	if userBank == nil || len(userBank) == 0 {
 		return promotions, total, d.GetSessionContext(ctx).
-			Scopes(PromotionScope()).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
+			Scopes(PromotionScope()).Scopes(scope...).Order("event_end desc, update_time desc, sort desc").Find(&promotions).
 			Offset(-1).Limit(-1).Count(&total).Error
 	}
 
 	jsonBytes, _ := json.Marshal(userBank)
 	return promotions, total, d.GetSessionContext(ctx).
-		Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).Scopes(scope...).Order("sort desc,id desc").Find(&promotions).
+		Scopes(PromotionScope()).Where("JSON_OVERLAPS(bank_type_list, ?) OR JSON_TYPE(bank_type_list) = 'NULL'", utils.B2S(jsonBytes)).Scopes(scope...).Order("event_end desc, update_time desc, sort desc").Find(&promotions).
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 

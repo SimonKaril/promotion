@@ -7,9 +7,11 @@ import (
 	"sort"
 	"time"
 
+	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
+	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
@@ -303,8 +305,12 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 }
 
 func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *inviteConditionParam) error {
-
 	snapshot := model.PromotionTransactionExtra{InvitePromotionSnapshot: param.InvitePromotion}
+	newUniqueKey, err := t.getInvitePromotionTransactionNewUniqueKey(ctx, param.CompanyId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("invitePromotion applyPromotionRewards getInvitePromotionTransactionNewUniqueKey error! err(%+v)", err)
+		return err
+	}
 	txn := &model.PromotionTransaction{
 		TransactionId:       t.getInvitePromotionTransactionId(param.InviteeId, param.InviterId, param.RecipientId, param.CurrencyCode),
 		PromotionId:         param.PromotionId,
@@ -317,6 +323,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		Key:                 int32(promotion.PromotionType_PromotionTypeInvite),
 		Source:              param.Source,
 		CompanyId:           param.CompanyId,
+		NewUniqueKey:        newUniqueKey,
 	}
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {
@@ -493,4 +500,22 @@ func (t *invitePromotion) lookupPromotionCondition(ctx context.Context, prom *mo
 
 func (t *invitePromotion) getInvitePromotionTransactionId(inviteeId, inviterId, recipientId int64, currency string) string {
 	return fmt.Sprintf("[%d-%d]-%d-%s", inviteeId, inviterId, recipientId, currency)
+}
+
+func (t *invitePromotion) getInvitePromotionTransactionNewUniqueKey(ctx context.Context, companyId int64) (string, error) {
+	companyBasicInfo, err := system.NewSystemClient(t.svcCtx.SystemCli.Conn()).GetCompanyBasicInfo(ctx, &system.GetCompanyBasicInfoRequest{CompanyId: companyId})
+	if err != nil {
+		return "", fmt.Errorf("system.NewSystemClient.GetCompanyBasicInfo error! err(%+v)", err)
+	}
+	if companyBasicInfo.BaseResp.Code != svcErr.Success {
+		return "", fmt.Errorf("system.NewSystemClient.GetCompanyBasicInfo error! resp(%+v)", companyBasicInfo)
+	}
+	timezone := "UTC"
+	orderPrefix := ""
+	if companyBasicInfo != nil {
+		timezone = companyBasicInfo.CompanyBasicInfo.Timezone
+		orderPrefix = companyBasicInfo.CompanyBasicInfo.OrderPrefix
+	}
+	newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+	return newUniqueKey, nil
 }

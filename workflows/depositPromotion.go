@@ -284,6 +284,11 @@ func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.D
 			return err
 		},
 	})
+
+	if err != nil {
+		return nil, err
+	}
+
 	for _, transcation := range transactions {
 		logic.PromotionTransactionSync(ctx, svcCtx, *transcation, svcCtx.Kafka)
 	}

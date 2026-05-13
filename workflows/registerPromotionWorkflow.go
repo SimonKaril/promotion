@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -85,8 +86,10 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 			for _, currencyInfo := range condition.CurrencyAmountInfoList {
 				promAmount := currencyInfo.PromotionStable
 
+				newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
 				promTrans := &model.PromotionTransaction{
 					TransactionId:       fmt.Sprintf("%d[%d][%s]", user.CreateTime, user.Id, currencyInfo.Currency),
+					NewUniqueKey:        newUniqueKey,
 					PromotionId:         prom.Promotion.Id,
 					ConditionId:         condition.Id,
 					ConditionCurrencyId: currencyInfo.Id,
