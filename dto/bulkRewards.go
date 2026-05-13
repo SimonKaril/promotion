@@ -109,9 +109,6 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 
 // BulkRewardsEBulkFromProto 新建或更新时从 proto 填充可写字段（不含主键、promotionId 由调用方设置）
 func BulkRewardsEBulkFromProto(p *promotion.EBulkRewardsConfig, promotionId, companyId int64) *model.EBulkRewardsConfig {
-	if p.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
-
-	}
 	awards := make([]model.AwardConfig, 0, len(p.GetAward()))
 	for _, a := range p.GetAward() {
 		awards = append(awards, AwardConfigFromProto(a))
@@ -151,6 +148,7 @@ func BulkRewardsNumbersFromProto(promotionId, companyId int64, nums []*promotion
 			AgentId:     n.GetAgentId(),
 			CompanyId:   companyId,
 			CreatedAt:   nowTime,
+			Subscript:   n.Subscript,
 		})
 	}
 	return out

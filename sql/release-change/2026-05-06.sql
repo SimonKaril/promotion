@@ -26,11 +26,12 @@ CREATE TABLE `promotion_ebulk_rewards_config_numbers` (
     `user_id` bigint NOT NULL DEFAULT 0 COMMENT '会员id',
     `agent_id` bigint NOT NULL DEFAULT 0 COMMENT '会员上级id',
     `company_id` bigint NOT NULL DEFAULT 0 COMMENT '公司id',
+    `subscript` int NOT NULL DEFAULT 0 COMMENT 'subscript,对应奖励下标，数组的index',
     `created_at` bigint NOT NULL DEFAULT '0' COMMENT '创建时间(秒级时间戳)',
     PRIMARY KEY (`id`),
     -- 复合索引：大幅提升查询特定活动下会员名单的速度
     UNIQUE KEY `uniq_promotion` (`user_id`, `promotion_id`),
     -- 如果需要反查某个用户参加了哪些活动，可以开启下方索引
-    KEY `idx_promotion_id` (`promotion_id`),
+    KEY `idx_promotion_id_subscript` (`promotion_id`,`subscript`),
     KEY `idx_company_id` (`company_id`)
 )  COMMENT='指定会员配置关联表'

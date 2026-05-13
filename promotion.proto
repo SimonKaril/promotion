@@ -1585,6 +1585,7 @@ message EBulkRewardsConfig {
 message ConfigNumbers {
     int64 userId = 3; // 用户ID
     int64 agentId = 4; // 会员上级ID
+    int32 subscript = 5;      //index下标
 }
 
 message AwardConfig {
