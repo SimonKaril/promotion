@@ -63,8 +63,7 @@ func (d *PromotionTransaction) BeforeCreate(tx *gorm.DB) error {
 		}
 	}
 
-	d.UniqueKey = d.GetUniqueKey()
-	data.NewUniqueKey = d.GetNewUniqueKey()
+	data.NewUniqueKey = d.NewUniqueKey
 	d.Extra = datatypes.NewJSONType(data)
 
 	return nil

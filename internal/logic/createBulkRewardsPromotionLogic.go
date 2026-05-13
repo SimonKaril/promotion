@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/types/promotion"
-
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -26,16 +26,16 @@ func NewCreateBulkRewardsPromotionLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promotion.CreateBulkRewardsPromotionRequest) (*promotion.CreateBulkRewardsPromotionResponse, error) {
-	res := &promotion.CreateBulkRewardsPromotionResponse{BaseResp: successResp()}
 	if resp := validateBulkRewardsCreate(in); resp != nil {
-		res.BaseResp = resp
-		return res, nil
+		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: resp}, nil
 	}
-
+	response, _ := CheckAward(l.svcCtx, l.ctx, in.EBulkRewardsConfig)
+	if response != nil {
+		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: response}, nil
+	}
 	prom, err := bulkRewardsPromotionFromCreate(in.Promotion)
 	if err != nil {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		return res, nil
+		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
 
 	ebulk := dto.BulkRewardsEBulkFromProto(in.EBulkRewardsConfig, 0, prom.CompanyId)
@@ -48,8 +48,6 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 	ebulk.Id = 0
 	ebulk.PromotionId = 0
 
-	nums := in.EBulkRewardsConfig.GetNumbers()
-
 	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(l.ctx, []func(ctx context.Context) error{
 		func(ctx context.Context) error {
 			return l.svcCtx.Dao.PromotionDao().Save(ctx, &prom)
@@ -59,30 +57,32 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 			return l.svcCtx.Dao.EBulkRewardsConfigDao().Create(ctx, ebulk)
 		},
 		func(ctx context.Context) error {
-			if len(nums) == 0 {
+			if in.EBulkRewardsConfig.Numbers != nil && len(in.EBulkRewardsConfig.Numbers) == 0 {
 				return nil
 			}
-			rows := dto.BulkRewardsNumbersFromProto(prom.Id, ebulk.CompanyId, nums)
-			if len(rows) == 0 {
-				return nil
-			}
-			return l.svcCtx.Dao.EBulkRewardsConfigNumbersDao().BatchCreate(ctx, rows)
+			return l.svcCtx.Dao.EBulkRewardsConfigNumbersDao().BatchCreate(ctx, dto.BulkRewardsNumbersFromProto(prom.Id, prom.CompanyId, in.EBulkRewardsConfig.Numbers))
 		},
 	})
 	if err != nil {
 		l.Errorf("CreateBulkRewardsPromotion tx err: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
+		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 	}
 
-	detail, err := l.svcCtx.Dao.EBulkRewardsConfigDao().GetWithDetails(l.ctx, ebulk.Id, 0)
-	if err != nil {
-		l.Errorf("CreateBulkRewardsPromotion GetWithDetails err: %v", err)
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
-		return res, nil
+	var numberRows []model.EBulkRewardsConfigNumbers
+	if numsIn := in.EBulkRewardsConfig.GetNumbers(); numsIn != nil {
+		if ns := dto.BulkRewardsNumbersFromProto(prom.Id, prom.CompanyId, numsIn); ns != nil {
+			for _, p := range ns {
+				if p != nil {
+					numberRows = append(numberRows, *p)
+				}
+			}
+		} else {
+			numberRows = []model.EBulkRewardsConfigNumbers{}
+		}
 	}
-
-	res.Promotion = dto.PromotionDto(&detail.Promotion)
-	res.EBulkRewardsConfig = dto.BulkRewardsEBulkConfigDto(detail, detail.Numbers)
-	return res, nil
+	return &promotion.CreateBulkRewardsPromotionResponse{
+		BaseResp:           successResp(),
+		Promotion:          dto.PromotionDto(&prom),
+		EBulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(ebulk, numberRows),
+	}, nil
 }

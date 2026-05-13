@@ -118,3 +118,6 @@ Cronjob:
   SignInAutoGenerate: "0 * * * *"
   SignInFastGenerate: true
   LuckyWheelRewardReSendSwitch: false
+
+S3Config:
+  DownloadDomain: https://dev-media.tzi789.com
