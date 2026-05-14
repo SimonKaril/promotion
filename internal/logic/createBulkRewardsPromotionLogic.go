@@ -29,7 +29,7 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 	if resp := validateBulkRewardsCreate(in); resp != nil {
 		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: resp}, nil
 	}
-	response, _ := CheckAward(l.svcCtx, l.ctx, in.EBulkRewardsConfig)
+	response, bankTypeList, _ := CheckAward(l.svcCtx, l.ctx, in.EBulkRewardsConfig)
 	if response != nil {
 		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: response}, nil
 	}
@@ -37,8 +37,11 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 	if err != nil {
 		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)}, nil
 	}
-
+	in.Promotion.BankTypeList = bankTypeList
 	ebulk := dto.BulkRewardsEBulkFromProto(in.EBulkRewardsConfig, 0, prom.CompanyId)
+	if resp := FillEBulkAwardsBankTypeListIDs(l.ctx, l.svcCtx, prom.CompanyId, ebulk); resp != nil {
+		return &promotion.CreateBulkRewardsPromotionResponse{BaseResp: resp}, nil
+	}
 	if ebulk.CompanyId == 0 {
 		ebulk.CompanyId = prom.CompanyId
 	}
@@ -83,6 +86,6 @@ func (l *CreateBulkRewardsPromotionLogic) CreateBulkRewardsPromotion(in *promoti
 	return &promotion.CreateBulkRewardsPromotionResponse{
 		BaseResp:           successResp(),
 		Promotion:          dto.PromotionDto(&prom),
-		EBulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(ebulk, numberRows),
+		EBulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(ebulk, numberRows, prom),
 	}, nil
 }

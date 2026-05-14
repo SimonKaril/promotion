@@ -18,10 +18,11 @@ type EBulkRewardsConfig struct {
 	PromotionId int64 `gorm:"<-:create;uniqueIndex:uniq_promotion"`
 	CompanyId   int64
 
-	CreateBy          string                                 `gorm:"size:127"` // 创建人
-	UpdateBy          string                                 `gorm:"size:127"` // 更新人
-	CreateById        int64                                  // 创建人id
-	UpdateById        int64                                  // 更新人id
+	CreateBy          string `gorm:"size:127"` // 创建人
+	UpdateBy          string `gorm:"size:127"` // 更新人
+	CreateById        int64  // 创建人id
+	UpdateById        int64  // 更新人id
+	CronTime          string
 	Status            promotion.BulkRewardsStatus            // 状态 1 草稿 2正常状态 3终止状态
 	DistributionGroup promotion.BulkRewardsDistributionGroup // 发放人群: 0全部, 1指定, 2按会员银行类型
 	DistributionMode  promotion.BulkRewardsDistributionMode  // 发放模式: 0固定模式, 1随机模式
@@ -43,14 +44,17 @@ type AwardConfig struct {
 	MaxRandomAmount decimal.Decimal `json:"maxRandomAmount"` // 最大随机金额
 	FlowRate        decimal.Decimal `json:"flowRate"`        // 流水倍数
 	BankTypeList    []string        `json:"bankTypeList"`    // 银行类型列表
+	BankTypeListId  []int64         `json:"bankTypeListId"`  // 银行类型列表
 	Url             string          `json:"url"`             // 文件上传excel地址
 }
 
-type AwardConfigNumber struct {
-	Vip      int             `json:"vip"`      // 领取时的vip等级
-	Amount   decimal.Decimal `json:"amount"`   // 固定金额
-	FlowRate decimal.Decimal `json:"flowRate"` // 流水倍数
-	BankType string          `json:"bankType"` // 领取时的银行类型
+type EBulkRewardsAwardConfigNumber struct {
+	Vip        int             `json:"vip"`      // 领取时的vip等级
+	Amount     decimal.Decimal `json:"amount"`   // 领取金额
+	FlowRate   decimal.Decimal `json:"flowRate"` // 流水倍数
+	BankType   string          `json:"bankType"` // 领取时的银行类型
+	VipId      int64           `json:"vipId"`
+	BankTypeId int64           `json:"bankTypeId"`
 }
 
 func (*EBulkRewardsConfig) TableName() string {

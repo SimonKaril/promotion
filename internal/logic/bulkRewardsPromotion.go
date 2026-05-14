@@ -2,7 +2,11 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"git.168tzi.com/cash/common/protocol/users"
+
+	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
@@ -22,6 +26,10 @@ import (
 
 func bulkRewardsPromotionFromCreate(in *promotion.PromotionCreate) (model.Promotion, error) {
 	var daily datatypes.JSON
+	title := ""
+	if _, ok := in.LocalizedContents["zh-CN"]; ok {
+		title = in.LocalizedContents["zh-CN"].Title
+	}
 	prom := model.Promotion{
 		Key:                  int32(promotion.PromotionType_PromotionTypeBulkRewards),
 		CompanyId:            in.CompanyId,
@@ -33,6 +41,7 @@ func bulkRewardsPromotionFromCreate(in *promotion.PromotionCreate) (model.Promot
 		TypeList:             datatypes.NewJSONSlice(in.TypeList),
 		BankTypeList:         in.BankTypeList,
 		Sort:                 in.Sort,
+		Title:                title,
 		DailyPromotionLimit:  daily,
 		Mode:                 promotion.PromotionMode_PromotionModeCash,
 		Join:                 promotion.PromotionJoinType_PromotionJoinTypeDefault,
@@ -50,6 +59,10 @@ func validateBulkRewardsCreate(in *promotion.CreateBulkRewardsPromotionRequest) 
 	if in.Promotion == nil {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
 	}
+	if in.Promotion.CompanyId == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+	}
+	in.EBulkRewardsConfig.CompanyId = in.Promotion.CompanyId
 	if time.UnixMilli(in.Promotion.EventStart).Before(time.Now()) {
 		in.Promotion.EventStart = time.Now().UnixMilli()
 	}
@@ -66,6 +79,11 @@ func applyPromotionUpdate(target *model.Promotion, u *promotion.PromotionUpdate)
 	if u == nil {
 		return
 	}
+	title := ""
+	if _, ok := u.LocalizedContents["zh-CN"]; ok {
+		title = u.LocalizedContents["zh-CN"].Title
+	}
+	target.Title = title
 	if u.EventStart != 0 {
 		target.EventStart = u.EventStart
 	}
@@ -86,6 +104,91 @@ func applyPromotionUpdate(target *model.Promotion, u *promotion.PromotionUpdate)
 	}
 }
 
+// listMemberBankTypeKeyToID 分页拉取公司下全部会员银行类型配置，得到 type（与会员 currentType 一致）-> 配置主键 id
+func listMemberBankTypeKeyToID(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64) (map[string]int64, error) {
+	if companyId <= 0 {
+		return map[string]int64{}, nil
+	}
+	cli := userGroup.NewBankTypeClient(svcCtx.UserGroupCli.Conn())
+	out := make(map[string]int64)
+	page := int64(1)
+	const pageSize int64 = 1000
+	for {
+		resp, err := cli.ListMemberBankTypeConfig(ctx, &userGroup.ListMemberBankTypeConfigRequest{
+			CompanyId: companyId,
+			Status:    userGroup.BankTypeStatus_BankTypeUnkonwn,
+			Pagination: &userGroup.Pagination{
+				Page:     page,
+				PageSize: pageSize,
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+		if resp == nil || resp.GetBaseResp() == nil || resp.GetBaseResp().GetCode() != svcErr.Success {
+			code := int32(0)
+			if resp != nil && resp.GetBaseResp() != nil {
+				code = resp.GetBaseResp().GetCode()
+			}
+			return nil, fmt.Errorf("ListMemberBankTypeConfig code=%d", code)
+		}
+		for _, cfg := range resp.GetConfigs() {
+			if cfg == nil {
+				continue
+			}
+			key := cfg.GetType()
+			if key != "" {
+				out[key] = cfg.GetId()
+			}
+		}
+		if int64(len(resp.GetConfigs())) < pageSize {
+			break
+		}
+		page++
+	}
+	return out, nil
+}
+
+// FillEBulkAwardsBankTypeListIDs 根据 userGroup 银行类型配置，把各档 award.bankTypeList 对应的 id 写入 award.bankTypeListId（JSON 存库）
+func FillEBulkAwardsBankTypeListIDs(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, eb *model.EBulkRewardsConfig) *promotion.BaseResponse {
+	if eb == nil {
+		return nil
+	}
+	awards := eb.Award.Data()
+	need := false
+	for i := range awards {
+		if len(awards[i].BankTypeList) > 0 {
+			need = true
+			break
+		}
+	}
+	if !need {
+		return nil
+	}
+	typeToID, err := listMemberBankTypeKeyToID(ctx, svcCtx, companyId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("FillEBulkAwardsBankTypeListIDs ListMemberBankTypeConfig err: %v", err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)
+	}
+	for i := range awards {
+		if len(awards[i].BankTypeList) == 0 {
+			continue
+		}
+		ids := make([]int64, 0, len(awards[i].BankTypeList))
+		for _, s := range awards[i].BankTypeList {
+			key := s
+			id, ok := typeToID[key]
+			if !ok {
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
+			}
+			ids = append(ids, id)
+		}
+		awards[i].BankTypeListId = ids
+	}
+	eb.Award = datatypes.NewJSONType(awards)
+	return nil
+}
+
 func mergeEBulkRow(existing *model.EBulkRewardsConfig, p *promotion.EBulkRewardsConfig) {
 	if p == nil {
 		return
@@ -102,22 +205,32 @@ func listBulkRewardsScopes(in *promotion.ListBulkRewardsPromotionRequest) []db.S
 		db.EBulkRewardsJoinPromotionScope(),
 		db.EBulkRewardsListOrderScope(),
 	}
-	pStatus := promotion.BulkRewardsStatus(in.Status)
+	now := time.Now().UnixMilli()
 	if in.CompanyId > 0 {
 		scopes = append(scopes, func(d *gorm.DB) *gorm.DB {
 			return d.Where("promotion_ebulk_rewards_config.company_id = ?", in.CompanyId)
 		})
 	}
-	if pStatus == promotion.BulkRewardsStatus_Collected ||
-		pStatus == promotion.BulkRewardsStatus_Cancel || pStatus == promotion.BulkRewardsStatus_Collect {
+	if in.Status == promotion.BulkRewardsStatus_Collected {
 		scopes = append(scopes, func(d *gorm.DB) *gorm.DB {
 			return d.Where("promotion_ebulk_rewards_config.status = ?", in.Status)
 		})
 	}
-	if pStatus == promotion.BulkRewardsStatus_Expired {
+	if in.Status == promotion.BulkRewardsStatus_Cancel {
+		scopes = append(scopes, func(d *gorm.DB) *gorm.DB {
+			return d.Where("promotion.event_start >= ? and promotion_ebulk_rewards_config.status = 2", now)
+		})
+	}
+	if in.Status == promotion.BulkRewardsStatus_Collect {
+		scopes = append(scopes, func(d *gorm.DB) *gorm.DB {
+			return d.Where("promotion.event_start <= ? and promotion.event_end > ? and promotion_ebulk_rewards_config.status = 2", now, now)
+		})
+	}
+
+	if in.Status == promotion.BulkRewardsStatus_Expired {
 		now := time.Now().UnixMilli()
 		scopes = append(scopes, func(d *gorm.DB) *gorm.DB {
-			return d.Where("promotion.event_end < ?", now)
+			return d.Where("promotion.event_end < ? and promotion_ebulk_rewards_config.status = 2", now)
 		})
 	}
 	if in.CreateBy != "" {
@@ -162,7 +275,7 @@ func bulkRewardsItemToProto(row *model.EBulkRewardsConfig, withNumbers bool) *pr
 		nums = row.Numbers
 	}
 	return &promotion.BulkRewardsPromotion{
-		BulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(row, nums),
+		BulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(row, nums, row.Promotion),
 		Promotion:         dto.PromotionDto(&row.Promotion),
 	}
 }
@@ -208,77 +321,130 @@ func GetExcelData(fileURL string) ([][]string, error) {
 	return rows, nil
 }
 
-func CheckAward(svcCtx *svc.ServiceContext, ctx context.Context, in *promotion.EBulkRewardsConfig) (*promotion.BaseResponse, error) {
+func CheckAward(svcCtx *svc.ServiceContext, ctx context.Context, in *promotion.EBulkRewardsConfig) (*promotion.BaseResponse, []string, error) {
 	allVipCheck := map[int32]struct{}{}
 	allBankType := map[string]struct{}{}
+	var bankTypeList []string
 	if in == nil || in.Award == nil || len(in.Award) == 0 {
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
+	}
+	if in.CollectionMode == promotion.BulkRewardsCollectionMode_Scheduled {
+		if in.CronTime == "" {
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
+		}
 	}
 	for kAward, award := range in.Award {
 		if in.DistributionMode == promotion.BulkRewardsDistributionMode_Fixed {
 			fixedAmount, _ := decimal.NewFromString(award.FixedAmount)
 			if fixedAmount.Cmp(decimal.Zero) <= 0 {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 		} else if in.DistributionMode == promotion.BulkRewardsDistributionMode_Random {
 			minAmount, _ := decimal.NewFromString(award.MinRandomAmount)
 			maxAmount, _ := decimal.NewFromString(award.MaxRandomAmount)
 			if minAmount.Cmp(decimal.Zero) <= 0 {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 			if minAmount.Cmp(maxAmount) > 0 {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 		}
 		if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
 			if award.Url == "" {
 				logx.WithContext(ctx).Error("award.Url is empty")
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
-			list, errs := GetMembers(svcCtx.Config.S3Config.DownloadDomain+award.Url, int32(kAward))
+			list, errs := GetMembers(svcCtx, ctx, award.Url, in.CompanyId, int32(kAward))
 			if errs != nil || len(list) == 0 {
 				logx.WithContext(ctx).Error("GetMembers err : %v %v %v", errs, award.Url, len(list))
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 			in.Numbers = append(in.Numbers, list...)
 		} else if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_All {
 			if len(award.VipList) == 0 {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 			for _, vip := range award.VipList {
 				if _, ok := allVipCheck[vip]; ok {
-					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 				}
 				allVipCheck[vip] = struct{}{}
 			}
 		} else if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_MemberBankType {
 			if len(award.BankTypeList) == 0 {
-				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
 			for _, bankType := range award.BankTypeList {
 				if _, ok := allBankType[bankType]; ok {
-					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 				}
 				allBankType[bankType] = struct{}{}
 			}
 		}
 	}
-	return nil, nil
+	for k, _ := range allBankType {
+		bankTypeList = append(bankTypeList, k)
+	}
+	return nil, bankTypeList, nil
 }
 
-func GetMembers(url string, subscript int32) ([]*promotion.ConfigNumbers, error) {
+func GetMembers(svcCtx *svc.ServiceContext, ctx context.Context, url string, companyId int64, subscript int32) ([]*promotion.ConfigNumbers, error) {
 	var numbers []*promotion.ConfigNumbers
-	resNumber, err := GetExcelData(url)
+	resNumber, err := GetExcelData(svcCtx.Config.S3Config.DownloadDomain + url)
 	if err != nil {
 		return numbers, err
 	}
 
 	var names []string
-	for _, v := range resNumber {
-		if len(v) > 0 {
+	for k, v := range resNumber {
+		if k == 0 {
+			continue // 跳过表头
+		}
+		if len(v) > 0 && v[0] != "" {
 			names = append(names, v[0])
 		}
 	}
+
+	// 3. 将 names 切分成每组最多 500 个的二维数组
+	var namesGrpc [][]string
+	for i := 0; i < len(names); i += batchSize {
+		end := i + batchSize
+		if end > len(names) {
+			end = len(names)
+		}
+		// 使用切片表达式进行分片
+		namesGrpc = append(namesGrpc, names[i:end])
+	}
+
 	//查询用户id
+	for _, v := range namesGrpc {
+		if len(v) == 0 {
+			continue
+		}
+		resUsers, errs := users.NewUsersClient(svcCtx.UserGroupCli.Conn()).ListUserInfoByAccounts(ctx, &users.ListUserInfoByAccountsRequest{
+			CompanyId: companyId,
+			Accounts:  v,
+			Pagination: &users.Pagination{
+				Page:     1,
+				PageSize: int64(batchSize),
+			},
+		})
+		if errs != nil {
+			if errors.Is(errs, gorm.ErrRecordNotFound) {
+				continue
+			}
+			logx.WithContext(ctx).Errorf("GetUserInfoByAccounts err : %v %v %v", errs, v, err)
+			return numbers, err
+		}
+		if resUsers != nil && len(resUsers.Users) > 0 {
+			for _, userOne := range resUsers.Users {
+				numbers = append(numbers, &promotion.ConfigNumbers{
+					UserId:    userOne.Id,
+					AgentId:   userOne.AgentId,
+					Subscript: subscript,
+				})
+			}
+		}
+	}
 	return numbers, nil
 }

@@ -25,6 +25,8 @@ type PromotionTransactionExtra struct {
 	InvitePromotionSnapshot       *InvitePromotion
 	LuckyWheelPromotionSnapshot   *LuckyWheelPromotion
 	NewUniqueKey                  string // 新版本的唯一标识是统一公司规则的订单号
+	EBulkRewardsConfigSnapshot    *EBulkRewardsConfig
+	EBulkRewardsAwardConfigNumber *EBulkRewardsAwardConfigNumber
 }
 
 type PromotionTransaction struct {

@@ -12,6 +12,7 @@ CREATE TABLE `promotion_ebulk_rewards_config` (
   `collection_mode` tinyint NOT NULL DEFAULT '0' COMMENT '领取模式: 0上线发送, 1定时任务发送',
   `site_message` varchar(500) NOT NULL DEFAULT '' COMMENT '站内信内容',
   `site_message_switch` tinyint NOT NULL DEFAULT '0' COMMENT '站内信开关0关闭，1开启默认关闭',
+  `cron_time` varchar(20) NOT NULL DEFAULT '' COMMENT '执行时间15:30',
   `currency` varchar(10) NOT NULL DEFAULT '' COMMENT '币种',
   `award` json DEFAULT NULL COMMENT '奖励配置详情(VIP列表、金额范围、流水倍数等)',
   PRIMARY KEY (`id`),

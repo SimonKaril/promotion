@@ -81,8 +81,8 @@ enum ShowSwitchType {
 enum BulkRewardsStatus {
     Unknown = 0;
     Collected = 1; //草稿
-    Cancel = 2; //正常
-    Collect = 3; //终止
+    Cancel = 2; //待开始
+    Collect = 3; //进行中
     Expired = 4; //结束
 }
 
@@ -1575,11 +1575,12 @@ message EBulkRewardsConfig {
     string siteMessage = 11;               // 站内信内容
     int32 site_message_switch = 12;        // 站内信开关 0关闭, 1开启
     string currency = 13;                  // 币种
-    BulkRewardsStatus status = 14;                     // 状态: 1 草稿, 2 正常, 3 终止
+    BulkRewardsStatus status = 14;         // 状态: 1 草稿,2 待开始  3进行中 , 4 终止，结束
     repeated AwardConfig award = 15;       // 奖励配置详情列表
     repeated ConfigNumbers numbers = 16;
     int32 expectedNum = 17;                //预计人数
     int32 actualNum = 18;                  //实际人数
+    string CronTime = 19;                  //执行时间
 }
 
 message ConfigNumbers {
@@ -1656,6 +1657,37 @@ message UpdateStatusBulkRewardsPromotionResponse {
     BaseResponse baseResp = 1;
 }
 
+message ListBulkRewardsPromotionTransactionRequest {
+    int64 companyId = 1;
+    int64 startTimeStamp = 2;   //发放开始时间
+    int64 endTimeStamp = 3;     //发放结束时间
+    repeated int64 promotionId = 4; //活动id
+    Pagination pagination = 5;
+}
+
+message ListBulkRewardsPromotionTransactionResponse {
+    BaseResponse baseResp = 1;
+    repeated BulkRewardsPromotionTransaction list = 2;
+    Pagination pagination = 3;
+}
+
+message BulkRewardsPromotionTransaction {
+    int64 id = 1;                     // 主键ID
+    string transactionId = 2;         // 与订单uniqueOrderId对应
+    int64 promotionId = 3;            // 促销活动ID
+    int64 conditionCurrencyId = 4;    // 与ConditionCurrency.Id对应 (修正Tag编号)
+    int64 userId = 5;                 // 用户ID
+    string account = 6;               // 用户账号
+    string amount = 7;                // 优惠金额
+    string currency = 8;              // 币种
+    int32 key = 9;                    // 活动类型
+    int64 companyId = 10;             // 公司Id
+    string newUniqueKey = 11;         // 新的唯一标识订单号
+    int64 createTime = 12;            // 创建时间
+    string memberBankType = 13;       // 会员银行类型
+    string memberLevel = 14;          // 会员层级
+}
+
 service promotion {
     rpc CreateDepositPromotion (CreateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
     rpc UpdateDepositPromotion (UpdateDepositPromotionRequest) returns (CreateDepositPromotionResponse);
@@ -1720,4 +1752,5 @@ service promotion {
     rpc ListBulkRewardsPromotion (ListBulkRewardsPromotionRequest) returns (ListBulkRewardsPromotionResponse);
     rpc GetBulkRewardsPromotion (GetBulkRewardsPromotionRequest) returns (GetBulkRewardsPromotionResponse);
     rpc UpdateStatusBulkRewardsPromotion (UpdateStatusBulkRewardsPromotionRequest) returns (UpdateStatusBulkRewardsPromotionResponse);
+    rpc ListBulkRewardsPromotionTransaction(ListBulkRewardsPromotionTransactionRequest)returns (ListBulkRewardsPromotionTransactionResponse);
 }

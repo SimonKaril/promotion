@@ -52,12 +52,16 @@ func (l *UpdateBulkRewardsPromotionLogic) UpdateBulkRewardsPromotion(in *promoti
 		return &promotion.UpdateBulkRewardsPromotionResponse{BaseResp: resp}, nil
 	}
 	in.Promotion.EventStart = startTime
-	applyPromotionUpdate(prom, in.Promotion)
-	response, _ := CheckAward(l.svcCtx, l.ctx, in.EBulkRewardsConfig)
+	response, bankTypeList, _ := CheckAward(l.svcCtx, l.ctx, in.EBulkRewardsConfig)
 	if response != nil {
 		return &promotion.UpdateBulkRewardsPromotionResponse{BaseResp: response}, nil
 	}
+	in.Promotion.BankTypeList = bankTypeList
+	applyPromotionUpdate(prom, in.Promotion)
 	mergeEBulkRow(row, in.EBulkRewardsConfig)
+	if respIds := FillEBulkAwardsBankTypeListIDs(l.ctx, l.svcCtx, row.CompanyId, row); respIds != nil {
+		return &promotion.UpdateBulkRewardsPromotionResponse{BaseResp: resp}, nil
+	}
 
 	err = l.svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(l.ctx, []func(ctx context.Context) error{
 		func(ctx context.Context) error {
@@ -94,6 +98,6 @@ func (l *UpdateBulkRewardsPromotionLogic) UpdateBulkRewardsPromotion(in *promoti
 	}
 	return &promotion.UpdateBulkRewardsPromotionResponse{
 		BaseResp:           successResp(),
-		EBulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(out, out.Numbers),
+		EBulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(out, out.Numbers, out.Promotion),
 	}, nil
 }
