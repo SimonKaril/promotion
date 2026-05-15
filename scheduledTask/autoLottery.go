@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/promotion/instrument"
 	"strconv"
 	"time"
+	"git.168tzi.com/cash/common/cashlog"
 
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
@@ -120,7 +121,7 @@ func (l *luckyWheelPromotion) listLatestLuckyWheelPromotion(ctx context.Context)
 		return nil
 	}
 	if len(promotions) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		cashlog.WithContext(ctx).BizWarnf("can't find available lucky wheel promotion err: %v", err)
 		return nil
 	}
 

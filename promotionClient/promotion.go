@@ -19,6 +19,7 @@ type (
 	AwardConfig                                  = promotion.AwardConfig
 	BaseResponse                                 = promotion.BaseResponse
 	BulkRewardsPromotion                         = promotion.BulkRewardsPromotion
+	BulkRewardsPromotionTransaction              = promotion.BulkRewardsPromotionTransaction
 	CancelSignInRewardRequest                    = promotion.CancelSignInRewardRequest
 	CashItem                                     = promotion.CashItem
 	ChangeUserLotteryTimesRequest                = promotion.ChangeUserLotteryTimesRequest
@@ -135,6 +136,8 @@ type (
 	JoinPromotionRequest                         = promotion.JoinPromotionRequest
 	ListBulkRewardsPromotionRequest              = promotion.ListBulkRewardsPromotionRequest
 	ListBulkRewardsPromotionResponse             = promotion.ListBulkRewardsPromotionResponse
+	ListBulkRewardsPromotionTransactionRequest   = promotion.ListBulkRewardsPromotionTransactionRequest
+	ListBulkRewardsPromotionTransactionResponse  = promotion.ListBulkRewardsPromotionTransactionResponse
 	ListInteractivePromotionResponse             = promotion.ListInteractivePromotionResponse
 	ListInteractivePromotionsRequest             = promotion.ListInteractivePromotionsRequest
 	ListPromotionBaseInfoRequest                 = promotion.ListPromotionBaseInfoRequest
@@ -271,6 +274,7 @@ type (
 		ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error)
 		GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error)
 		UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error)
+		ListBulkRewardsPromotionTransaction(ctx context.Context, in *ListBulkRewardsPromotionTransactionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionTransactionResponse, error)
 	}
 
 	defaultPromotionZrpcClient struct {
@@ -593,4 +597,9 @@ func (m *defaultPromotionZrpcClient) GetBulkRewardsPromotion(ctx context.Context
 func (m *defaultPromotionZrpcClient) UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error) {
 	client := promotion.NewPromotionClient(m.cli.Conn())
 	return client.UpdateStatusBulkRewardsPromotion(ctx, in, opts...)
+}
+
+func (m *defaultPromotionZrpcClient) ListBulkRewardsPromotionTransaction(ctx context.Context, in *ListBulkRewardsPromotionTransactionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionTransactionResponse, error) {
+	client := promotion.NewPromotionClient(m.cli.Conn())
+	return client.ListBulkRewardsPromotionTransaction(ctx, in, opts...)
 }

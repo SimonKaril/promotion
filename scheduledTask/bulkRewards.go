@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"git.168tzi.com/cash/common/protocol/system"
 	"math/big"
 	"strings"
 	"time"
@@ -71,11 +72,20 @@ func (t *bulkRewardsPromotionTask) run() {
 	logx.WithContext(ctx).Infof("bulkRewards task: processing %d promotion(s)", len(rows))
 	for i := range rows {
 		row := &rows[i]
-		t.processConfig(ctx, row)
+		companyOtherInfo, errs := system.NewSystemClient(t.svcCtx.SystemCli.Conn()).GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: row.CompanyId})
+		if errs != nil {
+			logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", errs)
+			continue
+		}
+		if companyOtherInfo.BaseResp.Code != svcErr.Success {
+			logx.WithContext(ctx).Errorf("GetCompanyOtherInfo err(%+v)", companyOtherInfo.BaseResp)
+			continue
+		}
+		t.processConfig(ctx, row, companyOtherInfo.CompanyOtherInfo)
 	}
 }
 
-func (t *bulkRewardsPromotionTask) processConfig(ctx context.Context, row *model.EBulkRewardsConfig) {
+func (t *bulkRewardsPromotionTask) processConfig(ctx context.Context, row *model.EBulkRewardsConfig, companyOtherInfo *system.CompanyOtherInfo) {
 	prom := &row.Promotion
 	awards := row.Award.Data()
 	if len(awards) == 0 {
@@ -84,17 +94,17 @@ func (t *bulkRewardsPromotionTask) processConfig(ctx context.Context, row *model
 	}
 	switch row.DistributionGroup {
 	case promotionpb.BulkRewardsDistributionGroup_Pecified:
-		t.dispatchSpecified(ctx, row, prom, awards)
+		t.dispatchSpecified(ctx, row, prom, awards, companyOtherInfo)
 	case promotionpb.BulkRewardsDistributionGroup_All:
-		t.dispatchAllMembers(ctx, row, prom, awards)
+		t.dispatchAllMembers(ctx, row, prom, awards, companyOtherInfo)
 	case promotionpb.BulkRewardsDistributionGroup_MemberBankType:
-		t.dispatchMemberBankType(ctx, row, prom, awards)
+		t.dispatchMemberBankType(ctx, row, prom, awards, companyOtherInfo)
 	default:
 		logx.WithContext(ctx).Infof("bulkRewards skip promotionId=%d: unknown distribution group %v", row.PromotionId, row.DistributionGroup)
 	}
 }
 
-func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig) {
+func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo) {
 	for _, n := range row.Numbers {
 		if n.UserId <= 0 {
 			continue
@@ -103,13 +113,13 @@ func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *m
 		if idx < 0 || idx >= len(awards) {
 			idx = 0
 		}
-		if err := t.grantIfEligible(ctx, row, prom, n.UserId, idx, &awards[idx]); err != nil {
+		if err := t.grantIfEligible(ctx, row, prom, n.UserId, idx, &awards[idx], companyOtherInfo); err != nil {
 			logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", n.UserId, row.PromotionId, err)
 		}
 	}
 }
 
-func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig) {
+func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo) {
 	vipLevelIDs := distinctVipLevelIDsFromAwards(awards)
 	if len(vipLevelIDs) == 0 {
 		logx.WithContext(ctx).Infof("bulkRewards skip promotionId=%d distribution=all: no vip levels in award config", row.PromotionId)
@@ -120,23 +130,23 @@ func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *
 		if ac == nil {
 			return
 		}
-		if err := t.grantIfEligible(ctx, row, prom, userId, idx, ac); err != nil {
+		if err := t.grantIfEligible(ctx, row, prom, userId, idx, ac, companyOtherInfo); err != nil {
 			logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", userId, row.PromotionId, err)
 		}
 	})
 }
 
-func (t *bulkRewardsPromotionTask) dispatchMemberBankType(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig) {
+func (t *bulkRewardsPromotionTask) dispatchMemberBankType(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo) {
 	tryGrant := func(userId int64) {
-		bankTypes, err := getUserBankTypes(ctx, t.svcCtx, userId, row.CompanyId)
+		bankTypes, bankTypeID, err := getUserBankTypes(ctx, t.svcCtx, userId, row.CompanyId)
 		if err != nil || len(bankTypes) == 0 {
 			return
 		}
-		idx, ac := pickAwardByBank(awards, bankTypes)
+		idx, ac := pickAwardByBank(awards, bankTypeID)
 		if ac == nil {
 			return
 		}
-		if err := t.grantIfEligible(ctx, row, prom, userId, idx, ac); err != nil {
+		if err := t.grantIfEligible(ctx, row, prom, userId, idx, ac, companyOtherInfo); err != nil {
 			logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", userId, row.PromotionId, err)
 		}
 	}
@@ -316,10 +326,10 @@ func (t *bulkRewardsPromotionTask) iterateCompanyMemberUserIds(ctx context.Conte
 	}
 }
 
-func pickAwardByBank(awards []model.AwardConfig, userBanks []string) (int, *model.AwardConfig) {
-	set := utils.UniqueSet(userBanks)
+func pickAwardByBank(awards []model.AwardConfig, bankTypeID int64) (int, *model.AwardConfig) {
+	set := utils.UniqueSet([]int64{bankTypeID})
 	for i := range awards {
-		for _, b := range awards[i].BankTypeList {
+		for _, b := range awards[i].BankTypeListId {
 			if _, ok := set[b]; ok {
 				return i, &awards[i]
 			}
@@ -328,15 +338,15 @@ func pickAwardByBank(awards []model.AwardConfig, userBanks []string) (int, *mode
 	return -1, nil
 }
 
-func getUserBankTypes(ctx context.Context, svcCtx *svc.ServiceContext, userId, companyId int64) ([]string, error) {
-	currentType, _, err := getMemberBankTypeClaim(ctx, svcCtx, userId, companyId)
+func getUserBankTypes(ctx context.Context, svcCtx *svc.ServiceContext, userId, companyId int64) (string, int64, error) {
+	currentType, bankTypeID, err := getMemberBankTypeClaim(ctx, svcCtx, userId, companyId)
 	if err != nil || currentType == "" {
 		if err != nil {
-			return nil, err
+			return "", 0, err
 		}
-		return nil, nil
+		return "", 0, nil
 	}
-	return []string{currentType}, nil
+	return currentType, bankTypeID, nil
 }
 
 // getMemberBankTypeClaim 领取时的会员银行类型编码及配置主键 id（WithConfig）
@@ -403,7 +413,7 @@ func bulkRewardsEBulkConfigSnapshot(src *model.EBulkRewardsConfig) *model.EBulkR
 	return out
 }
 
-func (t *bulkRewardsPromotionTask) grantIfEligible(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, userId int64, awardIdx int, award *model.AwardConfig) error {
+func (t *bulkRewardsPromotionTask) grantIfEligible(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, userId int64, awardIdx int, award *model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo) error {
 	if userId <= 0 || award == nil {
 		return nil
 	}
@@ -465,6 +475,7 @@ func (t *bulkRewardsPromotionTask) grantIfEligible(ctx context.Context, row *mod
 			},
 		}),
 	}
+	txn.NewUniqueKey = txn.GetNewUniqueKeyWithPrefix(companyOtherInfo.OrderPrefix, companyOtherInfo.Timezone)
 	grantReq := buildBulkGrantPromotionRequest(txn, prom, amount, requireFlow, row.Currency, userId, row.CompanyId)
 
 	var granted bool
@@ -530,7 +541,7 @@ func buildBulkGrantPromotionRequest(txn *model.PromotionTransaction, prom *model
 				GameTypeList:               gameTypes,
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: decimal.Zero.String(),
-				TransactionId:              txn.GetNewUniqueKey(),
+				TransactionId:              txn.NewUniqueKey,
 			},
 		},
 	}

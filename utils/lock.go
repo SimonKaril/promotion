@@ -2,6 +2,8 @@ package utils
 
 import (
 	"context"
+	
+	"git.168tzi.com/cash/common/cashlog"
 	"git.168tzi.com/cash/promotion/dao"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -39,7 +41,7 @@ func AcquireLockIfNeeded(h Handler, ctx context.Context, promo *model.Promotion,
 func Unlock(ctx context.Context, lock *redis.RedisLock) {
 	if lock != nil {
 		_, err := lock.ReleaseCtx(context.WithoutCancel(ctx))
-		logx.WithContext(ctx).Errorf("PromotionParticipateDL release err: %+v", err)
+		cashlog.WithContext(ctx).SysWarnf("PromotionParticipateDL release err: %+v", err)
 	}
 }
 

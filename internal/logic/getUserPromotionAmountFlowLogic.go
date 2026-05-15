@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"git.168tzi.com/cash/common/cashlog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -152,13 +153,13 @@ func GetAvailableLuckyWheelPromotion(ctx context.Context, l types.Logic, company
 		return nil, err
 	}
 	if len(promotions) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		cashlog.WithContext(ctx).BizWarnf("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 
 	lwps := filterLuckyWheelPromotionByDrawEndTime(ctx, l, promotions, happenedTime)
 	if len(lwps) == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		cashlog.WithContext(ctx).BizWarnf("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 
@@ -177,7 +178,7 @@ func GetCompanyLatestLuckyWheelPromotion(ctx context.Context, l types.Logic, com
 		return nil, err
 	}
 	if prom.Id == 0 {
-		logx.WithContext(ctx).Errorf("can't find available lucky wheel promotion err: %v", err)
+		cashlog.WithContext(ctx).BizWarnf("can't find available lucky wheel promotion err: %v", err)
 		return nil, nil
 	}
 
