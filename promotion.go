@@ -58,7 +58,9 @@ func main() {
 	_, _ = cronJob.AddFunc(c.Cronjob.SignInAutoGenerate, func() {
 		scheduledTask.SignInPromotionTask(ctx)
 	})
-
+	_, _ = cronJob.AddFunc(c.Cronjob.BulkRewardsGenerate, func() {
+		scheduledTask.BulkRewardsPromotionTask(ctx)
+	})
 	cronJob.Start()
 
 	mqHandler := subscriber.NewMQSubHandler(ctx)

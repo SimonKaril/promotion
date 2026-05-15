@@ -3,7 +3,7 @@ module git.168tzi.com/cash/promotion
 go 1.24.0
 
 require (
-	git.168tzi.com/cash/common v1.1.285-0.20260507014016-b6d4b2c34944
+	git.168tzi.com/cash/common v1.1.285-0.20260514090658-74a599df7c84
 	github.com/goccy/go-json v0.10.2
 	github.com/jinzhu/copier v0.4.0
 	github.com/microcosm-cc/bluemonday v1.0.27

@@ -55,6 +55,12 @@ func (d *PromotionTransactionOperator) ListWithScope(ctx context.Context, scopes
 		Find(&promotionTransactions).Error
 }
 
+func (d *PromotionTransactionOperator) CountWithScope(ctx context.Context, scopes ...Scopef) (int64, error) {
+	var total int64
+	err := d.GetSessionContext(ctx).Model(&model.PromotionTransaction{}).Scopes(scopes...).Count(&total).Error
+	return total, err
+}
+
 func (d *PromotionTransactionOperator) ListByGroup(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransactionExt, error) {
 	var promotionTransactions []model.PromotionTransactionExt
 	return promotionTransactions, d.GetSessionContext(ctx).Model(model.PromotionTransaction{}).Select("user_id, currency, SUM(amount) as total_amount").Scopes(scopes...).Group("user_id, currency").

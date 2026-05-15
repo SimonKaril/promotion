@@ -116,6 +116,7 @@ Temporal:
 Cronjob:
   LuckyWheelAutoSpin: "0 * * * *"
   SignInAutoGenerate: "0 * * * *"
+  BulkRewardsGenerate: "0 * * * *"
   SignInFastGenerate: true
   LuckyWheelRewardReSendSwitch: false
 

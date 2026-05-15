@@ -56,9 +56,7 @@ func (o *EBulkRewardsConfigOperator) ListWithPromotionAndNumbers(ctx context.Con
 	var rows []model.EBulkRewardsConfig
 	var total int64
 	return rows, total, o.GetSessionContext(ctx).
-		Preload("Promotion", func(db *gorm.DB) *gorm.DB {
-			return db.Preload("GameTypeList")
-		}).
+		Preload("Promotion").
 		Preload("Numbers").
 		Scopes(scope...).Find(&rows).
 		Offset(-1).Limit(-1).Count(&total).Error

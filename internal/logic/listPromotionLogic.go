@@ -53,6 +53,7 @@ func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (
 	if in.Key != 0 {
 		scopes = append(scopes, db.PromotionKeyScope(in.Key))
 	}
+	scopes = append(scopes, db.PromotionKeyNotInScope([]int32{int32(promotion.PromotionType_PromotionTypeBulkRewards)}))
 	if in.Filter >= 1 {
 		switch in.Filter {
 		case 2:

@@ -333,3 +333,8 @@ func (s *PromotionServer) UpdateStatusBulkRewardsPromotion(ctx context.Context, 
 	l := logic.NewUpdateStatusBulkRewardsPromotionLogic(ctx, s.svcCtx)
 	return l.UpdateStatusBulkRewardsPromotion(in)
 }
+
+func (s *PromotionServer) ListBulkRewardsPromotionTransaction(ctx context.Context, in *promotion.ListBulkRewardsPromotionTransactionRequest) (*promotion.ListBulkRewardsPromotionTransactionResponse, error) {
+	l := logic.NewListBulkRewardsPromotionTransactionLogic(ctx, s.svcCtx)
+	return l.ListBulkRewardsPromotionTransaction(in)
+}

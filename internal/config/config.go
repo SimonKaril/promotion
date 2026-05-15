@@ -3,7 +3,6 @@ package config
 import (
 	"git.168tzi.com/cash/common/database/gorm"
 	"git.168tzi.com/cash/common/monitoring"
-
 	"github.com/zeromicro/go-zero/zrpc"
 )
 
@@ -36,9 +35,10 @@ type Temporal struct {
 }
 
 type Cronjob struct {
-	LuckyWheelAutoSpin string
-	SignInAutoGenerate string
-	SignInFastGenerate bool
+	LuckyWheelAutoSpin  string
+	SignInAutoGenerate  string
+	BulkRewardsGenerate string
+	SignInFastGenerate  bool
 }
 
 type S3Config struct {
