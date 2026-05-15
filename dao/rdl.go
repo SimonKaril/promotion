@@ -11,6 +11,7 @@ const (
 	autoLotteryKey                  = "cash:promotion:luckyWheel:autoLottery:%d"
 	luckyWheelAutoSpinTaskLockKey   = "cash:promotion:luckyWheel:autoSpin:task:lock"
 	invitePromotionTaskLockKey      = "cash:promotion:invite:task:lock"
+	signInTaskLockKey               = "cash:promotion:signIn:cronjob"
 	drawLockKey                     = "cash:promotion:luckyWheel:rdl:user:%d:%d:%s"
 	participationLockKey            = "cash:promotion:participation:rdl:user:%d:promotionId%d"
 	grantLotteryTimesLockKey        = "cash:promotion:luckyWheel:grantLotteryTimes:%d"
@@ -54,6 +55,15 @@ func (r *RDLSource) LuckyWheelAutoSpinTaskDL() *redis.RedisLock {
 func (r *RDLSource) InvitePromotionTaskDL() *redis.RedisLock {
 	lock := redis.NewRedisLock(r.store, invitePromotionTaskLockKey)
 	lock.SetExpire(15 * 60)
+	return lock
+}
+
+// SignInTaskDL 守卫 SignInPromotionTask 这个 cron 任务自身。
+// 沿用历史 lockKey "cash:promotion:signIn:cronjob"，但 TTL 从 CommonLock 默认的 10s
+// 提到 5 分钟，避免 SignIn 任务跑超 10s 时 lock 被 TTL 切掉、第二个 pod 抢到锁并发跑。
+func (r *RDLSource) SignInTaskDL() *redis.RedisLock {
+	lock := redis.NewRedisLock(r.store, signInTaskLockKey)
+	lock.SetExpire(5 * 60)
 	return lock
 }
 

@@ -134,3 +134,10 @@ func SignInPromotionTask(svcCtx *svc.ServiceContext) {
 	elapsedTime := time.Since(time.Now())
 	logx.Infof("sign in promotion task completed within duration %v", elapsedTime.String())
 }
+
+func BulkRewardsPromotionTask(svcCtx *svc.ServiceContext) {
+	t := bulkRewardsPromotionTask{svcCtx: svcCtx}
+	logx.Infof("bulkRewards scheduled task start at %v", time.Now().String())
+	instrument.SafeRun(t.run)
+	logx.Infof("bulkRewards scheduled task finished at %v", time.Now().String())
+}

@@ -114,15 +114,19 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				RewardAmount:           conditionCurrencyMap[currency].RewardAmount,
 				CurrencyCode:           currency,
 				PromotionId:            prom.PromotionId,
-				ConditionId:            0,
+				ConditionId:            conditionCurrencyMap[currency].Id,
 				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
 				InvitePromotion:        prom,
 				CompanyId:              prom.Promotion.CompanyId,
 				Source:                 promEnum.PromotionAwardSourceInvitee,
 			}
-			if err = t.validateUserInviteCondition(ctx, param); err != nil {
+			meet, err := t.validateUserInviteCondition(ctx, param)
+			if err != nil {
 				logx.WithContext(ctx).Errorf("invitePromotion validateUserInviteCondition error! err(%+v)", err)
 				hasError = true
+				continue
+			}
+			if !meet {
 				continue
 			}
 			if err = t.applyPromotionRewards(ctx, param); err != nil {
@@ -274,14 +278,14 @@ type inviteConditionParam struct {
 	Source                 int
 }
 
-func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param *inviteConditionParam) error {
+func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param *inviteConditionParam) (bool, error) {
 	// 被邀请人只需要关注是否在活动期间满足条件，不需要知道上面时候满足条件
 	if param.TimeEnd > time.Now().UnixMilli() {
 		param.TimeEnd = time.Now().UnixMilli()
 	}
 	totalDeposit, totalBet, err := t.getTotalDepositAndTotalBet(ctx, param.InviteeId, param.TimeStart, param.TimeEnd, param.CurrencyCode)
 	if err != nil {
-		return fmt.Errorf("invitePromotion validateUserInvite getTotalDepositAndTotalBet error! err(%+v)", err)
+		return false, fmt.Errorf("invitePromotion validateUserInvite getTotalDepositAndTotalBet error! err(%+v)", err)
 	}
 
 	deposit, _ := decimal.NewFromString(totalDeposit)
@@ -291,17 +295,18 @@ func (t *invitePromotion) validateUserInviteCondition(ctx context.Context, param
 	//边界条件的考虑和邀请人差不多，这里我们只要关注都为0的情况即可，主要是考虑有没有触发条件，假设至少有一个不为0，那么就肯定会有一笔充值或下注才能满足条件
 	if param.DepositAmountThreshold.IsZero() && param.BetAmountThreshold.IsZero() {
 		if deposit.IsPositive() || bet.IsPositive() { //作为触发条件的判断
-			return nil
+			return true, nil
 		} else { //0, 0的情况下面的LessThan条件判断不能正确返回error
-			return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
+			return false, nil
 		}
 	}
 
 	if deposit.LessThan(param.DepositAmountThreshold) || bet.LessThan(param.BetAmountThreshold) {
-		return fmt.Errorf("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
+		logx.WithContext(ctx).Infof("invitePromotion validateUserInvite condition not met! param(%+v) totalDeposit(%s) totalBet(%s)", param, totalDeposit, totalBet)
+		return false, nil
 	}
 
-	return nil
+	return true, nil
 }
 
 func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *inviteConditionParam) error {

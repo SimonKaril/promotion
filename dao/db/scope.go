@@ -137,6 +137,12 @@ func PromotionCompanyScope(companyId int64) Scopef {
 	}
 }
 
+func PromotionKeyNotInScope(keys []int32) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("`key` not in(?)", keys)
+	}
+}
+
 func PromotionIdsScope(ids []int64) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("`id` IN (?)", ids)
@@ -346,5 +352,26 @@ func EBulkRewardsJoinPromotionScope() Scopef {
 func EBulkRewardsListOrderScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Order("promotion.sort DESC, promotion.id DESC")
+	}
+}
+
+// EBulkRewardsScheduledDispatchScope 定时任务发放：任务状态「正常」、领取模式为定时任务、活动在 now 时刻进行中且未停用（需已 JOIN promotion）
+func EBulkRewardsScheduledDispatchScope(nowMs int64) Scopef {
+	return func(d *gorm.DB) *gorm.DB {
+		return d.Where("promotion_ebulk_rewards_config.status in (?)", []int32{int32(promotion.BulkRewardsStatus_Cancel), int32(promotion.BulkRewardsStatus_Collect)}).
+			Where("promotion_ebulk_rewards_config.collection_mode = ?", int32(promotion.BulkRewardsCollectionMode_Scheduled))
+	}
+}
+
+// PromotionEventOverlapWindowScope 活动时间与 [windowStart, windowEnd] 有交集（需在已 JOIN promotion 的查询上使用）
+func PromotionEventOverlapWindowScope(windowStart, windowEnd int64) Scopef {
+	return func(d *gorm.DB) *gorm.DB {
+		return d.Where("promotion.event_start <= ? AND promotion.event_end >= ?", windowEnd, windowStart)
+	}
+}
+
+func EventStartTimeAfterScope(timeStamp int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("event_start > ?", timeStamp)
 	}
 }

@@ -53,12 +53,52 @@ func AwardConfigFromProto(a *promotion.AwardConfig) model.AwardConfig {
 		MaxRandomAmount: ParseDecimalString(a.GetMaxRandomAmount()),
 		FlowRate:        ParseDecimalString(a.GetFlowRate()),
 		BankTypeList:    a.GetBankTypeList(),
+		BankTypeListId:  make([]int64, 0),
 		Url:             a.GetUrl(),
 	}
 }
 
+// BulkRewardsDisplayStatus 将库内任务状态与活动时间对齐为对外展示状态：
+// 1 草稿；2 待开始；3 进行中；4 结束（含活动到期或手动终止）。
+// 库内约定：1 草稿；2 正常（已发布，由 promotion 活动时间推演 2/3/4）；3 终止（与 proto 枚举值 3「进行中」重名，按库语义视为结束）。
+func BulkRewardsDisplayStatus(m *model.EBulkRewardsConfig, prom *model.Promotion) promotion.BulkRewardsStatus {
+	if m == nil {
+		return promotion.BulkRewardsStatus_Unknown
+	}
+	switch int32(m.Status) {
+	case 0:
+		return promotion.BulkRewardsStatus_Collected
+	case int32(promotion.BulkRewardsStatus_Collected):
+		return promotion.BulkRewardsStatus_Collected
+	case int32(promotion.BulkRewardsStatus_Expired):
+		return promotion.BulkRewardsStatus_Expired
+	case int32(promotion.BulkRewardsStatus_Cancel):
+		// 库内「正常」与 BulkRewardsStatus_Cancel 同数值 2
+		if prom == nil || prom.Id == 0 {
+			return promotion.BulkRewardsStatus_Cancel
+		}
+		return bulkRewardsTimePhaseStatus(prom, time.Now().UnixMilli())
+	default:
+		return m.Status
+	}
+}
+
+func bulkRewardsTimePhaseStatus(prom *model.Promotion, nowMs int64) promotion.BulkRewardsStatus {
+	start, end := prom.EventStart, prom.EventEnd
+	if start == 0 && end == 0 {
+		return promotion.BulkRewardsStatus_Cancel
+	}
+	if nowMs < start {
+		return promotion.BulkRewardsStatus_Cancel
+	}
+	if nowMs < end {
+		return promotion.BulkRewardsStatus_Collect
+	}
+	return promotion.BulkRewardsStatus_Expired
+}
+
 // BulkRewardsEBulkConfigDto 将 DB 模型转为 proto；numbers 传 nil 则不带名单
-func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBulkRewardsConfigNumbers) *promotion.EBulkRewardsConfig {
+func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBulkRewardsConfigNumbers, prom model.Promotion) *promotion.EBulkRewardsConfig {
 	if m == nil {
 		return nil
 	}
@@ -77,15 +117,11 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 			})
 		}
 	}
-	st := int32(m.Status)
-	if st == 0 {
-		st = 1
-	}
 	expectedNum := 0
-
 	if m.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
 		expectedNum = len(nums)
 	}
+
 	return &promotion.EBulkRewardsConfig{
 		Id:                m.Id,
 		PromotionId:       m.PromotionId,
@@ -100,7 +136,7 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 		SiteMessage:       m.SiteMessage,
 		SiteMessageSwitch: int32(m.SiteMessageSwitch),
 		Currency:          m.Currency,
-		Status:            m.Status,
+		Status:            BulkRewardsDisplayStatus(m, &prom),
 		Award:             outAwards,
 		Numbers:           nums,
 		ExpectedNum:       int32(expectedNum),
@@ -112,6 +148,9 @@ func BulkRewardsEBulkFromProto(p *promotion.EBulkRewardsConfig, promotionId, com
 	awards := make([]model.AwardConfig, 0, len(p.GetAward()))
 	for _, a := range p.GetAward() {
 		awards = append(awards, AwardConfigFromProto(a))
+	}
+	if p.Status == promotion.BulkRewardsStatus_Unknown {
+		p.Status = promotion.BulkRewardsStatus_Cancel
 	}
 	return &model.EBulkRewardsConfig{
 		Id:                p.GetId(),
@@ -129,6 +168,7 @@ func BulkRewardsEBulkFromProto(p *promotion.EBulkRewardsConfig, promotionId, com
 		SiteMessageSwitch: int8(p.GetSiteMessageSwitch()),
 		Currency:          p.GetCurrency(),
 		Award:             datatypes.NewJSONType(awards),
+		CronTime:          p.CronTime,
 	}
 }
 

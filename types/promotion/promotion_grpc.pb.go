@@ -83,6 +83,7 @@ const (
 	Promotion_ListBulkRewardsPromotion_FullMethodName            = "/promotion.promotion/ListBulkRewardsPromotion"
 	Promotion_GetBulkRewardsPromotion_FullMethodName             = "/promotion.promotion/GetBulkRewardsPromotion"
 	Promotion_UpdateStatusBulkRewardsPromotion_FullMethodName    = "/promotion.promotion/UpdateStatusBulkRewardsPromotion"
+	Promotion_ListBulkRewardsPromotionTransaction_FullMethodName = "/promotion.promotion/ListBulkRewardsPromotionTransaction"
 )
 
 // PromotionClient is the client API for Promotion service.
@@ -152,6 +153,7 @@ type PromotionClient interface {
 	ListBulkRewardsPromotion(ctx context.Context, in *ListBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionResponse, error)
 	GetBulkRewardsPromotion(ctx context.Context, in *GetBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*GetBulkRewardsPromotionResponse, error)
 	UpdateStatusBulkRewardsPromotion(ctx context.Context, in *UpdateStatusBulkRewardsPromotionRequest, opts ...grpc.CallOption) (*UpdateStatusBulkRewardsPromotionResponse, error)
+	ListBulkRewardsPromotionTransaction(ctx context.Context, in *ListBulkRewardsPromotionTransactionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionTransactionResponse, error)
 }
 
 type promotionClient struct {
@@ -782,6 +784,16 @@ func (c *promotionClient) UpdateStatusBulkRewardsPromotion(ctx context.Context, 
 	return out, nil
 }
 
+func (c *promotionClient) ListBulkRewardsPromotionTransaction(ctx context.Context, in *ListBulkRewardsPromotionTransactionRequest, opts ...grpc.CallOption) (*ListBulkRewardsPromotionTransactionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBulkRewardsPromotionTransactionResponse)
+	err := c.cc.Invoke(ctx, Promotion_ListBulkRewardsPromotionTransaction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PromotionServer is the server API for Promotion service.
 // All implementations must embed UnimplementedPromotionServer
 // for forward compatibility.
@@ -849,6 +861,7 @@ type PromotionServer interface {
 	ListBulkRewardsPromotion(context.Context, *ListBulkRewardsPromotionRequest) (*ListBulkRewardsPromotionResponse, error)
 	GetBulkRewardsPromotion(context.Context, *GetBulkRewardsPromotionRequest) (*GetBulkRewardsPromotionResponse, error)
 	UpdateStatusBulkRewardsPromotion(context.Context, *UpdateStatusBulkRewardsPromotionRequest) (*UpdateStatusBulkRewardsPromotionResponse, error)
+	ListBulkRewardsPromotionTransaction(context.Context, *ListBulkRewardsPromotionTransactionRequest) (*ListBulkRewardsPromotionTransactionResponse, error)
 	mustEmbedUnimplementedPromotionServer()
 }
 
@@ -1044,6 +1057,9 @@ func (UnimplementedPromotionServer) GetBulkRewardsPromotion(context.Context, *Ge
 }
 func (UnimplementedPromotionServer) UpdateStatusBulkRewardsPromotion(context.Context, *UpdateStatusBulkRewardsPromotionRequest) (*UpdateStatusBulkRewardsPromotionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateStatusBulkRewardsPromotion not implemented")
+}
+func (UnimplementedPromotionServer) ListBulkRewardsPromotionTransaction(context.Context, *ListBulkRewardsPromotionTransactionRequest) (*ListBulkRewardsPromotionTransactionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBulkRewardsPromotionTransaction not implemented")
 }
 func (UnimplementedPromotionServer) mustEmbedUnimplementedPromotionServer() {}
 func (UnimplementedPromotionServer) testEmbeddedByValue()                   {}
@@ -2182,6 +2198,24 @@ func _Promotion_UpdateStatusBulkRewardsPromotion_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Promotion_ListBulkRewardsPromotionTransaction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBulkRewardsPromotionTransactionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PromotionServer).ListBulkRewardsPromotionTransaction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Promotion_ListBulkRewardsPromotionTransaction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PromotionServer).ListBulkRewardsPromotionTransaction(ctx, req.(*ListBulkRewardsPromotionTransactionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Promotion_ServiceDesc is the grpc.ServiceDesc for Promotion service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2436,6 +2470,10 @@ var Promotion_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateStatusBulkRewardsPromotion",
 			Handler:    _Promotion_UpdateStatusBulkRewardsPromotion_Handler,
+		},
+		{
+			MethodName: "ListBulkRewardsPromotionTransaction",
+			Handler:    _Promotion_ListBulkRewardsPromotionTransaction_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
