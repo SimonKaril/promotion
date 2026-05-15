@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
+
 	"git.168tzi.com/cash/common/protocol/users"
 
 	"git.168tzi.com/cash/common/protocol/userGroup"
@@ -12,6 +14,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/dto"
 	"git.168tzi.com/cash/promotion/internal/svc"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/shopspring/decimal"
 	"github.com/xuri/excelize/v2"
@@ -269,13 +272,143 @@ func listBulkRewardsScopes(in *promotion.ListBulkRewardsPromotionRequest) []db.S
 	return scopes
 }
 
-func bulkRewardsItemToProto(row *model.EBulkRewardsConfig, withNumbers bool) *promotion.BulkRewardsPromotion {
+func bulkRewardsVipLevelIDsFromAwards(awards []model.AwardConfig) []int64 {
+	seen := make(map[int64]struct{})
+	out := make([]int64, 0)
+	for i := range awards {
+		for _, v := range awards[i].VipList {
+			id := int64(v)
+			if id <= 0 {
+				continue
+			}
+			if _, ok := seen[id]; ok {
+				continue
+			}
+			seen[id] = struct{}{}
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func bulkRewardsBankTypeConfigIDsFromAwards(awards []model.AwardConfig) []int64 {
+	seen := make(map[int64]struct{})
+	out := make([]int64, 0)
+	for i := range awards {
+		for _, id := range awards[i].BankTypeListId {
+			if id <= 0 {
+				continue
+			}
+			if _, ok := seen[id]; ok {
+				continue
+			}
+			seen[id] = struct{}{}
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func countMembersByVipLevelIDs(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, vipLevelIDs []int64) int64 {
+	if companyId <= 0 || len(vipLevelIDs) == 0 {
+		return 0
+	}
+	resp, err := userGroup.NewMemberVipClient(svcCtx.UserGroupCli.Conn()).ListMemberByVipLevelIDs(ctx, &userGroup.ListMemberByVipLevelIDsRequest{
+		CompanyId:   companyId,
+		VipLevelIds: vipLevelIDs,
+		Pagination: &userGroup.Pagination{
+			Page:     1,
+			PageSize: 1,
+		},
+	})
+
+	if err != nil || resp == nil || resp.GetBaseResp() == nil || resp.GetBaseResp().GetCode() != svcErr.Success {
+		logx.WithContext(ctx).Errorf("countMembersByVipLevelIDs err=%v", err)
+		return 0
+	}
+
+	if resp.GetPagination() != nil {
+		return resp.GetPagination().GetTotal()
+	}
+	return 0
+}
+
+func countMembersByBankConfigIDs(ctx context.Context, svcCtx *svc.ServiceContext, companyId int64, bankIDs []int64) int64 {
+	if companyId <= 0 || len(bankIDs) == 0 {
+		return 0
+	}
+	resp, err := userGroup.NewBankTypeClient(svcCtx.UserGroupCli.Conn()).ListMemberIdsByBankIds(ctx, &userGroup.ListMemberIdsByBankIdsRequest{
+		CompanyId: companyId,
+		BankIds:   bankIDs,
+		Pagination: &userGroup.Pagination{
+			Page:     1,
+			PageSize: 1,
+		},
+	})
+
+	if err != nil || resp == nil || resp.GetBaseResp().GetCode() != svcErr.Success {
+		logx.WithContext(ctx).Errorf("countMembersByBankConfigIDs page=%d err=%v", err)
+		return 0
+	}
+	if resp.GetPagination() != nil {
+		return resp.GetPagination().GetTotal()
+	}
+	return 0
+}
+
+func bulkRewardsClaimedUserCount(ctx context.Context, svcCtx *svc.ServiceContext, companyId, promotionId int64) int64 {
+	if companyId <= 0 || promotionId <= 0 {
+		return 0
+	}
+	scopes := []db.Scopef{
+		db.PromotionCompanyScope(companyId),
+		db.PromotionSourceScope(promEnum.PromotionAwardSourceBulkRewards),
+		db.PromotionKeyScope(int32(promotion.PromotionType_PromotionTypeBulkRewards)),
+		db.PromotionIdsInScope([]int64{promotionId}),
+	}
+	n, err := svcCtx.Dao.PromotionTransactionDao().CountWithScope(ctx, scopes...)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("bulkRewardsClaimedUserCount promotionId=%d err=%v", promotionId, err)
+		return 0
+	}
+	return n
+}
+
+func int64ToInt32Clamp(n int64) int32 {
+	if n > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	if n < math.MinInt32 {
+		return math.MinInt32
+	}
+	return int32(n)
+}
+
+func bulkRewardsItemToProto(ctx context.Context, svcCtx *svc.ServiceContext, row *model.EBulkRewardsConfig, withNumbers bool) *promotion.BulkRewardsPromotion {
 	var nums []model.EBulkRewardsConfigNumbers
 	if withNumbers {
 		nums = row.Numbers
 	}
+	var expectedNum int64
+	switch row.DistributionGroup {
+	case promotion.BulkRewardsDistributionGroup_Pecified:
+		expectedNum = int64(len(row.Numbers))
+	case promotion.BulkRewardsDistributionGroup_All:
+		awards := row.Award.Data()
+		expectedNum = countMembersByVipLevelIDs(ctx, svcCtx, row.CompanyId, bulkRewardsVipLevelIDsFromAwards(awards))
+	case promotion.BulkRewardsDistributionGroup_MemberBankType:
+		awards := row.Award.Data()
+		expectedNum = countMembersByBankConfigIDs(ctx, svcCtx, row.CompanyId, bulkRewardsBankTypeConfigIDsFromAwards(awards))
+	}
+
+	actualNum := bulkRewardsClaimedUserCount(ctx, svcCtx, row.CompanyId, row.PromotionId)
+
+	cfg := dto.BulkRewardsEBulkConfigDto(row, nums, row.Promotion)
+	cfg.ExpectedNum = int64ToInt32Clamp(expectedNum)
+	cfg.ActualNum = int64ToInt32Clamp(actualNum)
+
 	return &promotion.BulkRewardsPromotion{
-		BulkRewardsConfig: dto.BulkRewardsEBulkConfigDto(row, nums, row.Promotion),
+		BulkRewardsConfig: cfg,
 		Promotion:         dto.PromotionDto(&row.Promotion),
 	}
 }
