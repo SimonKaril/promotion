@@ -45,6 +45,6 @@ func (l *GetBulkRewardsPromotionLogic) GetBulkRewardsPromotion(in *promotion.Get
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorPromotionKeyIsWrong, svcErr.ErrorPromotionKeyIsWrong)
 		return res, nil
 	}
-	res.BulkRewardsPromotion = bulkRewardsItemToProto(row, true)
+	res.BulkRewardsPromotion = bulkRewardsItemToProto(l.ctx, l.svcCtx, row, true)
 	return res, nil
 }
