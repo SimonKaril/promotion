@@ -50,6 +50,17 @@ func (u *UserJoinRecordOperator) Save(ctx context.Context, record ...*model.User
 	return u.GetSessionContext(ctx).Save(record).Error
 }
 
+// RevertCompleteTime 把指定 join record 的 complete_time 复位为 0，用于 saga 补偿
+func (u *UserJoinRecordOperator) RevertCompleteTime(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return u.GetSessionContext(ctx).
+		Model(&model.UserJoinRecord{}).
+		Where("id IN ?", ids).
+		Update("complete_time", 0).Error
+}
+
 func (u *UserJoinRecordOperator) ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserJoinRecord, error) {
 	stats := make([]model.UserJoinRecord, 0)
 	return stats, u.GetSessionContext(ctx).Where("user_id IN (?)", userIds).Find(&stats).Error

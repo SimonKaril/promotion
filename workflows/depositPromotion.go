@@ -15,7 +15,9 @@ import (
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/logic"
+	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	pUtils "git.168tzi.com/cash/promotion/utils"
 	"github.com/pkg/errors"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -248,52 +250,215 @@ func checkDepositPromotionConditionIsOk(ctx context.Context, order *mqMsg.Deposi
 	return checkDepositPromotionTimesLimit(ctx, order, depositProm, condition, timezone)
 }
 
+// grantRewards 在单 activity 内串起完整的 deposit 发放流程：tx1 写库 → gRPC → tx2 标 status=1（成功）/ tx3 软删 + revert（失败）
+//
+// 设计要点：
+//  1. tx1 内只做 SQL（Create promotion_transaction status=0 + Save user_join_record），gRPC 移到事务外
+//  2. tx1 撞唯一键（attempt 重试 + 上一次 status=1 行还在）→ catch_dup 走 tryReuseGrantedTxns 复用已有 NewUniqueKey
+//  3. gRPC 失败 → tx3 把 promotion_transaction 标 status=2 + 软删（delete_time != 0），同时 revert join record.complete_time
+//     这样下一次 attempt 重试 INSERT 不会撞唯一键（索引含 delete_time）
+//  4. gRPC 成功 → tx2 把 status 翻到 1，最后同步 Kafka
+//
+// 已知边界：tx2（status=1 update）失败的极小概率窗口下，下次 attempt 会在 catch_dup 看到 status=0 → 回 error → 等对账兜底
 func grantRewards(ctx context.Context, rewards []PromotionReward, order *mqMsg.DepositOrder, timezone string, orderPrefix string) (*cashFlow.GrantPromotionResponse, error) {
 	transactions, userJoinRecords, req := resolveGrantParams(rewards, order, timezone, orderPrefix)
 
-	var resp *cashFlow.GrantPromotionResponse
-	var err error
+	cashFlowCli := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn())
 
-	promotionTransactionDao := svcCtx.Dao.PromotionTransactionDao()
+	// 没有任何写库行为时（代理用户、无活动匹配等），照旧调一次 gRPC 让 cashflow 完成订单回调
+	if len(transactions) == 0 && len(userJoinRecords) == 0 {
+		resp, err := cashFlowCli.GrantPromotion(ctx, req)
+		if err != nil {
+			return nil, errors.Errorf("GrantPromotion err(%+v)", err)
+		}
+		if resp.BaseResp.Code != svcErr.Success {
+			return nil, errors.Errorf("GrantPromotion err(%+v)", resp.BaseResp)
+		}
+		return resp, nil
+	}
+
+	for _, t := range transactions {
+		t.Status = pUtils.Int8Ptr(promEnum.PromotionTransactionStatusPending)
+	}
+
+	promTxnDao := svcCtx.Dao.PromotionTransactionDao()
 	joinRecordDao := svcCtx.Dao.UserJoinRecordDao()
-	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+
+	// tx1: insert promotion_transaction(status=0) + save user_join_record(complete_time)
+	err := svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
 		func(ctx context.Context) error {
 			if len(transactions) == 0 {
 				return nil
 			}
-			err = promotionTransactionDao.Create(ctx, transactions...)
-			if err != nil {
-				return err
-			}
-			return nil
+			return promTxnDao.Create(ctx, transactions...)
 		},
 		func(ctx context.Context) error {
 			if len(userJoinRecords) == 0 {
 				return nil
 			}
 			for _, record := range userJoinRecords {
-				err = joinRecordDao.Save(ctx, record)
-				if err != nil {
+				if err := joinRecordDao.Save(ctx, record); err != nil {
 					return err
 				}
 			}
 			return nil
 		},
-		func(ctx context.Context) error {
-			resp, err = GrantPromotionBonusActivity(ctx, req)
-			return err
-		},
 	})
-
 	if err != nil {
+		if utils.IsDuplicateKeyError(err) {
+			if resp, ok := tryReuseGrantedTxns(ctx, transactions, req); ok {
+				logx.WithContext(ctx).Infof("grantRewards reuse granted transactions for order(%s) user(%d)", order.MerchantUniqueOrderId, order.UserId)
+				return resp, nil
+			}
+			return nil, errors.Wrapf(err, "dup key but no granted match for order(%s) user(%d)", order.MerchantUniqueOrderId, order.UserId)
+		}
 		return nil, err
 	}
 
-	for _, transcation := range transactions {
-		logic.PromotionTransactionSync(ctx, svcCtx, *transcation, svcCtx.Kafka)
+	// gRPC 在事务外进行
+	resp, grpcErr := cashFlowCli.GrantPromotion(ctx, req)
+	if grpcErr == nil && resp.BaseResp.Code != svcErr.Success {
+		grpcErr = errors.Errorf("GrantPromotion err(%+v)", resp.BaseResp)
+	}
+	if grpcErr != nil {
+		// tx3: status=2 + 软删 + revert join record.complete_time
+		// 即便 tx3 自己也失败，最坏结果是留下 status=0 的孤儿行，对账会捞到
+		if compErr := compensateFailedDepositGrant(ctx, transactions, userJoinRecords); compErr != nil {
+			logx.WithContext(ctx).Errorf("compensateFailedDepositGrant order(%s) err: %v", order.MerchantUniqueOrderId, compErr)
+		}
+		return nil, grpcErr
 	}
 
-	return resp, err
+	// tx2: 状态翻 1
+	ids := make([]int64, 0, len(transactions))
+	for _, t := range transactions {
+		if t.Id > 0 {
+			ids = append(ids, t.Id)
+		}
+	}
+	if err := promTxnDao.UpdateStatusByIds(ctx, ids, promEnum.PromotionTransactionStatusGranted); err != nil {
+		return nil, errors.Wrapf(err, "UpdateStatusByIds(granted) failed for order(%s)", order.MerchantUniqueOrderId)
+	}
+
+	for _, t := range transactions {
+		logic.PromotionTransactionSync(ctx, svcCtx, *t, svcCtx.Kafka)
+	}
+
+	return resp, nil
+}
+
+// depositTxnMatchKey 与 promotion_transaction 唯一索引 (transaction_id, promotion_id, condition_id, delete_time) 中
+// delete_time=0 那一组对齐：catch_dup 时只关心未软删的行
+type depositTxnMatchKey struct {
+	TransactionId string
+	PromotionId   int64
+	ConditionId   int64
+}
+
+func depositMatchKeyOf(t *model.PromotionTransaction) depositTxnMatchKey {
+	return depositTxnMatchKey{
+		TransactionId: t.TransactionId,
+		PromotionId:   t.PromotionId,
+		ConditionId:   t.ConditionId,
+	}
+}
+
+// tryReuseGrantedTxns 在 tx1 撞唯一键时被 catch_dup 调到，把 candidates 与库内未软删行做匹配：
+//   - 全部命中 status=1（granted）→ 把存量 NewUniqueKey 回填到 req.PromotionList，合成 success resp 返回
+//   - 任何 candidate 缺失 / 命中 status=0（pending，意味着上次 attempt 死在 status=1 update 之前）/ 同 key 撞重复 → ok=false
+//
+// gorm soft_delete 自动给查询追加 delete_time=0，所以 status=2 失败行天然不会出现在 existing 列表中
+func tryReuseGrantedTxns(ctx context.Context, candidates []*model.PromotionTransaction, req *cashFlow.GrantPromotionRequest) (*cashFlow.GrantPromotionResponse, bool) {
+	if len(candidates) == 0 {
+		return nil, false
+	}
+	txnIdSet := make(map[string]struct{}, len(candidates))
+	for _, c := range candidates {
+		txnIdSet[c.TransactionId] = struct{}{}
+	}
+	txnIds := make([]string, 0, len(txnIdSet))
+	for id := range txnIdSet {
+		txnIds = append(txnIds, id)
+	}
+
+	existing, err := svcCtx.Dao.PromotionTransactionDao().ListUndeletedByTransactionIds(ctx, txnIds)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("tryReuseGrantedTxns ListUndeletedByTransactionIds err: %v", err)
+		return nil, false
+	}
+	return matchAndRewriteForReuse(candidates, req, existing)
+}
+
+// matchAndRewriteForReuse 是 tryReuseGrantedTxns 中纯函数部分，便于单测
+func matchAndRewriteForReuse(candidates []*model.PromotionTransaction, req *cashFlow.GrantPromotionRequest, existing []*model.PromotionTransaction) (*cashFlow.GrantPromotionResponse, bool) {
+	if len(existing) == 0 {
+		return nil, false
+	}
+	byKey := make(map[depositTxnMatchKey]*model.PromotionTransaction, len(existing))
+	for _, e := range existing {
+		k := depositMatchKeyOf(e)
+		if _, dup := byKey[k]; dup {
+			// 不应发生：唯一索引 (transaction_id, promotion_id, condition_id, delete_time) 中 delete_time=0
+			// 那一族最多只能有一条；走到这里说明 schema 异常，主动失败优于静默错配
+			return nil, false
+		}
+		byKey[k] = e
+	}
+
+	for i, c := range candidates {
+		hit, ok := byKey[depositMatchKeyOf(c)]
+		if !ok {
+			return nil, false
+		}
+		if hit.Status == nil || *hit.Status != promEnum.PromotionTransactionStatusGranted {
+			// status=0 → 上次 attempt 在 status=1 update 前死了，gRPC 实际有没有跑成功未知，回 error 等对账
+			return nil, false
+		}
+		if i < len(req.PromotionList) {
+			req.PromotionList[i].TransactionId = hit.NewUniqueKey
+		}
+	}
+
+	return &cashFlow.GrantPromotionResponse{
+		BaseResp: &cashFlow.BaseResponse{Code: svcErr.Success},
+	}, true
+}
+
+func collectJoinRecordIds(records []*model.UserJoinRecord) []int64 {
+	ids := make([]int64, 0, len(records))
+	for _, r := range records {
+		if r != nil && r.Id > 0 {
+			ids = append(ids, r.Id)
+		}
+	}
+	return ids
+}
+
+// compensateFailedDepositGrant 在 gRPC 失败后被调到：tx 内把已 insert 的 promotion_transaction
+// 标 status=2 + 软删（delete_time != 0），同时把 user_join_record.complete_time 复位为 0
+// 软删后下次 attempt 重新 INSERT 不会撞唯一键（索引含 delete_time）
+func compensateFailedDepositGrant(ctx context.Context, transactions []*model.PromotionTransaction, userJoinRecords []*model.UserJoinRecord) error {
+	txnIds := make([]int64, 0, len(transactions))
+	for _, t := range transactions {
+		if t != nil && t.Id > 0 {
+			txnIds = append(txnIds, t.Id)
+		}
+	}
+	joinRecordIds := collectJoinRecordIds(userJoinRecords)
+
+	if len(txnIds) == 0 && len(joinRecordIds) == 0 {
+		return nil
+	}
+	promTxnDao := svcCtx.Dao.PromotionTransactionDao()
+	joinRecordDao := svcCtx.Dao.UserJoinRecordDao()
+	return svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
+		func(ctx context.Context) error {
+			return promTxnDao.SoftDeleteAndMarkFailed(ctx, txnIds)
+		},
+		func(ctx context.Context) error {
+			return joinRecordDao.RevertCompleteTime(ctx, joinRecordIds)
+		},
+	})
 }
 
 func applyDepositPromotion(ctx context.Context, depositProm *model.DepositPromotion, user *users.User, order *mqMsg.DepositOrder, timezone string) (*PromotionReward, error) {

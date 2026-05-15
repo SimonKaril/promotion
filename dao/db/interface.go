@@ -171,9 +171,12 @@ type PromotionTransactionDao interface {
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
 	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	ListByUniqueKeys(ctx context.Context, uniqueKeys []string) ([]*model.PromotionTransaction, error)
+	ListUndeletedByTransactionIds(ctx context.Context, transactionIds []string) ([]*model.PromotionTransaction, error)
 	GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction ...*model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
+	UpdateStatusByIds(ctx context.Context, ids []int64, status int8) error
+	SoftDeleteAndMarkFailed(ctx context.Context, ids []int64) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
 	CountWithScope(ctx context.Context, scopes ...Scopef) (int64, error)
@@ -238,6 +241,7 @@ type UserJoinRecordDao interface {
 	Count(ctx context.Context, userId int64, scopes ...Scopef) (int64, error)
 	Get(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserJoinRecord, error)
 	Save(ctx context.Context, record ...*model.UserJoinRecord) error
+	RevertCompleteTime(ctx context.Context, ids []int64) error
 	ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
 }
 

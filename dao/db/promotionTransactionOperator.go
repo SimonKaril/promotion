@@ -2,6 +2,8 @@ package db
 
 import (
 	"context"
+	"time"
+
 	"git.168tzi.com/cash/promotion/promEnum"
 
 	"git.168tzi.com/cash/common/database/mixin"
@@ -32,6 +34,47 @@ func (d *PromotionTransactionOperator) GetByUniqueKey(ctx context.Context, uniqu
 func (d *PromotionTransactionOperator) ListByUniqueKeys(ctx context.Context, uniqueKeys []string) ([]*model.PromotionTransaction, error) {
 	m := make([]*model.PromotionTransaction, 0)
 	return m, d.GetSessionContext(ctx).Where("new_unique_key IN ?", uniqueKeys).Find(&m).Error
+}
+
+// ListUndeletedByTransactionIds 按 transaction_id 批量拉取未软删的 promotion_transaction（status 0 或 1）
+// 给 deposit/signIn 状态机的 catch_dup 流程用：INSERT 撞唯一索引时，在这里查回去看看是不是
+// 上一次 attempt 已经成功（status=1，复用 NewUniqueKey 返回 success）或还卡在 pending（status=0，回 error）
+//
+// gorm soft_delete:milli 自动给查询追加 delete_time = 0，因此 status=2（失败已软删）行天然不会出现
+func (d *PromotionTransactionOperator) ListUndeletedByTransactionIds(ctx context.Context, transactionIds []string) ([]*model.PromotionTransaction, error) {
+	if len(transactionIds) == 0 {
+		return nil, nil
+	}
+	m := make([]*model.PromotionTransaction, 0)
+	return m, d.GetSessionContext(ctx).Where("transaction_id IN ?", transactionIds).Find(&m).Error
+}
+
+// UpdateStatusByIds 把指定 id 的 promotion_transaction.status 更新成给定值
+// 状态机成功路径用，把 status 从 0(pending) 翻到 1(granted)
+func (d *PromotionTransactionOperator) UpdateStatusByIds(ctx context.Context, ids []int64, status int8) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return d.GetSessionContext(ctx).
+		Model(&model.PromotionTransaction{}).
+		Where("id IN ?", ids).
+		Update("status", status).Error
+}
+
+// SoftDeleteAndMarkFailed 状态机失败路径用：同时把 status 置为 2 并打上 delete_time
+// 落到 DB 上等价于"软删 + 标记失败"，让 retry 时不会撞唯一键 (delete_time 已不为 0)，
+// 同时审计上能区分"主动失败"与"未来其它原因软删"
+func (d *PromotionTransactionOperator) SoftDeleteAndMarkFailed(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return d.GetSessionContext(ctx).
+		Model(&model.PromotionTransaction{}).
+		Where("id IN ?", ids).
+		Updates(map[string]any{
+			"status":      promEnum.PromotionTransactionStatusFailed,
+			"delete_time": time.Now().UnixMilli(),
+		}).Error
 }
 
 func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction ...*model.PromotionTransaction) error {
