@@ -31,6 +31,7 @@ func NewListBulkRewardsPromotionTransactionLogic(ctx context.Context, svcCtx *sv
 }
 
 func (l *ListBulkRewardsPromotionTransactionLogic) ListBulkRewardsPromotionTransaction(in *promotion.ListBulkRewardsPromotionTransactionRequest) (*promotion.ListBulkRewardsPromotionTransactionResponse, error) {
+	logx.WithContext(l.ctx).Infof("ListBulkRewardsPromotionTransactionLogic.ListBulkRewardsPromotionTransaction")
 	res := &promotion.ListBulkRewardsPromotionTransactionResponse{BaseResp: successResp()}
 	if in == nil {
 		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
