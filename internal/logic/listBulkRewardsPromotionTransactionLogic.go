@@ -140,6 +140,7 @@ func bulkRewardsPromotionTransactionToProto(t *model.PromotionTransaction, accou
 			memberLevel = strconv.Itoa(extra.EBulkRewardsAwardConfigNumber.Vip)
 		}
 	}
+
 	return &promotion.BulkRewardsPromotionTransaction{
 		Id:                  t.Id,
 		TransactionId:       t.TransactionId,

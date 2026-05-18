@@ -29,10 +29,6 @@ func NewUpdateStatusBulkRewardsPromotionLogic(ctx context.Context, svcCtx *svc.S
 
 func (l *UpdateStatusBulkRewardsPromotionLogic) UpdateStatusBulkRewardsPromotion(in *promotion.UpdateStatusBulkRewardsPromotionRequest) (*promotion.UpdateStatusBulkRewardsPromotionResponse, error) {
 	res := &promotion.UpdateStatusBulkRewardsPromotionResponse{BaseResp: successResp()}
-	if in.Status < 1 || in.Status > 3 {
-		res.BaseResp = packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt)
-		return res, nil
-	}
 	var eBulk *model.EBulkRewardsConfig
 	var err error
 	if in.Id > 0 {

@@ -36,7 +36,7 @@ func (l *ListBulkRewardsPromotionLogic) ListBulkRewardsPromotion(in *promotion.L
 
 	list := make([]*promotion.BulkRewardsPromotion, 0, len(rows))
 	for i := range rows {
-		list = append(list, bulkRewardsItemToProto(&rows[i], in.ConfigNumbers))
+		list = append(list, bulkRewardsItemToProto(l.ctx, l.svcCtx, &rows[i], in.ConfigNumbers))
 	}
 	res.List = list
 	res.Pagination = &promotion.Pagination{

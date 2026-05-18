@@ -117,11 +117,6 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 			})
 		}
 	}
-	expectedNum := 0
-	if m.DistributionGroup == promotion.BulkRewardsDistributionGroup_Pecified {
-		expectedNum = len(nums)
-	}
-
 	return &promotion.EBulkRewardsConfig{
 		Id:                m.Id,
 		PromotionId:       m.PromotionId,
@@ -139,7 +134,6 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 		Status:            BulkRewardsDisplayStatus(m, &prom),
 		Award:             outAwards,
 		Numbers:           nums,
-		ExpectedNum:       int32(expectedNum),
 	}
 }
 
