@@ -457,6 +457,7 @@ func GetExcelData(fileURL string) ([][]string, error) {
 func CheckAward(svcCtx *svc.ServiceContext, ctx context.Context, in *promotion.EBulkRewardsConfig) (*promotion.BaseResponse, []string, error) {
 	allVipCheck := map[int32]struct{}{}
 	allBankType := map[string]struct{}{}
+	in.Numbers = []*promotion.ConfigNumbers{}
 	var bankTypeList []string
 	if in == nil || in.Award == nil || len(in.Award) == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
@@ -492,6 +493,7 @@ func CheckAward(svcCtx *svc.ServiceContext, ctx context.Context, in *promotion.E
 				logx.WithContext(ctx).Error("GetMembers err : %v %v %v", errs, award.Url, len(list))
 				return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), bankTypeList, nil
 			}
+			logx.WithContext(ctx).Infof("GetMembers list : %v len:%v", list, len(list))
 			in.Numbers = append(in.Numbers, list...)
 		} else if in.DistributionGroup == promotion.BulkRewardsDistributionGroup_All {
 			if len(award.VipList) == 0 {
@@ -548,7 +550,7 @@ func GetMembers(svcCtx *svc.ServiceContext, ctx context.Context, url string, com
 		// 使用切片表达式进行分片
 		namesGrpc = append(namesGrpc, names[i:end])
 	}
-
+	logx.WithContext(ctx).Infof("names : %v", namesGrpc)
 	//查询用户id
 	for _, v := range namesGrpc {
 		if len(v) == 0 {
