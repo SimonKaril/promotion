@@ -356,10 +356,31 @@ func EBulkRewardsListOrderScope() Scopef {
 }
 
 // EBulkRewardsScheduledDispatchScope 定时任务发放：任务状态「正常」、领取模式为定时任务、活动在 now 时刻进行中且未停用（需已 JOIN promotion）
-func EBulkRewardsScheduledDispatchScope(nowMs int64) Scopef {
+func EBulkRewardsScheduledDispatchScope(collectionMode int32) Scopef {
 	return func(d *gorm.DB) *gorm.DB {
 		return d.Where("promotion_ebulk_rewards_config.status in (?)", []int32{int32(promotion.BulkRewardsStatus_Cancel), int32(promotion.BulkRewardsStatus_Collect)}).
-			Where("promotion_ebulk_rewards_config.collection_mode = ?", int32(promotion.BulkRewardsCollectionMode_Scheduled))
+			Where("promotion_ebulk_rewards_config.collection_mode = ?", collectionMode)
+	}
+}
+
+// EBulkRewardsCronTimeMatchScope 定时执行时间匹配（cron_time 格式 HH:MM，需已 JOIN promotion_ebulk_rewards_config）
+func EBulkRewardsCronTimeMatchScope(cronHHMM string) Scopef {
+	return func(d *gorm.DB) *gorm.DB {
+		return d.Where("promotion_ebulk_rewards_config.cron_time = ?", cronHHMM)
+	}
+}
+
+// EBulkRewardsCompanyScope 按公司过滤批量奖励任务
+func EBulkRewardsCompanyScope(companyId int64) Scopef {
+	return func(d *gorm.DB) *gorm.DB {
+		return d.Where("promotion_ebulk_rewards_config.company_id = ?", companyId)
+	}
+}
+
+// EBulkRewardsNumbersUserScope 指定会员名单按 user_id 过滤
+func EBulkRewardsNumbersUserScope(userId int64) Scopef {
+	return func(d *gorm.DB) *gorm.DB {
+		return d.Where("user_id = ?", userId)
 	}
 }
 
