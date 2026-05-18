@@ -96,7 +96,7 @@ func (t *bulkRewardsPromotionTask) processConfig(ctx context.Context, row *model
 		logx.WithContext(ctx).Infof("bulkRewards skip promotionId=%d: empty award", row.PromotionId)
 		return
 	}
-	prom := &row.Promotion
+
 	idx := subscriber.BuildBulkRewardsAwardIndex(awards)
 
 	switch row.DistributionGroup {
@@ -105,11 +105,11 @@ func (t *bulkRewardsPromotionTask) processConfig(ctx context.Context, row *model
 			logx.WithContext(ctx).Errorf("bulkRewards load numbers promotionId=%d err: %v", row.PromotionId, err)
 			return
 		}
-		t.dispatchSpecified(ctx, row, prom, awards, idx, companyOtherInfo)
+		t.dispatchSpecified(ctx, row, awards, idx, companyOtherInfo)
 	case promotionpb.BulkRewardsDistributionGroup_All:
-		t.dispatchAllMembers(ctx, row, prom, idx, companyOtherInfo)
+		t.dispatchAllMembers(ctx, row, idx, companyOtherInfo)
 	case promotionpb.BulkRewardsDistributionGroup_MemberBankType:
-		t.dispatchMemberBankType(ctx, row, prom, idx, companyOtherInfo)
+		t.dispatchMemberBankType(ctx, row, idx, companyOtherInfo)
 	default:
 		logx.WithContext(ctx).Infof("bulkRewards skip promotionId=%d: unknown distribution group %v", row.PromotionId, row.DistributionGroup)
 	}
@@ -127,7 +127,7 @@ func (t *bulkRewardsPromotionTask) ensureNumbers(ctx context.Context, row *model
 	return nil
 }
 
-func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, awards []model.AwardConfig, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
+func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *model.EBulkRewardsConfig, awards []model.AwardConfig, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
 	for _, n := range row.Numbers {
 		if n.UserId <= 0 {
 			continue
@@ -137,13 +137,13 @@ func (t *bulkRewardsPromotionTask) dispatchSpecified(ctx context.Context, row *m
 			awardIdx = 0
 		}
 		claim := subscriber.BuildBulkRewardsUserClaim(ctx, t.svcCtx, n.UserId, row.CompanyId)
-		if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, prom, n.UserId, &awards[awardIdx], companyOtherInfo, claim); err != nil {
+		if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, n.UserId, &awards[awardIdx], companyOtherInfo, claim); err != nil {
 			logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", n.UserId, row.PromotionId, err)
 		}
 	}
 }
 
-func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
+func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *model.EBulkRewardsConfig, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
 	vipLevelIDs := idx.DistinctVipLevelIDs()
 	if len(vipLevelIDs) == 0 {
 		logx.WithContext(ctx).Infof("bulkRewards skip promotionId=%d distribution=all: no vip levels in award config", row.PromotionId)
@@ -155,13 +155,13 @@ func (t *bulkRewardsPromotionTask) dispatchAllMembers(ctx context.Context, row *
 			return
 		}
 		claim := subscriber.LevelAndBankType{VipID: currentLevelID, VipLevel: int(currentLevelID)}
-		if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, prom, userId, ac, companyOtherInfo, claim); err != nil {
+		if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, userId, ac, companyOtherInfo, claim); err != nil {
 			logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", userId, row.PromotionId, err)
 		}
 	})
 }
 
-func (t *bulkRewardsPromotionTask) dispatchMemberBankType(ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
+func (t *bulkRewardsPromotionTask) dispatchMemberBankType(ctx context.Context, row *model.EBulkRewardsConfig, idx subscriber.BulkRewardsAwardIndex, companyOtherInfo *system.CompanyOtherInfo) {
 	for _, bankID := range idx.DistinctBankIDs() {
 		ac := idx.AwardForBank(bankID)
 		if ac == nil {
@@ -169,7 +169,7 @@ func (t *bulkRewardsPromotionTask) dispatchMemberBankType(ctx context.Context, r
 		}
 		t.iterateMemberIDsByBankIDs(ctx, row.CompanyId, []int64{bankID}, func(userId int64) {
 			claim := subscriber.LevelAndBankType{BankTypeID: bankID}
-			if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, prom, userId, ac, companyOtherInfo, claim); err != nil {
+			if err := subscriber.GrantIfEligible(t.svcCtx, ctx, row, userId, ac, companyOtherInfo, claim); err != nil {
 				logx.WithContext(ctx).Errorf("bulkRewards grant userId=%d promotionId=%d err: %v", userId, row.PromotionId, err)
 			}
 		})
