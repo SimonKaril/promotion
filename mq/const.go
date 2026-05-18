@@ -20,3 +20,13 @@ const (
 type SignInDisbursementSync struct {
 	Reward *model.UserSignInReward `json:"reward"`
 }
+
+const (
+	TopicBulkRewardsDisbursement     = "cash.topic.promotion.bulk-rewards-entrance"
+	TopicBulkRewardsDisbursementDied = "cash.topic.promotion.bulk-rewards-entrance.died"
+)
+
+type BulkRewardsDisbursementSync struct {
+	UserId    int64 `json:"userId"`
+	CompanyId int64 `json:"companyId"`
+}

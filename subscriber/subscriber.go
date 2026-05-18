@@ -135,6 +135,14 @@ func (p *MQSubHandler) Subscriber() {
 		logx.Errorf("sign in disbursement subscriber err(%v)", err)
 		panic(0)
 	}
+
+	if _, err := p.bk.Subscribe(mq.TopicBulkRewardsDisbursement, p.BulkRewardsDisbursementHandler, func(opt *broker.SubscribeOptions) {
+		opt.AutoAck = false
+		opt.Queue = "group.id.promotion.bulk-rewards-disbursement.sync"
+	}); err != nil {
+		logx.Errorf("TopicBulkRewardsDisbursement  disbursement subscriber err(%v)", err)
+		panic(0)
+	}
 }
 
 func (p *MQSubHandler) retry(retryTopic, diedTopic string, event broker.Event, subscriberErr error) {

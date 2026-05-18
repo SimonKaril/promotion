@@ -336,6 +336,7 @@ type EBulkRewardsConfigDao interface {
 	GetWithDetails(ctx context.Context, id uint64, promotionId int64) (*model.EBulkRewardsConfig, error)
 	List(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, int64, error)
 	ListWithPromotionAndNumbers(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, int64, error)
+	ListWithPromotion(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, error)
 }
 
 // EBulkRewardsConfigNumbersDao 对应表 promotion_ebulk_rewards_config_numbers

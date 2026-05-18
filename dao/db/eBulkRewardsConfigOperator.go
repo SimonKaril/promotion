@@ -62,6 +62,13 @@ func (o *EBulkRewardsConfigOperator) ListWithPromotionAndNumbers(ctx context.Con
 		Offset(-1).Limit(-1).Count(&total).Error
 }
 
+func (o *EBulkRewardsConfigOperator) ListWithPromotion(ctx context.Context, scope ...Scopef) ([]model.EBulkRewardsConfig, error) {
+	var rows []model.EBulkRewardsConfig
+	return rows, o.GetSessionContext(ctx).
+		Preload("Promotion").
+		Scopes(scope...).Find(&rows).Error
+}
+
 func newEBulkRewardsConfigOpr(conn gorm.DB) *EBulkRewardsConfigOperator {
 	opr := &EBulkRewardsConfigOperator{}
 	opr.SetTable(model.TableNameEBulkRewardsConfig)
