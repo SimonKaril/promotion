@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/userGroup"
@@ -28,7 +29,6 @@ import (
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
-	"git.168tzi.com/cash/promotion/mq"
 	promotionpb "git.168tzi.com/cash/promotion/types/promotion"
 	promutils "git.168tzi.com/cash/promotion/utils"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -85,8 +85,8 @@ func (p *MQSubHandler) BulkRewardsDisbursementHandler(event broker.Event) (err e
 	return nil
 }
 
-func parseBulkRewardsDisbursementMsg(ctx context.Context, event broker.Event) (mq.BulkRewardsDisbursementSync, bool) {
-	var msg mq.BulkRewardsDisbursementSync
+func parseBulkRewardsDisbursementMsg(ctx context.Context, event broker.Event) (mqMsg.BulkRewardsDisbursementSync, bool) {
+	var msg mqMsg.BulkRewardsDisbursementSync
 	if len(event.Message().Body) == 0 {
 		return msg, false
 	}
