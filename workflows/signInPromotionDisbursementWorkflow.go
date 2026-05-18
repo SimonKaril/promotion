@@ -156,6 +156,7 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 	newUniqueKey := txn.GetNewUniqueKeyWithPrefix(grantArgs.OrderPrefix, grantArgs.Timezone)
 	txn.NewUniqueKey = newUniqueKey
 	txn.Status = pUtils.Int8Ptr(promEnum.PromotionTransactionStatusPending)
+	grantArgs.PromTransaction = txn
 
 	rewardOriginalStatus := reward.AwardStatus
 	rewardOriginalCollectedTime := reward.CollectedTime
@@ -184,7 +185,6 @@ func grantUserReward(ctx context.Context, txn *model.PromotionTransaction, rewar
 		}
 		return nil, err
 	}
-
 	resp, grpcErr := cashFlow.NewCashFlowClient(svcCtx.CashFlowCli.Conn()).GrantPromotion(ctx, grantArgs.ToCashFlowGrantPromotionRequest())
 	if grpcErr == nil && resp.BaseResp.Code != svcErr.Success {
 		grpcErr = errors.Errorf("GrantPromotion err(%+v)", resp.BaseResp)
