@@ -226,7 +226,6 @@ func GrantBulkRewardForUser(ctx context.Context, svcCtx *svc.ServiceContext, row
 	if len(awards) == 0 {
 		return nil
 	}
-	prom := &row.Promotion
 	idx := BuildBulkRewardsAwardIndex(awards)
 
 	switch row.DistributionGroup {
@@ -246,21 +245,21 @@ func GrantBulkRewardForUser(ctx context.Context, svcCtx *svc.ServiceContext, row
 		if awardIdx < 0 || awardIdx >= len(awards) {
 			awardIdx = 0
 		}
-		return GrantIfEligible(svcCtx, ctx, row, prom, userId, &awards[awardIdx], companyOtherInfo, claim)
+		return GrantIfEligible(svcCtx, ctx, row, userId, &awards[awardIdx], companyOtherInfo, claim)
 
 	case promotionpb.BulkRewardsDistributionGroup_All:
 		ac := idx.AwardForVip(claim.VipID)
 		if ac == nil {
 			return nil
 		}
-		return GrantIfEligible(svcCtx, ctx, row, prom, userId, ac, companyOtherInfo, claim)
+		return GrantIfEligible(svcCtx, ctx, row, userId, ac, companyOtherInfo, claim)
 
 	case promotionpb.BulkRewardsDistributionGroup_MemberBankType:
 		ac := idx.AwardForBank(claim.BankTypeID)
 		if ac == nil {
 			return nil
 		}
-		return GrantIfEligible(svcCtx, ctx, row, prom, userId, ac, companyOtherInfo, claim)
+		return GrantIfEligible(svcCtx, ctx, row, userId, ac, companyOtherInfo, claim)
 
 	default:
 		return nil
@@ -316,7 +315,7 @@ func (idx BulkRewardsAwardIndex) DistinctBankIDs() []int64 {
 	return out
 }
 
-func GrantIfEligible(svcCtx *svc.ServiceContext, ctx context.Context, row *model.EBulkRewardsConfig, prom *model.Promotion, userId int64, award *model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo, claim LevelAndBankType) error {
+func GrantIfEligible(svcCtx *svc.ServiceContext, ctx context.Context, row *model.EBulkRewardsConfig, userId int64, award *model.AwardConfig, companyOtherInfo *system.CompanyOtherInfo, claim LevelAndBankType) error {
 	if userId <= 0 || award == nil {
 		return nil
 	}
@@ -356,7 +355,7 @@ func GrantIfEligible(svcCtx *svc.ServiceContext, ctx context.Context, row *model
 		UserId:              userId,
 		Amount:              amount,
 		Currency:            row.Currency,
-		Key:                 prom.Key,
+		Key:                 row.Promotion.Key,
 		Source:              promEnum.PromotionAwardSourceBulkRewards,
 		CompanyId:           row.CompanyId,
 		Extra: datatypes.NewJSONType(model.PromotionTransactionExtra{
@@ -372,7 +371,7 @@ func GrantIfEligible(svcCtx *svc.ServiceContext, ctx context.Context, row *model
 		}),
 	}
 	txn.NewUniqueKey = txn.GetNewUniqueKeyWithPrefix(companyOtherInfo.OrderPrefix, companyOtherInfo.Timezone)
-	grantReq := buildBulkGrantPromotionRequest(txn, prom, amount, requireFlow, row.Currency, userId, row.CompanyId)
+	grantReq := buildBulkGrantPromotionRequest(txn, &row.Promotion, amount, requireFlow, row.Currency, userId, row.CompanyId)
 
 	var granted bool
 	err = svcCtx.Dao.TransactionDao().TransactionWithSessionForwardV2(ctx, []func(ctx context.Context) error{
@@ -426,19 +425,11 @@ func bulkRewardsEBulkConfigSnapshot(src *model.EBulkRewardsConfig) *model.EBulkR
 	if src == nil {
 		return &model.EBulkRewardsConfig{}
 	}
-	out := src
-	out.Promotion = model.Promotion{
-		EventStart: src.Promotion.EventStart,
-		EventEnd:   src.Promotion.EventEnd,
-		Id:         src.Promotion.Id,
-		CompanyId:  src.Promotion.CompanyId,
-	}
-	out.Numbers = []model.EBulkRewardsConfigNumbers{}
-	return out
+	src.Numbers = []model.EBulkRewardsConfigNumbers{}
+	return src
 }
 
 func buildBulkGrantPromotionRequest(txn *model.PromotionTransaction, prom *model.Promotion, amount, requireFlow decimal.Decimal, currency string, userId, companyId int64) *cashFlow.GrantPromotionRequest {
-	gameTypes := make([]*cashFlow.GameType, 0, len(prom.GameTypeList))
 	return &cashFlow.GrantPromotionRequest{
 		UserId:    userId,
 		Currency:  currency,
@@ -449,7 +440,7 @@ func buildBulkGrantPromotionRequest(txn *model.PromotionTransaction, prom *model
 				Amount:                     amount.String(),
 				PromotionId:                prom.Id,
 				RequireAmountFlow:          requireFlow.String(),
-				GameTypeList:               gameTypes,
+				GameTypeList:               []*cashFlow.GameType{},
 				MergeDeposit:               false,
 				CashExtraRequireAmountFlow: decimal.Zero.String(),
 				TransactionId:              txn.NewUniqueKey,
