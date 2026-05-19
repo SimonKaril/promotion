@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/msgCenter"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -396,6 +397,24 @@ func GrantIfEligible(svcCtx *svc.ServiceContext, ctx context.Context, row *model
 	}
 	if granted {
 		logic.PromotionTransactionSync(ctx, svcCtx, *txn, svcCtx.Kafka)
+		if row.SiteMessageSwitch == promEnum.SiteMessageSwitchOn {
+			_, err = msgCenter.NewMsgCenterClient(svcCtx.MsgCenterCli.Conn()).CreateInnerMail(ctx, &msgCenter.CreateInnerMailRequest{
+				Title:     row.Promotion.Title,
+				Content:   row.SiteMessage,
+				SenderId:  companyOtherInfo.UserId,
+				CompanyId: companyOtherInfo.UserId,
+				Receiver: []*msgCenter.Receiver{
+					{
+						Id:       userId,
+						Account:  uResp.User.Account,
+						Nickname: uResp.User.NickName,
+					},
+				},
+			})
+			if err != nil {
+				logx.WithContext(ctx).Errorf("CreateInnerMail RPC error:err(%+v)", err)
+			}
+		}
 	}
 	return nil
 }

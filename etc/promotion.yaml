@@ -83,6 +83,13 @@ SystemRpc:
       - etcd:2379
     Key: cash.system.rpc
 
+MsgCenterRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.msg_center.rpc
+  Timeout: 5000 # 5秒
+
 Telemetry:
   Name: cash.promotion.rpc
   Endpoint: ""
