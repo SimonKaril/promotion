@@ -20,6 +20,7 @@ type Config struct {
 	CashFlowRpc         zrpc.RpcClientConf
 	ExternalActivityRpc zrpc.RpcClientConf
 	SystemRpc           zrpc.RpcClientConf
+	MsgCenterRpc        zrpc.RpcClientConf
 	Temporal            Temporal
 	Cronjob             Cronjob
 	S3Config            S3Config

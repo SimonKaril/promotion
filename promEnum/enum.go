@@ -30,3 +30,7 @@ const (
 const (
 	RewardSourcePromotion = iota + 1
 )
+
+const (
+	SiteMessageSwitchOn = 1
+)
