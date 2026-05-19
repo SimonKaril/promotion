@@ -134,6 +134,7 @@ func BulkRewardsEBulkConfigDto(m *model.EBulkRewardsConfig, numbers []model.EBul
 		Status:            BulkRewardsDisplayStatus(m, &prom),
 		Award:             outAwards,
 		Numbers:           nums,
+		CronTime:          m.CronTime,
 	}
 }
 
