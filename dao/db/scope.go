@@ -192,6 +192,12 @@ func InviteStatInvitee(inviteeId int64) Scopef {
 	}
 }
 
+func InviteStatInviteeIdsScope(inviteeIds []int64) Scopef {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("invitee_id IN (?)", inviteeIds)
+	}
+}
+
 func PromotionTitleScope(title string) Scopef {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("title = ?", title)

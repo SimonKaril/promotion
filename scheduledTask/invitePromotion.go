@@ -38,9 +38,38 @@ type invitePromotion struct {
 
 func (t *invitePromotion) run() {
 	ctx := trace.RecreateTraceContext(context.Background(), trace.Params{})
+
+	// 触发标记式处理：只评估这一轮被充值 / 流水 topic 标记过的 invitee。
+	// PopAllUserIds 原子读取并清空 redis set；本轮之后再被标记的 userId 会进入下一轮。
+	pendingUserIds, err := t.svcCtx.Cache.InviteCache().PopAllUserIds(ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("invitePromotion PopAllUserIds err(%+v)", err)
+		return
+	}
+	if len(pendingUserIds) == 0 {
+		logx.WithContext(ctx).Infof("invitePromotion no pending userIds, skip this round")
+		return
+	}
+	logx.WithContext(ctx).Infof("invitePromotion processing %d pending invitee userIds", len(pendingUserIds))
+
+	// 本轮处理失败的 userId 会被回收到 retryUserIds，run 结束时整体重新入队，
+	// 等待下一轮 cron 重试；DB 上的 disbursed 标记防止重复发奖。
+	retryUserIds := make(map[int64]struct{})
+
 	proms := t.fetchInvitePromotions(ctx)
 	for _, p := range proms {
-		t.executePromotion(ctx, &p)
+		t.executePromotion(ctx, &p, pendingUserIds, retryUserIds)
+	}
+
+	if len(retryUserIds) == 0 {
+		return
+	}
+	retry := make([]int64, 0, len(retryUserIds))
+	for id := range retryUserIds {
+		retry = append(retry, id)
+	}
+	if rErr := t.svcCtx.Cache.InviteCache().ReAddUserIds(ctx, retry); rErr != nil {
+		logx.WithContext(ctx).Errorf("invitePromotion ReAddUserIds %d ids err(%+v)", len(retry), rErr)
 	}
 }
 
@@ -61,19 +90,20 @@ func (t *invitePromotion) fetchInvitePromotions(ctx context.Context) []model.Inv
 
 type inviterInvites map[int64][]model.UserInvitationStat
 
-func (t *invitePromotion) executePromotion(ctx context.Context, prom *model.InvitePromotion) {
-	t.executeInviterPromotion(ctx, prom)
-	t.executeInviteePromotion(ctx, prom)
+func (t *invitePromotion) executePromotion(ctx context.Context, prom *model.InvitePromotion, pendingUserIds []int64, retryUserIds map[int64]struct{}) {
+	t.executeInviterPromotion(ctx, prom, pendingUserIds, retryUserIds)
+	t.executeInviteePromotion(ctx, prom, pendingUserIds, retryUserIds)
 }
 
-func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *model.InvitePromotion) {
+func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *model.InvitePromotion, pendingUserIds []int64, retryUserIds map[int64]struct{}) {
 	if !prom.InvitePromotionCustom.IsInviteePromotionOn {
 		return
 	}
 	inviteList, _, err := t.svcCtx.Dao.UserInvitationStatsDao().List(ctx,
 		db.InviteStatCompanyScope(prom.Promotion.CompanyId),
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
-		db.InviteStatInviteeDisbursedScope(false))
+		db.InviteStatInviteeDisbursedScope(false),
+		db.InviteStatInviteeIdsScope(pendingUserIds))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("invitePromotion executeInviteePromotion processPromotion error! err(%+v)", err)
 		return
@@ -134,8 +164,10 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 				hasError = true
 			}
 		}
-		// 任意一条reward失败，都不更新invitee的disbursed状态以便之后重试
+		// 任意一条reward失败，都不更新invitee的disbursed状态以便之后重试，
+		// 同时把该 userId 标记为需要重新入队，下一轮 cron 再处理一次。
 		if hasError {
+			retryUserIds[invite.InviteeId] = struct{}{}
 			continue
 		}
 		toSave := &model.UserInvitationStat{
@@ -145,15 +177,18 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("invitePromotion update invitee UserInviteStat error! err(%+v)", err)
+			retryUserIds[invite.InviteeId] = struct{}{}
 		}
 	}
 }
 
-func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *model.InvitePromotion) {
+func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *model.InvitePromotion, pendingUserIds []int64, retryUserIds map[int64]struct{}) {
+	// 只取这一轮被触发过的 invitee（按 invitee_id 过滤），inviter 的奖励评估以此为输入。
 	inviteList, _, err := t.svcCtx.Dao.UserInvitationStatsDao().List(ctx,
 		db.InviteStatCompanyScope(prom.Promotion.CompanyId),
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
-		db.InviteStatDisbursedScope(false))
+		db.InviteStatDisbursedScope(false),
+		db.InviteStatInviteeIdsScope(pendingUserIds))
 	if err != nil {
 		logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion List error! err(%+v)", err)
 		return
@@ -163,7 +198,8 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 	for _, invite := range inviteList {
 		invitesByInviter[invite.InviterId] = append(invitesByInviter[invite.InviterId], invite)
 	}
-	// 获取邀请人已经收到邀请奖励的人数
+	// 获取邀请人已经收到邀请奖励的人数：这是历史累计值，不能被本轮 pendingUserIds 过滤，
+	// 否则 MinInvitees / MaxInvitees 的判定会失真。
 	disbursedCounts, err := t.svcCtx.Dao.UserInvitationStatsDao().CountGroupByInviter(ctx,
 		db.InviteStatCompanyScope(prom.Promotion.CompanyId),
 		db.InviteStatRegisterTimeRangeScope(prom.Promotion.EventStart, prom.Promotion.EventEnd),
@@ -184,13 +220,13 @@ func (t *invitePromotion) executeInviterPromotion(ctx context.Context, prom *mod
 			conditionCurrencyMap[info.Currency] = info
 		}
 		for _, invite := range invites {
-			t.handleInvite(ctx, &invite, prom, conditionCurrencyMap, condition, disbursedCount)
+			t.handleInvite(ctx, &invite, prom, conditionCurrencyMap, condition, disbursedCount, retryUserIds)
 			disbursedCounts[inviter]++
 		}
 	}
 }
 
-func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserInvitationStat, prom *model.InvitePromotion, conditionCurrencyMap map[string]model.InviteConditionCurrency, condition *model.InvitePromotionCondition, disbursedCount int64) {
+func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserInvitationStat, prom *model.InvitePromotion, conditionCurrencyMap map[string]model.InviteConditionCurrency, condition *model.InvitePromotionCondition, disbursedCount int64, retryUserIds map[int64]struct{}) {
 	fulfilledTargets := make([]FulfilledTarget, 0, len(prom.Promotion.CurrencyCode))
 	for _, currency := range prom.Promotion.CurrencyCode {
 		target, err := t.getFulfilledTargetAmountTime(ctx, invite.InviteeId, prom.Promotion.EventStart, prom.Promotion.EventEnd, currency, conditionCurrencyMap[currency].DepositAmountThreshold.String(), conditionCurrencyMap[currency].BetAmountThreshold.String())
@@ -198,6 +234,7 @@ func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserIn
 		// 如果目标没有完成， FulfillTime 为 0
 		if err != nil {
 			logx.WithContext(ctx).Errorf("invitePromotion executeInviterPromotion getFulfilledTargetAmountTime error! err(%+v)", err)
+			retryUserIds[invite.InviteeId] = struct{}{}
 			return
 		}
 		logx.WithContext(ctx).Infof("invitePromotion executeInviterPromotion invitee(%d) currency(%s) target(%+v)", invite.InviteeId, currency, target)
@@ -249,6 +286,7 @@ func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserIn
 	}
 	err := t.applyPromotionRewards(ctx, param)
 	if err != nil {
+		retryUserIds[invite.InviteeId] = struct{}{}
 		return
 	}
 	toSave := &model.UserInvitationStat{
@@ -258,6 +296,7 @@ func (t *invitePromotion) handleInvite(ctx context.Context, invite *model.UserIn
 	err = t.svcCtx.Dao.UserInvitationStatsDao().Update(ctx, toSave)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("invitePromotion update inviter UserInviteStat error! err(%+v)", err)
+		retryUserIds[invite.InviteeId] = struct{}{}
 	}
 }
 

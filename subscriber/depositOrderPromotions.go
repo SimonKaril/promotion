@@ -102,6 +102,12 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		return nil
 	}
 
+	if order.UserId != 0 {
+		if cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, order.UserId); cErr != nil {
+			logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", order.UserId, cErr)
+		}
+	}
+
 	// 使用带超时的 context，避免 Temporal 不可用时 handler 长时间阻塞
 	startCtx, cancel := context.WithTimeout(ctx, workflowStartTimeout)
 	defer cancel()

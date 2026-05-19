@@ -25,6 +25,10 @@ func (d *DaoManager) ReportCache() ReportCache {
 	return newReportOperator(d.Redis)
 }
 
+func (d *DaoManager) InviteCache() InviteCache {
+	return newInviteOperator(d.Redis)
+}
+
 type LuckyWheelCache interface {
 	Incr(ctx context.Context, promotionId, prizeId int64) (int64, error)
 	Decr(ctx context.Context, promotionId, prizeId int64) (int64, error)
@@ -45,4 +49,10 @@ type ReportCache interface {
 	GetUser(ctx context.Context, userId int64) (*promotion.UserInfoFull, error)
 	GetUserBetTopUpAmount(ctx context.Context, userId int64, currency, typ string) (string, error)
 	SetUserBetTopUpAmount(ctx context.Context, userId int64, amount, currency, typ string) error
+}
+
+type InviteCache interface {
+	CollectUserId(ctx context.Context, userId int64) error
+	PopAllUserIds(ctx context.Context) ([]int64, error)
+	ReAddUserIds(ctx context.Context, userIds []int64) error
 }

@@ -3,6 +3,7 @@ package subscriber
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/promotion/workflows"
@@ -28,6 +29,10 @@ func (p *MQSubHandler) WalletAmountFlowUpdateHandler(event broker.Event) (err er
 
 	if len(receiveData.Currency) == 0 || receiveData.UserId == 0 || receiveData.SettlementTime == 0 {
 		return nil
+	}
+
+	if cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, receiveData.UserId); cErr != nil {
+		logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", receiveData.UserId, cErr)
 	}
 
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,
