@@ -351,7 +351,7 @@ func EBulkRewardsJoinPromotionScope() Scopef {
 // EBulkRewardsListOrderScope 列表排序（依赖已 JOIN promotion）
 func EBulkRewardsListOrderScope() Scopef {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Order("promotion.sort DESC, promotion.id DESC")
+		return db.Order("promotion.id DESC")
 	}
 }
 

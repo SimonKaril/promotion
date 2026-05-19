@@ -384,7 +384,7 @@ func int64ToInt32Clamp(n int64) int32 {
 	return int32(n)
 }
 
-func bulkRewardsItemToProto(ctx context.Context, svcCtx *svc.ServiceContext, row *model.EBulkRewardsConfig, withNumbers bool) *promotion.BulkRewardsPromotion {
+func bulkRewardsItemToProto(ctx context.Context, svcCtx *svc.ServiceContext, row *model.EBulkRewardsConfig, withNumbers bool, actualNum int64) *promotion.BulkRewardsPromotion {
 	var nums []model.EBulkRewardsConfigNumbers
 	if withNumbers {
 		nums = row.Numbers
@@ -400,8 +400,6 @@ func bulkRewardsItemToProto(ctx context.Context, svcCtx *svc.ServiceContext, row
 		awards := row.Award.Data()
 		expectedNum = countMembersByBankConfigIDs(ctx, svcCtx, row.CompanyId, bulkRewardsBankTypeConfigIDsFromAwards(awards))
 	}
-
-	actualNum := bulkRewardsClaimedUserCount(ctx, svcCtx, row.CompanyId, row.PromotionId)
 
 	cfg := dto.BulkRewardsEBulkConfigDto(row, nums, row.Promotion)
 	cfg.ExpectedNum = int64ToInt32Clamp(expectedNum)
@@ -582,4 +580,27 @@ func GetMembers(svcCtx *svc.ServiceContext, ctx context.Context, url string, com
 		}
 	}
 	return numbers, nil
+}
+
+func getTransactionCountByPromotionIds(svcCtx *svc.ServiceContext, ctx context.Context, promotionIds []int64) (promotionIdToCountMap map[int64]int64, err error) {
+	var transactionCounts []model.PromotionTransactionCountExt
+	if len(promotionIds) == 0 {
+		return promotionIdToCountMap, nil
+	}
+	transactionCounts, err = svcCtx.Dao.PromotionTransactionDao().Counts(ctx,
+		db.PromotionIdsInScope(promotionIds),
+		db.Groups("promotion_id"),
+		db.Selects("COUNT(*) as count", "promotion_id"),
+	)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("getTransactionCount failed: %+v, promotionIds: %v", err, promotionIds)
+		return
+	}
+
+	promotionIdToCountMap = make(map[int64]int64)
+	for _, tCount := range transactionCounts {
+		promotionIdToCountMap[tCount.PromotionId] = tCount.Count
+	}
+
+	return
 }

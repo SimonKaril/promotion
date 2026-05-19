@@ -35,8 +35,17 @@ func (l *ListBulkRewardsPromotionLogic) ListBulkRewardsPromotion(in *promotion.L
 	}
 
 	list := make([]*promotion.BulkRewardsPromotion, 0, len(rows))
+	var pIds []int64
+	for _, row := range rows {
+		pIds = append(pIds, row.PromotionId)
+	}
+	promotionCountMap, _ := getTransactionCountByPromotionIds(l.svcCtx, l.ctx, pIds)
 	for i := range rows {
-		list = append(list, bulkRewardsItemToProto(l.ctx, l.svcCtx, &rows[i], in.ConfigNumbers))
+		var actNum int64 = 0
+		if _, ok := promotionCountMap[rows[i].PromotionId]; ok {
+			actNum = promotionCountMap[rows[i].PromotionId]
+		}
+		list = append(list, bulkRewardsItemToProto(l.ctx, l.svcCtx, &rows[i], in.ConfigNumbers, actNum))
 	}
 	res.List = list
 	res.Pagination = &promotion.Pagination{
