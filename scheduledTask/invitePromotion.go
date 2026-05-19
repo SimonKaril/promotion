@@ -24,6 +24,7 @@ import (
 	"git.168tzi.com/cash/promotion/promEnum"
 	"git.168tzi.com/cash/promotion/subscriber"
 	"git.168tzi.com/cash/promotion/types/promotion"
+	putils "git.168tzi.com/cash/promotion/utils"
 	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/mr"
@@ -316,6 +317,8 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		logx.WithContext(ctx).Errorf("invitePromotion applyPromotionRewards getInvitePromotionTransactionNewUniqueKey error! err(%+v)", err)
 		return err
 	}
+	// status=0(Pending) 在这里入库，让下游 disbursement workflow 跑完 GrantPromotion 才翻 1
+	// 这样 Temporal workflow 终态失败时 compensate 路径能 soft-delete + 标 failed，scheduler 重跑可以重发
 	txn := &model.PromotionTransaction{
 		TransactionId:       t.getInvitePromotionTransactionId(param.InviteeId, param.InviterId, param.RecipientId, param.CurrencyCode),
 		PromotionId:         param.PromotionId,
@@ -329,6 +332,7 @@ func (t *invitePromotion) applyPromotionRewards(ctx context.Context, param *invi
 		Source:              param.Source,
 		CompanyId:           param.CompanyId,
 		NewUniqueKey:        newUniqueKey,
+		Status:              putils.Int8Ptr(promEnum.PromotionTransactionStatusPending),
 	}
 
 	if err := t.svcCtx.Dao.PromotionTransactionDao().CreateInviteTransaction(ctx, txn); err != nil {

@@ -10,7 +10,6 @@ import (
 
 	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/mq/mqMsg"
-
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/promotion/dao/db"
@@ -62,14 +61,6 @@ func userLotteryTimesKey(userId int64, currency string) string {
 }
 
 func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
-	//服务锁，锁住promotionId，只让其中一个服务去执行自动抽奖
-	serverLock := l.svcCtx.RDLSource.AutoLotteryWheelDL(prom.PromotionId)
-	defer serverLock.ReleaseCtx(context.WithoutCancel(ctx))
-	locked, err := serverLock.AcquireCtx(ctx)
-	if err != nil || !locked {
-		logx.WithContext(ctx).Errorf("lucky wheel auto lottery execute err: %+v, other server is running: %v, promotionId:%d", err, locked, prom.PromotionId)
-		return
-	}
 	logx.WithContext(ctx).Infof("lucky wheel auto lottery execute: %+v", *prom)
 	// 获取奖品列表
 	currencyToPrizes := l.getCurrencyToPrize(ctx, prom.Id, prom.PromotionId)

@@ -77,6 +77,8 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	invitePromDisW.RegisterWorkflow(InvitePromotionDisbursementWorkflow)
 	invitePromDisW.RegisterActivity(GetPromotionTransactionActivity)
 	invitePromDisW.RegisterActivity(GrantPromotionBonusActivity)
+	invitePromDisW.RegisterActivity(GrantInvitePromotionActivity)
+	invitePromDisW.RegisterActivity(CompensateFailedInviteGrantActivity)
 	invitePromDisW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	luckyWheelPromW := worker.New(svc.TemporalCli, LuckyWheelPromotionWorkflowTaskQueue, worker.Options{})
@@ -102,6 +104,8 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotion)
 	luckyWheelPromDisW.RegisterActivity(GetLuckyWheelPromotionAwardPrize)
 	luckyWheelPromDisW.RegisterActivity(GrantPromotionBonusActivity)
+	luckyWheelPromDisW.RegisterActivity(GrantLuckyWheelPromotionActivity)
+	luckyWheelPromDisW.RegisterActivity(CompensateFailedLuckyWheelGrantActivity)
 	luckyWheelPromDisW.RegisterActivity(GetCompanyBasicInfoActivity)
 
 	signInDisW := worker.New(svc.TemporalCli, SignInPromotionDisbursementWorkflowTaskQueue, worker.Options{})

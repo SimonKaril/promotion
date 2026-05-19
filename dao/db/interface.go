@@ -169,11 +169,15 @@ type PromotionDao interface {
 type PromotionTransactionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
+	GetByIdUnscoped(ctx context.Context, id int64) (*model.PromotionTransaction, error)
 	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	ListByUniqueKeys(ctx context.Context, uniqueKeys []string) ([]*model.PromotionTransaction, error)
+	ListUndeletedByTransactionIds(ctx context.Context, transactionIds []string) ([]*model.PromotionTransaction, error)
 	GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction ...*model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
+	UpdateStatusByIds(ctx context.Context, ids []int64, status int8) error
+	SoftDeleteAndMarkFailed(ctx context.Context, ids []int64) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
 	ListWithScope(ctx context.Context, scopes ...Scopef) ([]model.PromotionTransaction, error)
 	CountWithScope(ctx context.Context, scopes ...Scopef) (int64, error)
@@ -201,6 +205,7 @@ type UserInvitationStatsDao interface {
 	InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
 	Update(ctx context.Context, update *model.UserInvitationStat) error
+	RevertDisbursed(ctx context.Context, inviteeId, inviterId int64, isInvitee bool) error
 	DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error)
 }
 
@@ -238,6 +243,7 @@ type UserJoinRecordDao interface {
 	Count(ctx context.Context, userId int64, scopes ...Scopef) (int64, error)
 	Get(ctx context.Context, userId int64, scopes ...Scopef) (*model.UserJoinRecord, error)
 	Save(ctx context.Context, record ...*model.UserJoinRecord) error
+	RevertCompleteTime(ctx context.Context, ids []int64) error
 	ListByUserIds(ctx context.Context, userIds []int64, scopes ...Scopef) ([]model.UserJoinRecord, error)
 }
 

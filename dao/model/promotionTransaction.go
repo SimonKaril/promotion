@@ -46,7 +46,12 @@ type PromotionTransaction struct {
 	Extra               datatypes.JSONType[PromotionTransactionExtra]
 	NewUniqueKey        string `gorm:"->;column:new_unique_key"` //新的唯一标识
 
-	CreateTime int64 `gorm:"autoCreateTime:milli"`
+	// Status 取值见 promEnum.PromotionTransactionStatus*：0=pending(只 insert), 1=granted(grpc 成功), 2=failed(已软删)
+	// 使用指针 + DB default 1，让 deposit/signIn 之外的 create 入口（register/invite/lucky/subscriber 等）不传 nil
+	// 时自动落库为 1（granted），无需逐处显式赋值；deposit/signIn 在状态机入口显式塞 Int8Ptr(0)
+	Status *int8 `gorm:"default:1"`
+
+	AutoTimeStamp
 }
 
 func (d *PromotionTransaction) TableName() string {
