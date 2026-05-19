@@ -30,8 +30,8 @@ func TestInsertPromotionTransaction(t *testing.T) {
 		Source:              0,
 		CompanyId:           0,
 		Extra:               datatypes.JSONType[model.PromotionTransactionExtra]{},
-		CreateTime:          0,
 		NewUniqueKey:        "",
+		AutoTimeStamp:       model.AutoTimeStamp{},
 	}
 
 	err := svcCtx.Dao.PromotionTransactionDao().Create(context.Background(), m)

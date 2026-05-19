@@ -141,6 +141,9 @@ func ListAvailableDepositPromotionActivity(ctx context.Context, user *users.User
 	return promotions, nil
 }
 
+// ApplyEligiblePromotionsActivity 完成 lock + processPromotion + grantRewards 的整段：
+// grantRewards 内做"insert(status=0) → gRPC → tx2/tx3"状态机，gRPC 失败时已在内部走 compensate 软删
+// activity 整体失败由 Temporal 重试，重试时 grantRewards tx1 的 catch_dup 会复用既有 status=1 行
 func ApplyEligiblePromotionsActivity(ctx context.Context, traceId string, user *users.User, timezone, orderPrefix string, order *mqMsg.DepositOrder, promotions []model.Promotion) (*cashFlow.GrantPromotionResponse, error) {
 	traceCtx := GetTraceCtxFromTraceId(traceId)
 

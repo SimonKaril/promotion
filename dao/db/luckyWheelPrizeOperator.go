@@ -85,7 +85,9 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 			}).Error; err != nil {
 				return err
 			}
-			// 记录奖励流水
+			// 记录奖励流水：插入时显式塞 status=0(Pending)，等下游 disbursement workflow
+			// 跑完 GrantPromotion 才把 status 翻 1(Granted)，失败则 soft-delete + status=2(Failed)
+			pendingStatus := promEnum.PromotionTransactionStatusPending
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
 				UserId:              userId,
@@ -97,6 +99,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrize(ctx context.Context, userId, promot
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 				CompanyId:           companyId,
 				NewUniqueKey:        newUniqueKey,
+				Status:              &pendingStatus,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err
@@ -197,7 +200,8 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				TimesLimit:   prize.Extra.Data().TimesLimit,
 				TimesAwarded: prize.Extra.Data().TimesAwarded + 1,
 			})
-			// 记录奖励流水
+			// 记录奖励流水：和 AwardPrize 一样，status=0(Pending)，由 disbursement workflow 翻态
+			pendingStatus := promEnum.PromotionTransactionStatusPending
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
 				UserId:              record.UserId,
@@ -209,6 +213,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 				CompanyId:           companyId,
 				Source:              promEnum.PromotionAwardSourceAutoSpin,
+				Status:              &pendingStatus,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {
 				return err

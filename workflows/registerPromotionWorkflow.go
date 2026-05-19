@@ -96,9 +96,9 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 					UserId:              user.Id,
 					Amount:              promAmount,
 					Currency:            currencyInfo.Currency,
-					CreateTime:          user.CreateTime,
 					CompanyId:           user.CompanyId,
 					Key:                 int32(promotion.PromotionType_PromotionTypeRegister),
+					AutoTimeStamp:       model.AutoTimeStamp{CreateTime: user.CreateTime},
 				}
 
 				err = workflow.ExecuteActivity(ctx, CreatePromotionTransactionActivity, promTrans).Get(ctx, &promTrans)
