@@ -70,6 +70,22 @@ func (o *UserInvitationStatsOperator) Update(ctx context.Context, update *model.
 	return o.GetSessionContext(ctx).Updates(update).Error
 }
 
+// RevertDisbursed 把指定 (inviteeId, inviterId) 的 user_invitation_stat 中的发放标志位复位为 false
+// 用于 invite 邀请送的 saga 补偿：当 disbursement workflow 的 GrantPromotion 终态失败后，
+// 把 scheduler 之前置上的 Disbursed / InviteeDisbursed 标志还原，下次 scheduler 才能再次重试发奖
+// 必须用 Update + 显式列名而不是 Updates(struct)，因为 gorm 的 Updates(struct) 会忽略 zero-value
+// (false 是 bool 的 zero-value，会被直接跳过)
+func (o *UserInvitationStatsOperator) RevertDisbursed(ctx context.Context, inviteeId, inviterId int64, isInvitee bool) error {
+	column := "disbursed"
+	if isInvitee {
+		column = "invitee_disbursed"
+	}
+	return o.GetSessionContext(ctx).
+		Model(&model.UserInvitationStat{}).
+		Where("invitee_id = ? AND inviter_id = ?", inviteeId, inviterId).
+		Update(column, false).Error
+}
+
 func (o *UserInvitationStatsOperator) OldUpdate(ctx context.Context, update *model.UserInvitationStat) error {
 	return o.GetSessionContext(ctx).Updates(update).Error
 }

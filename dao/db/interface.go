@@ -169,6 +169,7 @@ type PromotionDao interface {
 type PromotionTransactionDao interface {
 	mixin.SessionMixinInterface
 	Get(ctx context.Context, transactionId string) (*model.PromotionTransaction, error)
+	GetByIdUnscoped(ctx context.Context, id int64) (*model.PromotionTransaction, error)
 	GetByUniqueKey(ctx context.Context, uniqueKey string) (*model.PromotionTransaction, error)
 	ListByUniqueKeys(ctx context.Context, uniqueKeys []string) ([]*model.PromotionTransaction, error)
 	ListUndeletedByTransactionIds(ctx context.Context, transactionIds []string) ([]*model.PromotionTransaction, error)
@@ -204,6 +205,7 @@ type UserInvitationStatsDao interface {
 	InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
 	Update(ctx context.Context, update *model.UserInvitationStat) error
+	RevertDisbursed(ctx context.Context, inviteeId, inviterId int64, isInvitee bool) error
 	DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error)
 }
 

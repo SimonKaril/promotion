@@ -21,6 +21,15 @@ func (d *PromotionTransactionOperator) Get(ctx context.Context, transactionId st
 	return &m, d.GetSessionContext(ctx).Where("transaction_id = ?", transactionId).First(&m).Error
 }
 
+// GetByIdUnscoped 按主键 id 拉取 promotion_transaction（含已软删行）
+// invite / luckyWheel 的 disbursement 状态机会在 grant 失败时把 row 标 status=2 + 软删，
+// 重新进入 activity 时必须用 Unscoped 才能看到这条"已 compensate"的行做幂等判断，
+// 否则普通查询会拿不到任何行 → 误以为可以重发 → 重复发奖
+func (d *PromotionTransactionOperator) GetByIdUnscoped(ctx context.Context, id int64) (*model.PromotionTransaction, error) {
+	var m model.PromotionTransaction
+	return &m, d.GetSessionContext(ctx).Unscoped().Where("id = ?", id).First(&m).Error
+}
+
 func (d *PromotionTransactionOperator) GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error) {
 	var m model.PromotionTransaction
 	return &m, d.GetSessionContext(ctx).Where(&where).First(&m).Error
