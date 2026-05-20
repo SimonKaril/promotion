@@ -809,8 +809,7 @@ func (t *invitePromotion) batchGetFulfilledTargetAmountTime(ctx context.Context,
 
 	depositLookup := make(map[fulfilledTargetKey]depositInfo, len(depositResp.Items))
 	for _, item := range depositResp.Items {
-		// BatchGetFirstFulfilledDepositTimeItem.Id 即为 userId
-		depositLookup[fulfilledTargetKey{userId: item.Id, currency: item.CurrencyCode}] = depositInfo{
+		depositLookup[fulfilledTargetKey{userId: item.UserId, currency: item.CurrencyCode}] = depositInfo{
 			amount: item.AccumulatedAmount,
 			time:   item.FirstFulfilledDepositTime,
 		}
