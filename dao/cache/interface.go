@@ -52,7 +52,9 @@ type ReportCache interface {
 }
 
 type InviteCache interface {
-	CollectUserId(ctx context.Context, userId int64) error
-	PopAllUserIds(ctx context.Context) ([]int64, error)
+	// CollectUserId 入队 + 返回写入后的队列大小，subscriber 据此决定是否早触发 scheduler。
+	CollectUserId(ctx context.Context, userId int64) (int64, error)
+	// PopUserIds 原子地取出最多 max 个 userId；max<=0 表示取出全部（兜底语义）。
+	PopUserIds(ctx context.Context, max int) ([]int64, error)
 	ReAddUserIds(ctx context.Context, userIds []int64) error
 }

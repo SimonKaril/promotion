@@ -6,6 +6,7 @@ import (
 
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/promotion/dao/cache"
 	"git.168tzi.com/cash/promotion/workflows"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/sdk/client"
@@ -31,8 +32,13 @@ func (p *MQSubHandler) WalletAmountFlowUpdateHandler(event broker.Event) (err er
 		return nil
 	}
 
-	if cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, receiveData.UserId); cErr != nil {
+	// 入队后拿到队列大小：达到 InviteBatchSize 阈值时立刻唤醒 scheduler，
+	// 避免高 QPS 场景下队列堆积到下一次 5 分钟 cron tick 才被处理。
+	size, cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, receiveData.UserId)
+	if cErr != nil {
 		logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", receiveData.UserId, cErr)
+	} else if size >= int64(cache.InviteBatchSize) {
+		p.svcCtx.TryWakeInvitePromotion()
 	}
 
 	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(ctx,

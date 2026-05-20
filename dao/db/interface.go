@@ -176,6 +176,7 @@ type PromotionTransactionDao interface {
 	GetByModel(ctx context.Context, where model.PromotionTransaction) (*model.PromotionTransaction, error)
 	Create(ctx context.Context, transaction ...*model.PromotionTransaction) error
 	CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error
+	BatchCreateInviteTransaction(ctx context.Context, transactions []*model.PromotionTransaction) error
 	UpdateStatusByIds(ctx context.Context, ids []int64, status int8) error
 	SoftDeleteAndMarkFailed(ctx context.Context, ids []int64) error
 	List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error)
@@ -205,6 +206,8 @@ type UserInvitationStatsDao interface {
 	InviterIdListGroupInviterOrderTime(ctx context.Context, scope ...Scopef) ([]int64, error)
 	CountGroupByInviter(ctx context.Context, scope ...Scopef) (InviterInviteCounts, error)
 	Update(ctx context.Context, update *model.UserInvitationStat) error
+	BatchUpdateInviteeDisbursed(ctx context.Context, ids []int64) error
+	BatchUpdateDisbursed(ctx context.Context, ids []int64) error
 	RevertDisbursed(ctx context.Context, inviteeId, inviterId int64, isInvitee bool) error
 	DistinctIntRow(ctx context.Context, name string, scope ...Scopef) ([]int64, error)
 }
