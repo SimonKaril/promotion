@@ -35,6 +35,21 @@ type ServiceContext struct {
 	Kafka        broker.Broker
 	RDLSource    *dao.RDLSource
 	TemporalCli  client.Client
+
+	// InviteWakeCh 用于让 subscriber 早唤醒 invite scheduler：
+	// 当 invite 待处理队列大小越过阈值时，subscriber 做一次非阻塞 send，
+	// scheduler 主循环 select 同时监听 time.After 与该 channel，先到先 run。
+	// 缓冲 1 + 非阻塞 send：多个突发信号会被合并成一次唤醒，避免重复 runOnce。
+	InviteWakeCh chan struct{}
+}
+
+// TryWakeInvitePromotion 给 invite scheduler 发一次非阻塞早触发信号。
+// channel 已满时直接 drop，因为已有一次唤醒 pending；不需要叠加。
+func (s *ServiceContext) TryWakeInvitePromotion() {
+	select {
+	case s.InviteWakeCh <- struct{}{}:
+	default:
+	}
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -164,5 +179,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		TemporalCli:  cli,
 		SystemCli:    systemCli,
 		MsgCenterCli: msgCenterCli,
+		InviteWakeCh: make(chan struct{}, 1),
 	}
 }

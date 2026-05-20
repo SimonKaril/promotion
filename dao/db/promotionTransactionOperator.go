@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/promotion/dao/model"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PromotionTransactionOperator struct {
@@ -92,6 +93,20 @@ func (d *PromotionTransactionOperator) Create(ctx context.Context, transaction .
 
 func (d *PromotionTransactionOperator) CreateInviteTransaction(ctx context.Context, transaction *model.PromotionTransaction) error {
 	return d.GetSessionContext(ctx).Create(&transaction).Error
+}
+
+// BatchCreateInviteTransaction 单次 INSERT 写入多条邀请送 promotion_transaction，
+// 使用 ON CONFLICT DO NOTHING 兼容 invite scheduler 的幂等语义：
+// 已存在的 transaction_id 在重试轮次中被静默跳过，不会让整个批次失败；
+// 调用方仍然按 (txn.TransactionId, param.InviterId) 给所有项发布 kafka，
+// 重试场景下也能补偿 disbursement workflow（与 CreateInviteTransaction + IsDuplicateKeyError 旧路径行为一致）。
+func (d *PromotionTransactionOperator) BatchCreateInviteTransaction(ctx context.Context, transactions []*model.PromotionTransaction) error {
+	if len(transactions) == 0 {
+		return nil
+	}
+	return d.GetSessionContext(ctx).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(transactions).Error
 }
 
 func (d *PromotionTransactionOperator) List(ctx context.Context, where model.PromotionTransaction, createStart, createEnd int64) ([]model.PromotionTransaction, error) {

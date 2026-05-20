@@ -75,6 +75,8 @@ func invitePromotionTask(svcCtx *svc.ServiceContext) {
 
 			select {
 			case <-time.After(duration):
+			case <-svcCtx.InviteWakeCh:
+				logx.Infof("invite promotion task woken early by subscriber threshold signal")
 			}
 
 		}

@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/promotion/dao/cache"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/internal/logic"
@@ -103,8 +104,11 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	}
 
 	if order.UserId != 0 {
-		if cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, order.UserId); cErr != nil {
+		size, cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, order.UserId)
+		if cErr != nil {
 			logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", order.UserId, cErr)
+		} else if size >= int64(cache.InviteBatchSize) {
+			p.svcCtx.TryWakeInvitePromotion()
 		}
 	}
 

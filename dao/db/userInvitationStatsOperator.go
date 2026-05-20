@@ -70,6 +70,31 @@ func (o *UserInvitationStatsOperator) Update(ctx context.Context, update *model.
 	return o.GetSessionContext(ctx).Updates(update).Error
 }
 
+// BatchUpdateInviteeDisbursed 在一次 UPDATE 里把多行 user_invitation_stat 的 invitee_disbursed 翻成 true。
+// 用于 invite scheduler 的批量被邀请人发奖：相比 Update(struct) 单行循环，只走一次 SQL。
+// 注意：和 Update(struct{InviteeDisbursed:true}) 等价 —— 因为非零值才会被写，
+// 这里直接 Update("invitee_disbursed", true) 绕开 zero-value 跳过逻辑，也避免歧义。
+func (o *UserInvitationStatsOperator) BatchUpdateInviteeDisbursed(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return o.GetSessionContext(ctx).
+		Model(&model.UserInvitationStat{}).
+		Where("id IN ?", ids).
+		Update("invitee_disbursed", true).Error
+}
+
+// BatchUpdateDisbursed 同 BatchUpdateInviteeDisbursed，用于邀请人侧的 disbursed 翻位。
+func (o *UserInvitationStatsOperator) BatchUpdateDisbursed(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return o.GetSessionContext(ctx).
+		Model(&model.UserInvitationStat{}).
+		Where("id IN ?", ids).
+		Update("disbursed", true).Error
+}
+
 // RevertDisbursed 把指定 (inviteeId, inviterId) 的 user_invitation_stat 中的发放标志位复位为 false
 // 用于 invite 邀请送的 saga 补偿：当 disbursement workflow 的 GrantPromotion 终态失败后，
 // 把 scheduler 之前置上的 Disbursed / InviteeDisbursed 标志还原，下次 scheduler 才能再次重试发奖
