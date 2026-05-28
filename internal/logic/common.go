@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"strconv"
 	"time"
 
 	"git.168tzi.com/cash/promotion/internal/svc"
@@ -14,6 +15,7 @@ import (
 	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	kafkaPlugin "git.168tzi.com/cash/common/plugin/mq/kafka"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
 	"github.com/shopspring/decimal"
@@ -417,6 +419,9 @@ func promotionGameTypeSync(ctx context.Context, kafka broker.Broker, promo model
 		// finance 订阅了该topic,需要同步更新
 		if err := kafka.Publish(mqMsg.TopicPromotionGameTypes, &broker.Message{
 			Body: bytes,
+			Header: map[string]string{
+				kafkaPlugin.ShardKey: strconv.FormatInt(promo.Id, 10),
+			},
 		}); err != nil {
 			logx.WithContext(ctx).Errorf("promotionGameTypeSync sends to kafka  error! promo(%+v) err(%+v)", promo, err)
 		}
@@ -499,7 +504,9 @@ func PromotionTransactionSync(ctx context.Context, svcCtx *svc.ServiceContext, p
 		TransactionID: promotionTransaction.TransactionId,
 	}
 	bytes, _ := json.Marshal(msg)
-	header := map[string]string{kafka.TraceIdKey: trace.GetTraceIdFromContext(ctx)}
+	traceId := trace.GetTraceIdFromContext(ctx)
+	shardKey := strconv.FormatInt(promotionTransaction.UserId, 10)
+	header := map[string]string{kafka.TraceIdKey: traceId, kafkaPlugin.ShardKey: shardKey}
 	go func() {
 		if _, _, err := bk.PublishRawJson(mqMsg.TopicPromotionTransaction, &broker.Message{
 			Header: header,

@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"time"
 
 	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	kafkaPlugin "git.168tzi.com/cash/common/plugin/mq/kafka"
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/system"
@@ -718,7 +720,7 @@ func (t *invitePromotion) batchApplyPromotionRewards(ctx context.Context, items 
 func (t *invitePromotion) sendReward(ctx context.Context, transactionId string, inviterId int64) error {
 	msg := mq.PromotionDisbursementSync{TransactionId: transactionId, UserId: inviterId}
 	b, _ := json.Marshal(msg)
-	err := t.kafkaBroker.Publish(subscriber.TopicInviteDisbursement, &broker.Message{Body: b})
+	err := t.kafkaBroker.Publish(subscriber.TopicInviteDisbursement, &broker.Message{Body: b, Header: map[string]string{kafkaPlugin.ShardKey: strconv.FormatInt(inviterId, 10)}})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("publish subscriber.PromotionDisbursementSync msg(%+v) error err(%+v)", msg, err)
 		return err
