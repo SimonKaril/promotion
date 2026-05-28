@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/mq"
+	"github.com/zeromicro/go-zero/core/collection"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -30,8 +31,10 @@ const (
 )
 
 type MQSubHandler struct {
-	svcCtx *svc.ServiceContext
-	bk     broker.Broker
+	svcCtx              *svc.ServiceContext
+	bk                  broker.Broker
+	activeInvitePromoCh activeInvitePromotionsCache
+	inviteeStatsCh      *collection.Cache
 }
 
 func (p *MQSubHandler) GetSvcCtx() *svc.ServiceContext {
@@ -45,9 +48,19 @@ func NewMQSubHandler(svcCtx *svc.ServiceContext) *MQSubHandler {
 		logx.Errorf("init kafka broker err (%v)", err)
 		panic(0)
 	}
+	inviteeStatsCh, err := collection.NewCache(
+		inviteeStatsCacheTTL,
+		collection.WithLimit(inviteeStatsCacheLimit),
+		collection.WithName("invitee-stats"),
+	)
+	if err != nil {
+		logx.Errorf("init invitee stats cache err (%v)", err)
+		panic(0)
+	}
 	return &MQSubHandler{
-		svcCtx: svcCtx,
-		bk:     bk,
+		svcCtx:         svcCtx,
+		bk:             bk,
+		inviteeStatsCh: inviteeStatsCh,
 	}
 }
 

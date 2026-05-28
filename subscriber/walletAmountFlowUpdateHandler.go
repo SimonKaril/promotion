@@ -34,9 +34,10 @@ func (p *MQSubHandler) WalletAmountFlowUpdateHandler(event broker.Event) (err er
 
 	// 入队后拿到队列大小：达到 InviteBatchSize 阈值时立刻唤醒 scheduler，
 	// 避免高 QPS 场景下队列堆积到下一次 5 分钟 cron tick 才被处理。
-	size, cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, receiveData.UserId)
+	// 仅当 user 命中当前活跃 invite 活动时才入队，避免无关 user 把队列撑大。
+	size, cErr := p.collectInviteUserIdIfEligible(ctx, receiveData.UserId)
 	if cErr != nil {
-		logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", receiveData.UserId, cErr)
+		logx.WithContext(ctx).Errorf("collectInviteUserIdIfEligible userId(%d) err(%+v)", receiveData.UserId, cErr)
 	} else if size >= int64(cache.InviteBatchSize) {
 		p.svcCtx.TryWakeInvitePromotion()
 	}
