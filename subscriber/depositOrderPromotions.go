@@ -104,9 +104,9 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	}
 
 	if order.UserId != 0 {
-		size, cErr := p.svcCtx.Cache.InviteCache().CollectUserId(ctx, order.UserId)
+		size, cErr := p.collectInviteUserIdIfEligible(ctx, order.UserId)
 		if cErr != nil {
-			logx.WithContext(ctx).Errorf("InviteCache.CollectUserId userId(%d) err(%+v)", order.UserId, cErr)
+			logx.WithContext(ctx).Errorf("collectInviteUserIdIfEligible userId(%d) err(%+v)", order.UserId, cErr)
 		} else if size >= int64(cache.InviteBatchSize) {
 			p.svcCtx.TryWakeInvitePromotion()
 		}
