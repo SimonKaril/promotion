@@ -140,7 +140,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	rdsCli := cache.NewDaoManager(*redisCli)
 	rdlSource := dao.NewRDLSource(redisCli)
 
-	kafkaBroker, err := kafka.NewKafkaBroker(c.Kafka.Address, kafka.PttRandom, kafka.CnmNewest)
+	kafkaBroker, err := kafka.NewKafkaBroker(c.Kafka.Address, kafka.PttHash, kafka.CnmNewest)
 	if err != nil {
 		logx.Errorf("init kafka broker err (%v)", err)
 		panic(0)

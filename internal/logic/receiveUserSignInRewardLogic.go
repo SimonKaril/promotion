@@ -3,13 +3,16 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"strconv"
+	"time"
+
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	kafkaPlugin "git.168tzi.com/cash/common/plugin/mq/kafka"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/internal/svc"
 	"git.168tzi.com/cash/promotion/mq"
 	"git.168tzi.com/cash/promotion/types/promotion"
 	"github.com/zeromicro/go-zero/core/logx"
-	"time"
 )
 
 type ReceiveUserSignInRewardLogic struct {
@@ -49,6 +52,9 @@ func (l *ReceiveUserSignInRewardLogic) ReceiveUserSignInReward(in *promotion.Rec
 	data, _ := json.Marshal(msg)
 	err = l.svcCtx.Kafka.Publish(mq.TopicSignInDisbursement, &broker.Message{
 		Body: data,
+		Header: map[string]string{
+			kafkaPlugin.ShardKey: strconv.FormatInt(reward.UserID, 10),
+		},
 	})
 	if err != nil {
 		l.Errorf("publish mq publish err(%+v)", err)

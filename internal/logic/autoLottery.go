@@ -11,6 +11,7 @@ import (
 	"git.168tzi.com/cash/common/idMaker"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
+	kafkaPlugin "git.168tzi.com/cash/common/plugin/mq/kafka"
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/svcErr"
@@ -353,6 +354,9 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 		data, _ := json.Marshal(msg)
 		err = l.svcCtx.Kafka.Publish(mq.TopicLuckyWheelDisbursement, &broker.Message{
 			Body: data,
+			Header: map[string]string{
+				kafkaPlugin.ShardKey: strconv.FormatInt(record.UserId, 10),
+			},
 		})
 		if err != nil {
 			logx.WithContext(ctx).Errorf("AutoLottery publish mq publish err(%+v)", err)
@@ -395,6 +399,9 @@ func (l *AutoLottery) handleAutoLotteryResult(ctx context.Context, result *SpinR
 	data, _ := json.Marshal(msg)
 	err := l.svcCtx.Kafka.Publish(mqMsg.TopicWsSend, &broker.Message{
 		Body: data,
+		Header: map[string]string{
+			kafkaPlugin.ShardKey: strconv.FormatInt(prom.PromotionId, 10),
+		},
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("AutoLottery publish popup err(%+v)", err)
