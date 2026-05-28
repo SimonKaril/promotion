@@ -12,7 +12,6 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/games"
 	"git.168tzi.com/cash/common/protocol/system"
-	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/common/utils"
@@ -117,18 +116,24 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 	}
 
 	logx.WithContext(ctx).Infof("invitePromotion executeInviteePromotion %d invitees with promotionId(%d)", len(inviteList), prom.PromotionId)
+	// 本轮没有需要评估的被邀请人就直接返回，避免空跑 system RPC / 批量校验。
+	if len(inviteList) == 0 {
+		return
+	}
 
 	conditionCurrencyMap := make(map[string]model.InvitePromotionCustomCurrency)
 	for _, info := range prom.InvitePromotionCustom.CurrencyAmountInfoList {
 		conditionCurrencyMap[info.Currency] = info
 	}
 
-	companyResp, err := users.NewUsersClient(t.svcCtx.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: prom.Promotion.CompanyId})
-	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
+	orderPrefix, timezone, infoErr := t.getInvitePromotionOrderInfo(ctx, prom.Promotion.CompanyId)
+	if infoErr != nil {
+		logx.WithContext(ctx).Errorf("invitePromotion executeInviteePromotion getInvitePromotionOrderInfo error! err(%+v)", infoErr)
+		for _, invite := range inviteList {
+			retryUserIds[invite.InviteeId] = struct{}{}
+		}
 		return
 	}
-
-	timezone := companyResp.Element.Company.CompanyExtra.Timezone
 	loc, err := time.LoadLocation(timezone)
 	if err != nil {
 		loc = time.UTC
@@ -150,19 +155,24 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		end := registerDayMidnight.Add(duration)
 		params := make([]*inviteConditionParam, 0, len(prom.Promotion.CurrencyCode))
 		for _, currency := range prom.Promotion.CurrencyCode {
+			cc, ok := conditionCurrencyMap[currency]
+			if !ok {
+				logx.WithContext(ctx).Errorf("invitePromotion executeInviteePromotion skip currency(%s) not in InvitePromotionCustom.CurrencyAmountInfoList promotionId(%d) inviteeId(%d)", currency, prom.PromotionId, invite.InviteeId)
+				continue
+			}
 			params = append(params, &inviteConditionParam{
 				InviterId:              invite.InviterId,
 				InviteeId:              invite.InviteeId,
 				RecipientId:            invite.InviteeId,
 				TimeStart:              invite.InviteeRegisterTime,
 				TimeEnd:                end.UnixMilli(),
-				DepositAmountThreshold: conditionCurrencyMap[currency].DepositAmountThreshold,
-				BetAmountThreshold:     conditionCurrencyMap[currency].BetAmountThreshold,
-				RewardAmount:           conditionCurrencyMap[currency].RewardAmount,
+				DepositAmountThreshold: cc.DepositAmountThreshold,
+				BetAmountThreshold:     cc.BetAmountThreshold,
+				RewardAmount:           cc.RewardAmount,
 				CurrencyCode:           currency,
 				PromotionId:            prom.PromotionId,
-				ConditionId:            conditionCurrencyMap[currency].Id,
-				ConditionCurrencyId:    conditionCurrencyMap[currency].Id,
+				ConditionId:            cc.Id,
+				ConditionCurrencyId:    cc.Id,
 				InvitePromotion:        prom,
 				CompanyId:              prom.Promotion.CompanyId,
 				Source:                 promEnum.PromotionAwardSourceInvitee,
@@ -203,17 +213,9 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 		results = append(results, res)
 	}
 
-	// 仅当本轮有奖励要发时才打 system RPC 拉公司订单前缀/时区，避免无奖时的额外开销。
+	// orderPrefix/timezone 已在前面一次性拉到（与旧代码不同，不再在这里二次 RPC）。
 	var allItems []inviteRewardItem
 	if rewardCount > 0 {
-		orderPrefix, timezone, infoErr := t.getInvitePromotionOrderInfo(ctx, prom.Promotion.CompanyId)
-		if infoErr != nil {
-			logx.WithContext(ctx).Errorf("invitePromotion executeInviteePromotion getInvitePromotionOrderInfo error! err(%+v)", infoErr)
-			for _, invite := range inviteList {
-				retryUserIds[invite.InviteeId] = struct{}{}
-			}
-			return
-		}
 		allItems = make([]inviteRewardItem, 0, rewardCount)
 		for i := range results {
 			for j := range results[i].items {
@@ -237,6 +239,9 @@ func (t *invitePromotion) executeInviteePromotion(ctx context.Context, prom *mod
 	successIds := make([]int64, 0, len(results))
 	successInviteeIds := make([]int64, 0, len(results))
 	for _, res := range results {
+		if len(res.items) == 0 {
+			continue
+		}
 		hasError := false
 		for _, item := range res.items {
 			if _, bad := failedKeys[fulfilledTargetKey{userId: item.Param.InviteeId, currency: item.Param.CurrencyCode}]; bad {

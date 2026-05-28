@@ -152,7 +152,7 @@ func (l *LuckyWheelPrizeOperator) GetTodayUserSpinTimesRecord(ctx context.Contex
 	return &newRecord, nil
 }
 
-func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error) {
+func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId, newUniqueKey string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error) {
 	prize := model.LuckyWheelPrize{Id: prizeId}
 	newRecord := model.UserSpinTimesRecord{Id: record.Id}
 	awarded := true
@@ -200,7 +200,6 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				TimesLimit:   prize.Extra.Data().TimesLimit,
 				TimesAwarded: prize.Extra.Data().TimesAwarded + 1,
 			})
-			// 记录奖励流水：和 AwardPrize 一样，status=0(Pending)，由 disbursement workflow 翻态
 			pendingStatus := promEnum.PromotionTransactionStatusPending
 			txn := model.PromotionTransaction{
 				TransactionId:       transactionId,
@@ -213,6 +212,7 @@ func (l *LuckyWheelPrizeOperator) AwardPrizeForAutoLottery(ctx context.Context, 
 				Key:                 int32(promotion.PromotionType_PromotionTypeLuckyWheel),
 				CompanyId:           companyId,
 				Source:              promEnum.PromotionAwardSourceAutoSpin,
+				NewUniqueKey:        newUniqueKey,
 				Status:              &pendingStatus,
 			}
 			if err := tx.Table(model.TableNamePromotionTransaction).Create(&txn).Error; err != nil {

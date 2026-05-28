@@ -88,7 +88,16 @@ func InvitePromotionDisbursementWorkflow(ctx workflow.Context, input PromotionDi
 	}
 
 	if requireAmountFlowMultiplier == nil || currency == "" {
-		return "", errors.Errorf("requireAmountFlowMultiplier currency is undefined promotion(%+v) transaction (%+v)", invitePromotion, tran)
+		lookupErr := errors.Errorf("requireAmountFlowMultiplier currency is undefined promotion(%+v) transaction (%+v)", invitePromotion, tran)
+		compErr := workflow.ExecuteActivity(ctx, CompensateFailedInviteGrantActivity, CompensateInviteInput{
+			TxnId:         tran.Id,
+			TransactionId: tran.TransactionId,
+			Source:        tran.Source,
+		}).Get(ctx, nil)
+		if compErr != nil {
+			logx.Errorf("CompensateFailedInviteGrantActivity txn(%d) for missing currency err: %v", tran.Id, compErr)
+		}
+		return "", lookupErr
 	}
 
 	grantArgs := grantPromotionBonusArgs{

@@ -12,6 +12,8 @@ import (
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/promotion/dao/db"
 	"git.168tzi.com/cash/promotion/dao/model"
 	"git.168tzi.com/cash/promotion/instrument"
@@ -62,6 +64,10 @@ func userLotteryTimesKey(userId int64, currency string) string {
 
 func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromotion, timezone string) {
 	logx.WithContext(ctx).Infof("lucky wheel auto lottery execute: %+v", *prom)
+	// 一次性拉取公司订单前缀，给本轮所有抽奖生成 NewUniqueKey 使用；时区已经由调度器传入，
+	// 这里只关心 orderPrefix。失败时降级为空前缀，配合 timezone 仍能生成可用的订单号，
+	// 避免阻塞整轮自动抽奖（DrawLuckyWheel 走 cashflow 时也是同样的降级策略）。
+	orderPrefix := l.getCompanyOrderPrefix(ctx, prom.Promotion.CompanyId)
 	// 获取奖品列表
 	currencyToPrizes := l.getCurrencyToPrize(ctx, prom.Id, prom.PromotionId)
 	// 获取有抽奖次数的用户并通过管道一个个处理
@@ -124,6 +130,7 @@ func (l *AutoLottery) Execute(ctx context.Context, prom *model.LuckyWheelPromoti
 		userIdToLotteryTimes: userIdToLotteryTimes,
 		prom:                 prom,
 		timezone:             timezone,
+		orderPrefix:          orderPrefix,
 		ctx:                  ctx,
 	})
 	// 得到每个用户抽奖的结果
@@ -168,7 +175,11 @@ type RecordHandlerCtx struct {
 	userIdToLotteryTimes map[string]int32
 	prom                 *model.LuckyWheelPromotion
 	timezone             string
-	ctx                  context.Context
+	// orderPrefix 是每轮自动抽奖统一取一次的公司订单前缀，避免在每一笔 spin 里都打 system RPC。
+	// 配合 timezone 给 promotion_transaction.NewUniqueKey 用，下游 cashflow.GrantPromotion
+	// 拿这个值作 TransactionId；为空时降级为纯时区订单号，cashflow 侧仍然能落账。
+	orderPrefix string
+	ctx         context.Context
 }
 
 func (l *AutoLottery) preHandleUserSpinTimesRecords(ctx context.Context, promotionId int64, recordChan chan<- *model.UserSpinTimesRecord, currencyToPrizes map[string][]*model.LuckyWheelPrize) (int64, error) {
@@ -230,7 +241,7 @@ func (l *AutoLottery) preHandleUserSpinTimesRecords(ctx context.Context, promoti
 }
 
 func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(record *model.UserSpinTimesRecord, writer mr.Writer[LotteryResult], cancel func(error)) {
-	ctx, sendCount, safeClose, retryChan, currencyToPrizes, userIdToLotteryTimes, prom, timezone := rCtx.ctx, rCtx.sendCount, rCtx.safeClose, rCtx.retryChan, rCtx.currencyToPrizes, rCtx.userIdToLotteryTimes, rCtx.prom, rCtx.timezone
+	ctx, sendCount, safeClose, retryChan, currencyToPrizes, userIdToLotteryTimes, prom, timezone, orderPrefix := rCtx.ctx, rCtx.sendCount, rCtx.safeClose, rCtx.retryChan, rCtx.currencyToPrizes, rCtx.userIdToLotteryTimes, rCtx.prom, rCtx.timezone, rCtx.orderPrefix
 
 	var lock sync.Mutex
 	var retryTimesMap sync.Map
@@ -316,8 +327,12 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 		}
 		// 事务操作, 确认奖励是否足够，记录用户抽奖记录, 记录奖励金 todo: 毫秒级，并发操作可能导致转盘抽奖这三个值构成的transactionId并不具有唯一性
 		transactionId := instrument.GetLuckyWheelPromotionTransactionId(record.UserId, record.PromotionId, prize.Id)
-		logx.WithContext(ctx).Infof("AutoLottery transactionId: %v", transactionId)
-		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrizeForAutoLottery(ctx, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, record, prize)
+		// NewUniqueKey 在 spin 命中后实时生成（带公司订单前缀 + 用户时区），
+		// 与 DrawLuckyWheel 走 cashflow 时使用的订单号格式保持一致；
+		// 下游 LuckyWheelPromotionDisbursementWorkflow 取该值作为 GrantPromotion 的 TransactionId
+		newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+		logx.WithContext(ctx).Infof("AutoLottery transactionId: %v newUniqueKey: %v", transactionId, newUniqueKey)
+		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrizeForAutoLottery(ctx, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, newUniqueKey, record, prize)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("AutoLottery err: %+v awarded: %d", err, awarded)
 			return
@@ -452,6 +467,24 @@ func (l *AutoLottery) isDrawPermittedByLimitAward(ctx context.Context, userId, p
 	}
 
 	return true, nil
+}
+
+// getCompanyOrderPrefix 一次性拉取公司订单前缀，给本轮自动抽奖生成 promotion_transaction.NewUniqueKey 使用。
+// 失败时返回空串：调用方仍可用 idMaker 生成纯时区订单号，整轮自动抽奖不被一个 RPC 错误阻断。
+func (l *AutoLottery) getCompanyOrderPrefix(ctx context.Context, companyId int64) string {
+	resp, err := system.NewSystemClient(l.svcCtx.SystemCli.Conn()).GetCompanyBasicInfo(ctx, &system.GetCompanyBasicInfoRequest{CompanyId: companyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AutoLottery GetCompanyBasicInfo err: %v companyId(%d)", err, companyId)
+		return ""
+	}
+	if resp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("AutoLottery GetCompanyBasicInfo resp err: %+v companyId(%d)", resp.BaseResp, companyId)
+		return ""
+	}
+	if resp.CompanyBasicInfo == nil {
+		return ""
+	}
+	return resp.CompanyBasicInfo.OrderPrefix
 }
 
 func (l *AutoLottery) saveUserMeta(ctx context.Context, companyId, promotionId int64) {
