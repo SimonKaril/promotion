@@ -226,7 +226,7 @@ type LuckyWheelPrizeDao interface {
 	Get(ctx context.Context, id int64) (*model.LuckyWheelPrize, error)
 	GetByModel(ctx context.Context, where *model.LuckyWheelPrize) ([]*model.LuckyWheelPrize, error)
 	AwardPrize(ctx context.Context, userId, promotionId, prizeId, conditionId, companyId int64, transactionId, newUniqueKey, currency, timezone string) (bool, error)
-	AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error)
+	AwardPrizeForAutoLottery(ctx context.Context, prizeId, conditionId, companyId int64, transactionId, newUniqueKey string, record *model.UserSpinTimesRecord, originPrize *model.LuckyWheelPrize) (bool, error)
 	GetTodayUserSpinTimesRecord(ctx context.Context, db *gorm.DB, userId, promotionId int64, currency, timezone string) (*model.UserSpinTimesRecord, error)
 	ResetPrizeAwardedTimes(ctx context.Context, prizeId int64, now time.Time) error
 }
