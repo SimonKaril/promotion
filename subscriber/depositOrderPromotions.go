@@ -116,18 +116,39 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	startCtx, cancel := context.WithTimeout(ctx, workflowStartTimeout)
 	defer cancel()
 
-	depositWorkflowID := workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
-	_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
-		depositPromotionWorkflowOptions(depositWorkflowID, workflows.DepositPromotionWorkflowTaskQueue),
-		workflows.DepositPromotionWorkflow,
-		receiveData.Model,
-	)
-	if err != nil {
-		if isWorkflowAlreadyStarted(err) {
-			logx.WithContext(ctx).Infof("DepositPromotionWorkflow already running or completed, workflowId: %s", depositWorkflowID)
-		} else {
-			logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
-			return err
+	if order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatusReady) {
+		depositWorkflowID := workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
+		_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
+			depositPromotionWorkflowOptions(depositWorkflowID, workflows.DepositPromotionWorkflowTaskQueue),
+			workflows.DepositPromotionWorkflow,
+			receiveData.Model,
+		)
+		if err != nil {
+			if isWorkflowAlreadyStarted(err) {
+				logx.WithContext(ctx).Infof("DepositPromotionWorkflow already running or completed, workflowId: %s", depositWorkflowID)
+			} else {
+				logx.WithContext(ctx).Errorf("Unable to start DepositPromotionWorkflow err(%+v)", err)
+				return err
+			}
+		}
+	}
+
+	if order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatuCompleted) {
+		luckyWheelWorkflowID := workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
+		_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
+			depositPromotionWorkflowOptions(luckyWheelWorkflowID, workflows.LuckyWheelPromotionWorkflowTaskQueue),
+			workflows.LuckyWheelPromotionWorkflow,
+			order.Currency,
+			order.UserId,
+			order.CreateTime,
+		)
+		if err != nil {
+			if isWorkflowAlreadyStarted(err) {
+				logx.WithContext(ctx).Infof("LuckyWheelPromotionWorkflow already running or completed, workflowId: %s", luckyWheelWorkflowID)
+			} else {
+				logx.WithContext(ctx).Errorf("Unable to start LuckyWheelPromotionWorkflow err(%+v)", err)
+				return err
+			}
 		}
 	}
 
@@ -138,7 +159,10 @@ func (p *MQSubHandler) isReadyNormalOrder(order *mqMsg.DepositOrder) bool {
 	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
 		return false
 	}
-	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed) && order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatusReady)
+	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
+		return false
+	}
+	return order.ProcessStatus == int32(cashFlow.OrderProcessStatus_OrderProcessStatusProcessed)
 }
 
 type PromotionReward struct {

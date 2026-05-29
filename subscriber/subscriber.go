@@ -133,14 +133,6 @@ func (p *MQSubHandler) Subscriber() {
 		panic(0)
 	}
 
-	if _, err := p.bk.Subscribe(mqMsg.TopicFinanceNotifyBalanceChange, p.BalanceChangeHandler, func(opt *broker.SubscribeOptions) {
-		opt.AutoAck = false
-		opt.Queue = "group.id.promotion.lucky-wheel-promotion-deposit.sync"
-	}); err != nil {
-		logx.Errorf("lucky wheel promotion deposit sync subscriber err(%v)", err)
-		panic(0)
-	}
-
 	if _, err := p.bk.Subscribe(mq.TopicSignInDisbursement, p.SignInDisbursementHandler, func(opt *broker.SubscribeOptions) {
 		opt.AutoAck = false
 		opt.Queue = "group.id.promotion.sign-in-promotion-disbursement.sync"
