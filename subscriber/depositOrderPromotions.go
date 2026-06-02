@@ -116,7 +116,7 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 	startCtx, cancel := context.WithTimeout(ctx, workflowStartTimeout)
 	defer cancel()
 
-	if order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatusReady) {
+	if order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatusReady) && order.DepositType == int32(cashFlow.DepositType_DepositTypeNormal) {
 		depositWorkflowID := workflows.GetDepositPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
 		_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
 			depositPromotionWorkflowOptions(depositWorkflowID, workflows.DepositPromotionWorkflowTaskQueue),
@@ -133,7 +133,7 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 		}
 	}
 
-	if order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatuCompleted) {
+	if (order.DepositStatus == int32(cashFlow.OrderDepositStatus_OrderDepositStatuCompleted) && order.DepositType == int32(cashFlow.DepositType_DepositTypeNormal)) || order.DepositType > int32(cashFlow.DepositType_DepositTypeNormal) {
 		luckyWheelWorkflowID := workflows.GetLuckyWheelPromotionWorkflowId(order.UserId, order.CreateTime, order.Currency)
 		_, err = p.svcCtx.TemporalCli.ExecuteWorkflow(startCtx,
 			depositPromotionWorkflowOptions(luckyWheelWorkflowID, workflows.LuckyWheelPromotionWorkflowTaskQueue),
@@ -156,7 +156,7 @@ func (p *MQSubHandler) DepositOrderPromotionsHandler(event broker.Event) (err er
 }
 
 func (p *MQSubHandler) isReadyNormalOrder(order *mqMsg.DepositOrder) bool {
-	if order.DepositType != int32(cashFlow.DepositType_DepositTypeNormal) || order.AdminId != 0 {
+	if order.AdminId != 0 {
 		return false
 	}
 	if len(order.Currency) == 0 || order.UserId == 0 || order.CreateTime == 0 {
