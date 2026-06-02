@@ -331,7 +331,7 @@ func (l *AutoLottery) getUserSpinTimesRecordHandler(rCtx RecordHandlerCtx) func(
 		// NewUniqueKey 在 spin 命中后实时生成（带公司订单前缀 + 用户时区），
 		// 与 DrawLuckyWheel 走 cashflow 时使用的订单号格式保持一致；
 		// 下游 LuckyWheelPromotionDisbursementWorkflow 取该值作为 GrantPromotion 的 TransactionId
-		newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+		newUniqueKey := idMaker.GenerateSnowflakeOrderNo(orderPrefix, timezone)
 		logx.WithContext(ctx).Infof("AutoLottery transactionId: %v newUniqueKey: %v", transactionId, newUniqueKey)
 		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrizeForAutoLottery(ctx, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, newUniqueKey, record, prize)
 		if err != nil {

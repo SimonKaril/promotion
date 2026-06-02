@@ -86,7 +86,7 @@ func RegisterPromotionWorkflow(ctx workflow.Context, userId int64) (string, erro
 			for _, currencyInfo := range condition.CurrencyAmountInfoList {
 				promAmount := currencyInfo.PromotionStable
 
-				newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+				newUniqueKey := idMaker.GenerateSnowflakeOrderNo(orderPrefix, timezone)
 				promTrans := &model.PromotionTransaction{
 					TransactionId:       fmt.Sprintf("%d[%d][%s]", user.CreateTime, user.Id, currencyInfo.Currency),
 					NewUniqueKey:        newUniqueKey,

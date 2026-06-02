@@ -159,10 +159,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic(err)
 	}
-	err = idMaker.InitSnowflake(machineID % 1024)
-	if err != nil {
-		panic(err)
-	}
+	idMaker.MustInitSnowflakeOrderGenerator(machineID % 999)
 
 	return &ServiceContext{
 		Config:       c,
