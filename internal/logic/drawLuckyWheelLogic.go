@@ -121,7 +121,7 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 			timezone = companyBasicInfo.CompanyBasicInfo.Timezone
 			orderPrefix = companyBasicInfo.CompanyBasicInfo.OrderPrefix
 		}
-		newUniqueKey := idMaker.GenerateOrderIdNumberWithPrefix(orderPrefix, timezone)
+		newUniqueKey := idMaker.GenerateSnowflakeOrderNo(orderPrefix, timezone)
 		transactionId = instrument.GetLuckyWheelPromotionTransactionId(in.UserId, in.PromotionId, prize.Id)
 		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, newUniqueKey, in.Currency, in.Timezone)
 		if err != nil {
