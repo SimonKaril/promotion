@@ -37,6 +37,9 @@ func NewListPromotionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Lis
 func (l *ListPromotionLogic) ListPromotion(in *promotion.ListPromotionRequest) (*promotion.ListPromotionResponse, error) {
 	in.Pagination = paginationCheck(in.Pagination)
 
+	if len(in.PromotionIds) > 0 {
+		in.Pagination.PageSize = int64(len(in.PromotionIds))
+	}
 	scopes := []db.Scopef{db.PaginationScope(pageTo(in.Pagination)), db.PromotionTypeScope(in.Type)}
 	if in.CompanyId > 0 {
 		scopes = append(scopes, db.PromotionCompanyScope(in.CompanyId))
