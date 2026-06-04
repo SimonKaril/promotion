@@ -682,7 +682,7 @@ func (t *invitePromotion) buildInviteTransaction(param *inviteConditionParam, or
 		Key:                 int32(promotion.PromotionType_PromotionTypeInvite),
 		Source:              param.Source,
 		CompanyId:           param.CompanyId,
-		NewUniqueKey:        idMaker.GenerateSnowflakeOrderNo(orderPrefix, timezone),
+		NewUniqueKey:        idMaker.GenerateSnowflakeOrderNo(orderPrefix),
 		Status:              putils.Int8Ptr(promEnum.PromotionTransactionStatusPending),
 	}
 }
