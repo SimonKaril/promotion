@@ -115,13 +115,11 @@ func (l *DrawLuckyWheelLogic) DrawLuckyWheel(in *promotion.DrawLuckyWheelRequest
 			return &promotion.DrawLuckyWheelResponse{BaseResp: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt)}, nil
 		}
 
-		timezone := "UTC"
 		orderPrefix := ""
 		if companyBasicInfo.CompanyBasicInfo != nil {
-			timezone = companyBasicInfo.CompanyBasicInfo.Timezone
 			orderPrefix = companyBasicInfo.CompanyBasicInfo.OrderPrefix
 		}
-		newUniqueKey := idMaker.GenerateSnowflakeOrderNo(orderPrefix, timezone)
+		newUniqueKey := idMaker.GenerateSnowflakeOrderNo(orderPrefix)
 		transactionId = instrument.GetLuckyWheelPromotionTransactionId(in.UserId, in.PromotionId, prize.Id)
 		awarded, err = l.svcCtx.Dao.LuckWheelPrizeDao().AwardPrize(l.ctx, in.UserId, in.PromotionId, prize.Id, conditionId, prom.Promotion.CompanyId, transactionId, newUniqueKey, in.Currency, in.Timezone)
 		if err != nil {

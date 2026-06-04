@@ -98,7 +98,7 @@ func (d *PromotionTransaction) GetNewUniqueKey() string {
 }
 
 func (d *PromotionTransaction) GetNewUniqueKeyWithPrefix(prefix, timezone string) string {
-	return idMaker.GenerateSnowflakeOrderNo(prefix, timezone)
+	return idMaker.GenerateSnowflakeOrderNo(prefix)
 }
 
 func ParseUniqueKey(uniqueKey string) (transactionId string, promotionId, conditionId int64, err error) {
